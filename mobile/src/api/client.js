@@ -15,6 +15,12 @@ const apiClient = axios.create({
   },
 });
 
+let onUnauthorizedHandler = null;
+
+export const setUnauthorizedHandler = (fn) => {
+  onUnauthorizedHandler = fn;
+};
+
 apiClient.interceptors.request.use(
   async (config) => {
     const token = await AsyncStorage.getItem('erp_token');
@@ -24,6 +30,22 @@ apiClient.interceptors.request.use(
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const status = error?.response?.status;
+    const reqUrl = error?.config?.url || '';
+    if (status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
+      await AsyncStorage.removeItem('erp_token');
+      await AsyncStorage.removeItem('erp_user');
+      if (onUnauthorizedHandler) {
+        onUnauthorizedHandler();
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export const extractErrorMessage = (err) => {

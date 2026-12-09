@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import apiClient from '../api/client';
+import apiClient, { setUnauthorizedHandler } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -10,6 +10,10 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setToken(null);
+      setUser(null);
+    });
     const loadSession = async () => {
       try {
         const storedToken = await AsyncStorage.getItem('erp_token');
