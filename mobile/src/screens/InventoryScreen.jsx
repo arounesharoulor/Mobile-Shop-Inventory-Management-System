@@ -50,6 +50,8 @@ export default function InventoryScreen() {
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [addModal, setAddModal] = useState(false);
+  const [priceModal, setPriceModal] = useState(null);
+  const [priceInput, setPriceInput] = useState('');
   const [sellMobileModal, setSellMobileModal] = useState(null);
   const [sellForm, setSellForm] = useState({
     customerName: '',
@@ -159,6 +161,26 @@ export default function InventoryScreen() {
       Alert.alert('Notified Admin', `Restock request sent to Admin for ${product.name}.`);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  const handleUpdateExpectedPrice = async () => {
+    if (!priceModal || !priceInput) {
+      Alert.alert('Validation', 'Please enter expected selling price.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.put(`/used-mobiles/${priceModal._id}`, {
+        expectedSellingPrice: Number(priceInput),
+      });
+      setPriceModal(null);
+      loadData();
+      Alert.alert('Updated', 'Expected selling price updated.');
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -410,27 +432,45 @@ export default function InventoryScreen() {
                   <View style={{ alignItems: 'flex-end', gap: 6 }}>
                     <StatusBadge status={item.status} />
                     {item.status === 'Ready for Sale' ? (
-                      <TouchableOpacity
-                        onPress={() => {
-                          setSellForm({
-                            customerName: '',
-                            customerPhone: '',
-                            sellingPrice: String(item.expectedSellingPrice || ''),
-                            paymentMethod: 'Cash',
-                          });
-                          setSellMobileModal(item);
-                        }}
-                        style={{
-                          backgroundColor: '#059669',
-                          paddingHorizontal: 10,
-                          paddingVertical: 5,
-                          borderRadius: 8,
-                        }}
-                      >
-                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
-                          Sell to Customer
-                        </Text>
-                      </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setPriceInput(String(item.expectedSellingPrice || ''));
+                            setPriceModal(item);
+                          }}
+                          style={{
+                            backgroundColor: '#2563EB',
+                            paddingHorizontal: 9,
+                            paddingVertical: 5,
+                            borderRadius: 8,
+                          }}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
+                            Set Price
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setSellForm({
+                              customerName: '',
+                              customerPhone: '',
+                              sellingPrice: String(item.expectedSellingPrice || ''),
+                              paymentMethod: 'Cash',
+                            });
+                            setSellMobileModal(item);
+                          }}
+                          style={{
+                            backgroundColor: '#059669',
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                            borderRadius: 8,
+                          }}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
+                            Sell to Customer
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     ) : null}
                   </View>
                 </View>
@@ -570,6 +610,34 @@ export default function InventoryScreen() {
           title="Complete Sale & Generate Invoice"
           variant="success"
           onPress={handleSellUsedMobile}
+          loading={saving}
+        />
+      </AppModal>
+
+      {/* Set Expected Sale Price in Inventory (after repair is fixed) */}
+      <AppModal
+        visible={Boolean(priceModal)}
+        onClose={() => setPriceModal(null)}
+        title="Set Expected Sale Price"
+        icon="pricetag-outline"
+      >
+        <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>
+          {priceModal?.brand} {priceModal?.model}
+        </Text>
+        <Text style={{ fontSize: 11.5, color: '#64748B', marginBottom: 12 }}>
+          IMEI: {priceModal?.imei}
+        </Text>
+        <InputField
+          label="Expected Sale Price (₹)"
+          value={priceInput}
+          onChangeText={setPriceInput}
+          placeholder="e.g. 19500"
+          keyboardType="numeric"
+          required
+        />
+        <PrimaryButton
+          title="Save Sale Price"
+          onPress={handleUpdateExpectedPrice}
           loading={saving}
         />
       </AppModal>

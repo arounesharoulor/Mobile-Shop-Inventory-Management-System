@@ -12,6 +12,6 @@ const { protect, adminOnly, employeeOrAdmin } = require('../middleware/authMiddl
 router.use(protect, employeeOrAdmin);
 
 router.route('/').get(getVendors).post(createVendor);
-router.route('/:id').get(getVendorById).put(updateVendor).delete(adminOnly, deleteVendor);
+router.route('/:id').get(getVendorById).put(updateVendor).delete(deleteVendor);
 
 module.exports = router;

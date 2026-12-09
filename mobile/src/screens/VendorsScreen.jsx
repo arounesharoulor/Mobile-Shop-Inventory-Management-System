@@ -22,6 +22,7 @@ export default function VendorsScreen({ navigation }) {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     fullName: '',
@@ -38,7 +39,6 @@ export default function VendorsScreen({ navigation }) {
     customModel: '',
     imei: '',
     purchaseAmount: '',
-    expectedSellingPrice: '',
     mobileProblem: '',
   });
 
@@ -60,6 +60,7 @@ export default function VendorsScreen({ navigation }) {
   );
 
   const openModal = () => {
+    setEditingId(null);
     setForm({
       fullName: '',
       phone: '',
@@ -75,10 +76,49 @@ export default function VendorsScreen({ navigation }) {
       customModel: '',
       imei: '',
       purchaseAmount: '',
-      expectedSellingPrice: '',
       mobileProblem: '',
     });
     setModalVisible(true);
+  };
+
+  const openEdit = (v) => {
+    setEditingId(v._id);
+    setForm({
+      fullName: v.fullName || '',
+      phone: v.phone || '',
+      alternativePhone: v.alternativePhone || '',
+      address: v.address || '',
+      email: v.email || '',
+      identificationType: v.identificationType || 'Aadhaar',
+      identificationNumber: v.identificationNumber || '',
+      verificationStatus: v.verificationStatus || 'Verified',
+      notes: v.notes || '',
+      includeMobile: false,
+      mobileModel: '',
+      customModel: '',
+      imei: '',
+      purchaseAmount: '',
+      mobileProblem: '',
+    });
+    setModalVisible(true);
+  };
+
+  const handleDelete = (v) => {
+    Alert.alert('Delete Vendor', `Remove vendor ${v.fullName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiClient.delete(`/vendors/${v._id}`);
+            fetchVendors();
+          } catch (err) {
+            Alert.alert('Error', extractErrorMessage(err));
+          }
+        },
+      },
+    ]);
   };
 
   const handleSave = async () => {
@@ -90,7 +130,7 @@ export default function VendorsScreen({ navigation }) {
     const chosenModel =
       form.mobileModel === 'Other (Custom Model)' ? form.customModel.trim() : form.mobileModel;
 
-    if (form.includeMobile && (!chosenModel || !form.imei.trim() || !form.purchaseAmount)) {
+    if (!editingId && form.includeMobile && (!chosenModel || !form.imei.trim() || !form.purchaseAmount)) {
       Alert.alert(
         'Mobile Details Required',
         'Please select Mobile Model, enter IMEI, and enter Purchase Price (or turn off Vendor Mobile).'
@@ -100,6 +140,24 @@ export default function VendorsScreen({ navigation }) {
 
     setSaving(true);
     try {
+      if (editingId) {
+        await apiClient.put(`/vendors/${editingId}`, {
+          fullName: form.fullName,
+          phone: form.phone,
+          alternativePhone: form.alternativePhone,
+          address: form.address,
+          email: form.email,
+          identificationType: form.identificationType,
+          identificationNumber: form.identificationNumber,
+          verificationStatus: form.verificationStatus,
+          notes: form.notes,
+        });
+        setModalVisible(false);
+        fetchVendors();
+        Alert.alert('Updated', 'Vendor details updated.');
+        return;
+      }
+
       const vRes = await apiClient.post('/vendors', {
         fullName: form.fullName,
         phone: form.phone,
@@ -125,7 +183,6 @@ export default function VendorsScreen({ navigation }) {
           model,
           imei: form.imei.trim(),
           purchaseAmount: Number(form.purchaseAmount),
-          expectedSellingPrice: Number(form.expectedSellingPrice) || 0,
           needsRepair,
           defectDescription: form.mobileProblem || 'Vendor phone repair before resale',
           ownershipChecklist: {
@@ -209,7 +266,17 @@ export default function VendorsScreen({ navigation }) {
                       </Text>
                     ) : null}
                   </View>
-                  <StatusBadge status={item.verificationStatus} />
+                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <StatusBadge status={item.verificationStatus} />
+                    <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+                      <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 4 }}>
+                        <Ionicons name="create-outline" size={18} color="#2563EB" />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => handleDelete(item)} style={{ padding: 4 }}>
+                        <Ionicons name="trash-outline" size={18} color="#E11D48" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
                 </View>
               </Card>
             )}
@@ -217,7 +284,12 @@ export default function VendorsScreen({ navigation }) {
         )}
       </View>
 
-      <AppModal visible={modalVisible} onClose={() => setModalVisible(false)} title="Register Vendor & Mobile" icon="business-outline">
+      <AppModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        title={editingId ? 'Edit Vendor' : 'Register Vendor & Mobile'}
+        icon="business-outline"
+      >
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <InputField
@@ -254,89 +326,79 @@ export default function VendorsScreen({ navigation }) {
           </View>
         </View>
 
-        <View
-          style={{
-            backgroundColor: '#F8FAFC',
-            borderWidth: 1,
-            borderColor: '#E2E8F0',
-            borderRadius: 14,
-            padding: 12,
-            marginBottom: 14,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeMobile ? 12 : 0 }}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
-                Vendor Mobile for Resale
-              </Text>
-              <Text style={{ fontSize: 11, color: '#64748B' }}>
-                Log phone model, IMEI & defect to repair before sale
-              </Text>
-            </View>
-            <Switch
-              value={form.includeMobile}
-              onValueChange={(v) => setForm({ ...form, includeMobile: v })}
-            />
-          </View>
-
-          {form.includeMobile ? (
-            <>
-              <DropdownSelect
-                label="Mobile Model"
-                value={form.mobileModel}
-                options={MOBILE_MODELS}
-                onSelect={(val) => setForm({ ...form, mobileModel: val })}
-                placeholder="Search & select mobile model"
-                required
+        {!editingId ? (
+          <View
+            style={{
+              backgroundColor: '#F8FAFC',
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              borderRadius: 14,
+              padding: 12,
+              marginBottom: 14,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeMobile ? 12 : 0 }}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                  Vendor Mobile for Resale
+                </Text>
+                <Text style={{ fontSize: 11, color: '#64748B' }}>
+                  Log phone model, IMEI & defect to repair before sale
+                </Text>
+              </View>
+              <Switch
+                value={form.includeMobile}
+                onValueChange={(v) => setForm({ ...form, includeMobile: v })}
               />
-              {form.mobileModel === 'Other (Custom Model)' ? (
-                <InputField
-                  label="Custom Model"
-                  value={form.customModel}
-                  onChangeText={(v) => setForm({ ...form, customModel: v })}
+            </View>
+
+            {form.includeMobile ? (
+              <>
+                <DropdownSelect
+                  label="Mobile Model"
+                  value={form.mobileModel}
+                  options={MOBILE_MODELS}
+                  onSelect={(val) => setForm({ ...form, mobileModel: val })}
+                  placeholder="Search & select mobile model"
                   required
                 />
-              ) : null}
-              <InputField
-                label="IMEI Number"
-                value={form.imei}
-                onChangeText={(v) => setForm({ ...form, imei: v })}
-                placeholder="15-digit IMEI"
-                keyboardType="numeric"
-                required
-              />
-              <DropdownSelect
-                label="Mobile Defect / Problem (if any)"
-                value={form.mobileProblem}
-                options={MOBILE_PROBLEMS}
-                onSelect={(val) => setForm({ ...form, mobileProblem: val })}
-                placeholder="Select defect to send to Repair Orders"
-              />
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ flex: 1 }}>
+                {form.mobileModel === 'Other (Custom Model)' ? (
                   <InputField
-                    label="Purchase Cost (₹)"
-                    value={form.purchaseAmount}
-                    onChangeText={(v) => setForm({ ...form, purchaseAmount: v })}
-                    keyboardType="numeric"
+                    label="Custom Model"
+                    value={form.customModel}
+                    onChangeText={(v) => setForm({ ...form, customModel: v })}
                     required
                   />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <InputField
-                    label="Expected Resale (₹)"
-                    value={form.expectedSellingPrice}
-                    onChangeText={(v) => setForm({ ...form, expectedSellingPrice: v })}
-                    keyboardType="numeric"
-                  />
-                </View>
-              </View>
-            </>
-          ) : null}
-        </View>
+                ) : null}
+                <InputField
+                  label="IMEI Number"
+                  value={form.imei}
+                  onChangeText={(v) => setForm({ ...form, imei: v })}
+                  placeholder="15-digit IMEI"
+                  keyboardType="numeric"
+                  required
+                />
+                <DropdownSelect
+                  label="Mobile Defect / Problem (if any)"
+                  value={form.mobileProblem}
+                  options={MOBILE_PROBLEMS}
+                  onSelect={(val) => setForm({ ...form, mobileProblem: val })}
+                  placeholder="Select defect to send to Repair Orders"
+                />
+                <InputField
+                  label="Purchase Cost (₹)"
+                  value={form.purchaseAmount}
+                  onChangeText={(v) => setForm({ ...form, purchaseAmount: v })}
+                  keyboardType="numeric"
+                  required
+                />
+              </>
+            ) : null}
+          </View>
+        ) : null}
 
         <PrimaryButton
-          title={form.includeMobile ? 'Save Vendor & Mobile' : 'Save Vendor'}
+          title={editingId ? 'Update Vendor' : form.includeMobile ? 'Save Vendor & Mobile' : 'Save Vendor'}
           onPress={handleSave}
           loading={saving}
         />
