@@ -31,6 +31,8 @@ export default function POSScreen() {
   const [itemTab, setItemTab] = useState('accessories'); // 'accessories' | 'mobiles'
   const [cart, setCart] = useState([]);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [newCustomerPhone, setNewCustomerPhone] = useState('');
   const [discount, setDiscount] = useState('0');
   const [taxRate, setTaxRate] = useState('0');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
@@ -113,6 +115,11 @@ export default function POSScreen() {
     setCart((prev) => prev.filter((i) => i.key !== key));
   };
 
+  const updateCartItemPrice = (key, priceStr) => {
+    const val = Math.max(0, Number(priceStr) || 0);
+    setCart((prev) => prev.map((i) => (i.key === key ? { ...i, unitSellingPrice: val } : i)));
+  };
+
   const subtotal = cart.reduce((sum, i) => sum + i.unitSellingPrice * i.quantity, 0);
   const discNum = Math.max(0, Number(discount) || 0);
   const taxNum = Number(((Math.max(0, subtotal - discNum) * (Number(taxRate) || 0)) / 100).toFixed(2));
@@ -149,12 +156,22 @@ export default function POSScreen() {
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
+    const hasUsedMobile = cart.some((i) => i.itemType === 'used_mobile');
+    if (hasUsedMobile && !selectedCustomer && (!newCustomerName.trim() || !newCustomerPhone.trim())) {
+      Alert.alert(
+        'Customer Details Required',
+        'Please select a customer or enter Customer Name and Phone Number for mobile sales.'
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const paid = paidAmount !== '' ? Number(paidAmount) : totalAmount;
       const res = await apiClient.post('/sales', {
         customer: selectedCustomer?._id || undefined,
-        customerName: selectedCustomer?.fullName || 'Walk-in Customer',
+        customerName: selectedCustomer?.fullName || newCustomerName.trim() || 'Walk-in Customer',
+        customerPhone: selectedCustomer ? undefined : newCustomerPhone.trim() || undefined,
         items: cart.map((i) => ({
           itemType: i.itemType,
           product: i.product,
@@ -171,6 +188,9 @@ export default function POSScreen() {
       const invoice = res.data.data.invoice;
       setCheckoutModal(false);
       setCart([]);
+      setNewCustomerName('');
+      setNewCustomerPhone('');
+      setSelectedCustomer(null);
       setDiscount('0');
       setPaidAmount('');
       loadPosData();
@@ -292,7 +312,9 @@ export default function POSScreen() {
 
       {/* Checkout Modal */}
       <AppModal visible={checkoutModal} onClose={() => setCheckoutModal(false)} title="Complete Sale & Invoice">
-              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Customer (Optional)</Text>
+              <Text className="text-xs font-semibold text-slate-700 mb-1.5">
+                Customer Details {cart.some((i) => i.itemType === 'used_mobile') ? '(Required for Mobile Sale) *' : '(Select or Enter New)'}
+              </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
                 <TouchableOpacity
                   onPress={() => setSelectedCustomer(null)}
@@ -301,7 +323,7 @@ export default function POSScreen() {
                   }`}
                 >
                   <Text className={`text-xs ${!selectedCustomer ? 'text-white font-semibold' : 'text-slate-700'}`}>
-                    Walk-in
+                    + New / Walk-in
                   </Text>
                 </TouchableOpacity>
                 {customers.map((c) => (
@@ -319,23 +341,63 @@ export default function POSScreen() {
                         selectedCustomer?._id === c._id ? 'text-white font-semibold' : 'text-slate-700'
                       }`}
                     >
-                      {c.fullName}
+                      {c.fullName} ({c.phone})
                     </Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
 
+              {!selectedCustomer ? (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Customer Name"
+                      value={newCustomerName}
+                      onChangeText={setNewCustomerName}
+                      placeholder="Buyer full name"
+                      required={cart.some((i) => i.itemType === 'used_mobile')}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Customer Phone"
+                      value={newCustomerPhone}
+                      onChangeText={setNewCustomerPhone}
+                      placeholder="10-digit phone"
+                      keyboardType="phone-pad"
+                      required={cart.some((i) => i.itemType === 'used_mobile')}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
               <Text className="text-xs font-semibold text-slate-700 mb-1.5">Cart Items</Text>
               {cart.map((item) => (
                 <View
                   key={item.key}
-                  className="flex-row justify-between items-center py-2 border-b border-slate-100"
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingVertical: 8,
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#F1F5F9',
+                    gap: 8,
+                  }}
                 >
-                  <View className="flex-1">
+                  <View style={{ flex: 1 }}>
                     <Text className="text-xs font-bold text-slate-900">{item.name}</Text>
                     <Text className="text-[11px] text-slate-500">
-                      Qty: {item.quantity} × ₹{item.unitSellingPrice}
+                      Qty: {item.quantity} • {item.skuOrImei}
                     </Text>
+                  </View>
+                  <View style={{ width: 96 }}>
+                    <InputField
+                      value={String(item.unitSellingPrice)}
+                      onChangeText={(v) => updateCartItemPrice(item.key, v)}
+                      keyboardType="numeric"
+                      placeholder="Price"
+                    />
                   </View>
                   <TouchableOpacity onPress={() => removeFromCart(item.key)} className="p-1">
                     <Ionicons name="trash-outline" size={16} color="#EF4444" />
