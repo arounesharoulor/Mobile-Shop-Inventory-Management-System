@@ -1,6 +1,7 @@
 const Vendor = require('../models/Vendor');
 const MobilePurchase = require('../models/MobilePurchase');
 const UsedMobile = require('../models/UsedMobile');
+const RepairOrder = require('../models/RepairOrder');
 const Payment = require('../models/Payment');
 const { logActivity } = require('../utils/activityLogger');
 const { getPagination } = require('../utils/pagination');
@@ -34,9 +35,44 @@ const getVendors = async (req, res, next) => {
       Vendor.countDocuments(filter),
     ]);
 
+    const vendorIds = vendors.map((v) => v._id);
+    const mobiles = await UsedMobile.find({ vendor: { $in: vendorIds } }).sort({ createdAt: -1 });
+    const mobileIds = mobiles.map((m) => m._id);
+    const repairs = await RepairOrder.find({ usedMobile: { $in: mobileIds } }).sort({ createdAt: -1 });
+
+    const repairByMobile = {};
+    for (const r of repairs) {
+      const mid = String(r.usedMobile);
+      if (!repairByMobile[mid]) repairByMobile[mid] = r;
+    }
+
+    const mobileByVendor = {};
+    for (const m of mobiles) {
+      const vid = String(m.vendor);
+      if (!mobileByVendor[vid]) {
+        const rep = repairByMobile[String(m._id)];
+        mobileByVendor[vid] = {
+          _id: m._id,
+          brand: m.brand,
+          model: m.model,
+          fullModel: `${m.brand} ${m.model}`.trim(),
+          imei: m.imei,
+          status: m.status,
+          ...(req.user.role === 'admin' ? { purchaseCost: m.purchaseCost } : {}),
+          defectDescription: rep?.defectDescription || '',
+          repairId: rep?._id || null,
+        };
+      }
+    }
+
+    const enriched = vendors.map((v) => ({
+      ...v.toObject(),
+      latestMobile: mobileByVendor[String(v._id)] || null,
+    }));
+
     res.json({
       success: true,
-      data: vendors,
+      data: enriched,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (err) {

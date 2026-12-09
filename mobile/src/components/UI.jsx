@@ -591,7 +591,7 @@ export const DropdownSelect = ({
       <TouchableOpacity
         onPress={() => {
           setQuery('');
-          setOpen(true);
+          setOpen(!open);
         }}
         style={{
           flexDirection: 'row',
@@ -599,7 +599,7 @@ export const DropdownSelect = ({
           justifyContent: 'space-between',
           backgroundColor: '#FFFFFF',
           borderWidth: 1,
-          borderColor: '#CBD5E1',
+          borderColor: open ? '#2563EB' : '#CBD5E1',
           borderRadius: 12,
           paddingHorizontal: 12,
           paddingVertical: 11,
@@ -615,112 +615,96 @@ export const DropdownSelect = ({
         >
           {value || placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={17} color="#64748B" />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color="#64748B" />
       </TouchableOpacity>
 
-      <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>
+      {open ? (
         <View
           style={{
-            flex: 1,
-            ...(isWeb
-              ? {
-                  position: 'fixed',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  zIndex: 10000,
-                }
-              : {}),
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            justifyContent: 'center',
-            alignItems: 'center',
-            padding: 20,
+            marginTop: 4,
+            backgroundColor: '#FFFFFF',
+            borderWidth: 1,
+            borderColor: '#CBD5E1',
+            borderRadius: 12,
+            overflow: 'hidden',
+            shadowColor: '#0F172A',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.08,
+            shadowRadius: 8,
+            elevation: 4,
           }}
         >
-          <View
-            style={{
-              backgroundColor: '#FFFFFF',
-              width: '100%',
-              maxWidth: 440,
-              maxHeight: isWeb ? '75vh' : '75%',
-              borderRadius: 18,
-              overflow: 'hidden',
-              borderWidth: 1,
-              borderColor: '#CBD5E1',
-            }}
-          >
+          {searchable ? (
             <View
               style={{
-                backgroundColor: '#0F172A',
-                paddingHorizontal: 16,
-                paddingVertical: 12,
                 flexDirection: 'row',
-                justifyContent: 'space-between',
                 alignItems: 'center',
+                borderBottomWidth: 1,
+                borderBottomColor: '#E2E8F0',
+                paddingHorizontal: 10,
+                paddingVertical: 7,
+                backgroundColor: '#F8FAFC',
               }}
             >
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
-                {label || 'Select'}
-              </Text>
-              <TouchableOpacity onPress={() => setOpen(false)}>
-                <Ionicons name="close" size={20} color="#CBD5E1" />
-              </TouchableOpacity>
+              <Ionicons name="search-outline" size={15} color="#64748B" />
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Type to filter..."
+                placeholderTextColor="#94A3B8"
+                style={{
+                  flex: 1,
+                  marginLeft: 6,
+                  fontSize: 13,
+                  color: '#0F172A',
+                  outlineStyle: isWeb ? 'none' : undefined,
+                }}
+              />
             </View>
-            <View style={{ padding: 12 }}>
-              {searchable ? (
-                <SearchBar
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Type to search..."
-                />
-              ) : null}
-              <ScrollView style={{ maxHeight: isWeb ? '50vh' : 340 }}>
-                {filtered.map((opt) => {
-                  const selected = opt === value;
-                  return (
-                    <TouchableOpacity
-                      key={opt}
-                      onPress={() => {
-                        onSelect(opt);
-                        setOpen(false);
-                      }}
-                      style={{
-                        paddingVertical: 11,
-                        paddingHorizontal: 12,
-                        borderRadius: 10,
-                        backgroundColor: selected ? '#EFF6FF' : 'transparent',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        borderBottomWidth: 1,
-                        borderBottomColor: '#F1F5F9',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 13.5,
-                          fontWeight: selected ? '700' : '500',
-                          color: selected ? '#1D4ED8' : '#0F172A',
-                          flex: 1,
-                        }}
-                      >
-                        {opt}
-                      </Text>
-                      {selected ? <Ionicons name="checkmark" size={16} color="#2563EB" /> : null}
-                    </TouchableOpacity>
-                  );
-                })}
-                {filtered.length === 0 ? (
-                  <Text style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center', paddingVertical: 16 }}>
-                    No matching options
+          ) : null}
+          <ScrollView style={{ maxHeight: 190 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {filtered.map((opt) => {
+              const selected = opt === value;
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  onPress={() => {
+                    onSelect(opt);
+                    setOpen(false);
+                  }}
+                  style={{
+                    paddingVertical: 9,
+                    paddingHorizontal: 12,
+                    backgroundColor: selected ? '#EFF6FF' : '#FFFFFF',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderBottomWidth: 1,
+                    borderBottomColor: '#F1F5F9',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: selected ? '600' : '400',
+                      color: selected ? '#1D4ED8' : '#0F172A',
+                      flex: 1,
+                    }}
+                  >
+                    {opt}
                   </Text>
-                ) : null}
-              </ScrollView>
-            </View>
-          </View>
+                  {selected ? <Ionicons name="checkmark" size={15} color="#2563EB" /> : null}
+                </TouchableOpacity>
+              );
+            })}
+            {filtered.length === 0 ? (
+              <Text style={{ fontSize: 12, color: '#94A3B8', textAlign: 'center', paddingVertical: 12 }}>
+                No matching options
+              </Text>
+            ) : null}
+          </ScrollView>
         </View>
-      </Modal>
+      ) : null}
     </View>
   );
 };

@@ -23,6 +23,7 @@ export default function VendorsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingMobileId, setEditingMobileId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     fullName: '',
@@ -62,6 +63,7 @@ export default function VendorsScreen({ navigation }) {
 
   const openModal = () => {
     setEditingId(null);
+    setEditingMobileId(null);
     setForm({
       fullName: '',
       phone: '',
@@ -84,7 +86,11 @@ export default function VendorsScreen({ navigation }) {
   };
 
   const openEdit = (v) => {
+    const m = v.latestMobile;
+    const isKnownModel = m?.fullModel && MOBILE_MODELS.includes(m.fullModel);
+    const isKnownProblem = m?.defectDescription && MOBILE_PROBLEMS.includes(m.defectDescription);
     setEditingId(v._id);
+    setEditingMobileId(m?._id || null);
     setForm({
       fullName: v.fullName || '',
       phone: v.phone || '',
@@ -95,13 +101,13 @@ export default function VendorsScreen({ navigation }) {
       identificationNumber: v.identificationNumber || '',
       verificationStatus: v.verificationStatus || 'Verified',
       notes: v.notes || '',
-      includeMobile: false,
-      mobileModel: '',
-      customModel: '',
-      imei: '',
-      purchaseAmount: '',
-      mobileProblem: '',
-      customProblem: '',
+      includeMobile: Boolean(m),
+      mobileModel: m ? (isKnownModel ? m.fullModel : 'Other (Custom Model)') : '',
+      customModel: m && !isKnownModel ? m.fullModel || '' : '',
+      imei: m?.imei || '',
+      purchaseAmount: m?.purchaseCost !== undefined ? String(m.purchaseCost) : '',
+      mobileProblem: m?.defectDescription ? (isKnownProblem ? m.defectDescription : 'Other Problem') : '',
+      customProblem: m?.defectDescription && !isKnownProblem ? m.defectDescription : '',
     });
     setModalVisible(true);
   };
@@ -155,9 +161,36 @@ export default function VendorsScreen({ navigation }) {
           verificationStatus: form.verificationStatus,
           notes: form.notes,
         });
+        if (editingMobileId && form.includeMobile && form.imei.trim()) {
+          await apiClient.put(`/used-mobiles/${editingMobileId}`, {
+            imei: form.imei.trim(),
+          });
+        } else if (!editingMobileId && form.includeMobile && chosenModel && form.purchaseAmount) {
+          const parts = chosenModel.split(' ');
+          const brand = parts[0] || 'Mobile';
+          const model = parts.slice(1).join(' ') || chosenModel;
+          const chosenProblem =
+            form.mobileProblem === 'Other Problem' ? form.customProblem.trim() : form.mobileProblem;
+          await apiClient.post('/mobile-purchases', {
+            vendor: editingId,
+            brand,
+            model,
+            imei: form.imei.trim(),
+            purchaseAmount: Number(form.purchaseAmount),
+            needsRepair: Boolean(chosenProblem || form.mobileProblem),
+            defectDescription: chosenProblem || 'Vendor phone repair before resale',
+            ownershipChecklist: {
+              idProofVerified: true,
+              imeiMatchesBoxOrDevice: true,
+              notStolenOrBlacklisted: true,
+              noFindMyOrFrpLock: true,
+              sellerDeclarationSigned: true,
+            },
+          });
+        }
         setModalVisible(false);
         fetchVendors();
-        Alert.alert('Updated', 'Vendor details updated.');
+        Alert.alert('Updated', 'Vendor and mobile details updated.');
         return;
       }
 
@@ -331,73 +364,73 @@ export default function VendorsScreen({ navigation }) {
           </View>
         </View>
 
-        {!editingId ? (
-          <View
-            style={{
-              backgroundColor: '#F8FAFC',
-              borderWidth: 1,
-              borderColor: '#E2E8F0',
-              borderRadius: 14,
-              padding: 12,
-              marginBottom: 14,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeMobile ? 12 : 0 }}>
-              <View style={{ flex: 1, marginRight: 8 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
-                  Vendor Mobile for Resale
-                </Text>
-                <Text style={{ fontSize: 11, color: '#64748B' }}>
-                  Log phone model, IMEI & defect to repair before sale
-                </Text>
-              </View>
-              <Switch
-                value={form.includeMobile}
-                onValueChange={(v) => setForm({ ...form, includeMobile: v })}
-              />
+        <View
+          style={{
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeMobile ? 12 : 0 }}>
+            <View style={{ flex: 1, marginRight: 8 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                Vendor Mobile for Resale
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }}>
+                Log or edit phone model, IMEI & defect
+              </Text>
             </View>
+            <Switch
+              value={form.includeMobile}
+              onValueChange={(v) => setForm({ ...form, includeMobile: v })}
+            />
+          </View>
 
-            {form.includeMobile ? (
-              <>
-                <DropdownSelect
-                  label="Mobile Model"
-                  value={form.mobileModel}
-                  options={MOBILE_MODELS}
-                  onSelect={(val) => setForm({ ...form, mobileModel: val })}
-                  placeholder="Search & select mobile model"
+          {form.includeMobile ? (
+            <>
+              <DropdownSelect
+                label="Mobile Model"
+                value={form.mobileModel}
+                options={MOBILE_MODELS}
+                onSelect={(val) => setForm({ ...form, mobileModel: val })}
+                placeholder="Search & select mobile model"
+                required
+              />
+              {form.mobileModel === 'Other (Custom Model)' ? (
+                <InputField
+                  label="Custom Model"
+                  value={form.customModel}
+                  onChangeText={(v) => setForm({ ...form, customModel: v })}
                   required
                 />
-                {form.mobileModel === 'Other (Custom Model)' ? (
-                  <InputField
-                    label="Custom Model"
-                    value={form.customModel}
-                    onChangeText={(v) => setForm({ ...form, customModel: v })}
-                    required
-                  />
-                ) : null}
+              ) : null}
+              <InputField
+                label="IMEI Number (Optional — can add later)"
+                value={form.imei}
+                onChangeText={(v) => setForm({ ...form, imei: v })}
+                placeholder="15-digit IMEI (leave blank if unknown)"
+                keyboardType="numeric"
+              />
+              <DropdownSelect
+                label="Mobile Defect / Problem (if any)"
+                value={form.mobileProblem}
+                options={MOBILE_PROBLEMS}
+                onSelect={(val) => setForm({ ...form, mobileProblem: val })}
+                placeholder="Select defect to send to Repair Orders"
+              />
+              {form.mobileProblem === 'Other Problem' ? (
                 <InputField
-                  label="IMEI Number (Optional — can add later)"
-                  value={form.imei}
-                  onChangeText={(v) => setForm({ ...form, imei: v })}
-                  placeholder="15-digit IMEI (leave blank if unknown)"
-                  keyboardType="numeric"
+                  label="Specify Other Problem"
+                  value={form.customProblem}
+                  onChangeText={(v) => setForm({ ...form, customProblem: v })}
+                  placeholder="Describe the mobile issue"
+                  required
                 />
-                <DropdownSelect
-                  label="Mobile Defect / Problem (if any)"
-                  value={form.mobileProblem}
-                  options={MOBILE_PROBLEMS}
-                  onSelect={(val) => setForm({ ...form, mobileProblem: val })}
-                  placeholder="Select defect to send to Repair Orders"
-                />
-                {form.mobileProblem === 'Other Problem' ? (
-                  <InputField
-                    label="Specify Other Problem"
-                    value={form.customProblem}
-                    onChangeText={(v) => setForm({ ...form, customProblem: v })}
-                    placeholder="Describe the mobile issue"
-                    required
-                  />
-                ) : null}
+              ) : null}
+              {!editingMobileId ? (
                 <InputField
                   label="Purchase Cost (₹)"
                   value={form.purchaseAmount}
@@ -405,10 +438,10 @@ export default function VendorsScreen({ navigation }) {
                   keyboardType="numeric"
                   required
                 />
-              </>
-            ) : null}
-          </View>
-        ) : null}
+              ) : null}
+            </>
+          ) : null}
+        </View>
 
         <PrimaryButton
           title={editingId ? 'Update Vendor' : form.includeMobile ? 'Save Vendor & Mobile' : 'Save Vendor'}
