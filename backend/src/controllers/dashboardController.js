@@ -304,7 +304,8 @@ const getEmployeeDashboard = async (req, res, next) => {
       readyForSaleMobilesCount,
       inspectionPendingCount,
       lowStockCount,
-      recentActivities,
+      activeRepairsList,
+      lowStockList,
       notifications,
     ] = await Promise.all([
       Sale.countDocuments({ soldBy: req.user._id, status: 'Completed', saleDate: { $gte: startOfToday } }),
@@ -316,7 +317,18 @@ const getEmployeeDashboard = async (req, res, next) => {
         isActive: true,
         $expr: { $lte: ['$availableQuantity', '$minimumStockLevel'] },
       }),
-      ActivityLog.find({ performedBy: req.user._id }).sort({ createdAt: -1 }).limit(10),
+      RepairOrder.find({ status: { $nin: ['Completed', 'Delivered', 'Cancelled'] } })
+        .populate('customer', 'fullName phone')
+        .select('repairId mobileModel defectDescription status isCustomerOwned repairStartDate customer')
+        .sort({ repairStartDate: -1 })
+        .limit(8),
+      Product.find({
+        isActive: true,
+        $expr: { $lte: ['$availableQuantity', '$minimumStockLevel'] },
+      })
+        .select('name sku category availableQuantity minimumStockLevel sellingPrice')
+        .sort({ availableQuantity: 1 })
+        .limit(6),
       Notification.find({ targetRole: { $in: ['employee', 'all'] } })
         .sort({ createdAt: -1 })
         .limit(10),
@@ -333,7 +345,8 @@ const getEmployeeDashboard = async (req, res, next) => {
           inspectionPendingCount,
           lowStockCount,
         },
-        recentActivities,
+        activeRepairsList,
+        lowStockList,
         notifications,
       },
     });

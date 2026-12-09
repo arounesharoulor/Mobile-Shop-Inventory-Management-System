@@ -12,7 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Card, StatCard, LoadingView, SectionHeader } from '../components/UI';
+import { Card, StatCard, StatusBadge, LoadingView, SectionHeader } from '../components/UI';
 
 export default function EmployeeDashboardScreen({ navigation }) {
   const { user, logout } = useAuth();
@@ -41,7 +41,8 @@ export default function EmployeeDashboardScreen({ navigation }) {
   if (loading && !data) return <LoadingView message="Loading Shop Operations..." />;
 
   const stats = data?.stats || {};
-  const activities = data?.recentActivities || [];
+  const activeRepairsList = data?.activeRepairsList || [];
+  const lowStockList = data?.lowStockList || [];
   const goToModule = (screen) => {
     if (Platform.OS === 'web') {
       navigation.navigate(screen);
@@ -303,26 +304,68 @@ export default function EmployeeDashboardScreen({ navigation }) {
         />
       </View>
 
-      <SectionHeader title="My Recent Activities" />
-      {activities.length === 0 ? (
+      <SectionHeader
+        title={`Active Repair Queue (${activeRepairsList.length})`}
+        actionLabel="View All"
+        onAction={() => navigation.navigate('Repairs')}
+      />
+      {activeRepairsList.length === 0 ? (
         <Card>
-          <Text style={{ fontSize: 12, color: '#64748B' }}>No activities logged today yet.</Text>
+          <Text style={{ fontSize: 12, color: '#64748B' }}>
+            All caught up! No pending repair jobs right now.
+          </Text>
         </Card>
       ) : (
-        activities.map((act) => (
-          <Card key={act._id}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>{act.module}</Text>
+        activeRepairsList.map((rep) => (
+          <Card key={rep._id} onPress={() => navigation.navigate('Repairs')}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
+                  {rep.mobileModel}
+                </Text>
+                <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
+                  {rep.defectDescription}
+                </Text>
+                <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                  {rep.isCustomerOwned
+                    ? `Customer: ${rep.customer?.fullName || 'Walk-in'} (${rep.customer?.phone || '-'})`
+                    : 'Shop Used Mobile (For Resale)'}
+                </Text>
               </View>
-              <Text style={{ fontSize: 11, color: '#94A3B8' }}>
-                {new Date(act.createdAt).toLocaleTimeString()}
-              </Text>
+              <StatusBadge status={rep.status} />
             </View>
-            <Text style={{ fontSize: 13, color: '#1E293B', marginTop: 2 }}>{act.description}</Text>
           </Card>
         ))
       )}
+
+      {lowStockList.length > 0 ? (
+        <>
+          <SectionHeader
+            title={`Low Stock — Notify Admin (${lowStockList.length})`}
+            actionLabel="Open Stock"
+            onAction={() => navigation.navigate('Inventory')}
+          />
+          {lowStockList.map((p) => (
+            <Card key={p._id} onPress={() => navigation.navigate('Inventory')}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <View style={{ flex: 1, marginRight: 8 }}>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                    SKU: {p.sku} • Price: ₹{p.sellingPrice}
+                  </Text>
+                </View>
+                <View style={{ backgroundColor: '#FFE4E6', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#E11D48' }}>
+                    {p.availableQuantity} left
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          ))}
+        </>
+      ) : null}
 
       <View style={{ height: 32 }} />
     </ScrollView>
