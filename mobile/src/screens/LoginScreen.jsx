@@ -175,7 +175,7 @@ export default function LoginScreen() {
                   marginBottom: isWideWeb ? 16 : 10,
                 }}
               >
-                <Ionicons name="sparkles" size={12} color="#60A5FA" />
+                <Ionicons name="storefront-outline" size={12} color="#60A5FA" />
                 <Text style={{ color: '#93C5FD', fontSize: 10, fontWeight: '700', marginLeft: 5 }}>
                   ENTERPRISE RETAIL & REPAIR ERP
                 </Text>

@@ -461,7 +461,7 @@ export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = 
   );
 };
 
-export const AppModal = ({ visible, onClose, title, icon = 'sparkles-outline', children }) => {
+export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', children }) => {
   const isWeb = Platform.OS === 'web';
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
