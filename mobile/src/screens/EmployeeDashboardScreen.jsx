@@ -176,9 +176,25 @@ export default function EmployeeDashboardScreen({ navigation }) {
               alignItems: 'center',
             }}
           >
-            <Ionicons name="person-add-outline" size={16} color="#FFF" />
+            <Ionicons name="people-outline" size={16} color="#FFF" />
             <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 6 }}>
-              Add Customer
+              Customers
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => goToModule('Vendors')}
+            style={{
+              backgroundColor: '#1E293B',
+              borderRadius: 10,
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <Ionicons name="business-outline" size={16} color="#FFF" />
+            <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 6 }}>
+              Vendors
             </Text>
           </TouchableOpacity>
           <TouchableOpacity

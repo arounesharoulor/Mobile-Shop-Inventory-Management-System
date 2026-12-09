@@ -209,8 +209,10 @@ export default function AdminDashboardScreen({ navigation }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: isWeb ? 14 : 10 }}>
           {[
             { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
+            { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
+            { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
             { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
-            { label: 'Staff Logins', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Employees') },
+            { label: 'Staff Logins', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
             { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
           ].map((btn) => (
             <TouchableOpacity
