@@ -1,39 +1,15 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
 
-const getExpoGoHostIp = () => {
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    Constants.manifest2?.extra?.expoGo?.debuggerHost ||
-    Constants.manifest?.debuggerHost;
-  if (hostUri && typeof hostUri === 'string') {
-    return hostUri.split(':')[0];
-  }
-  return null;
-};
+export const LIVE_API_URL =
+  'https://mobile-shop-inventory-management-system.onrender.com/api';
 
-const resolveBaseUrl = () => {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
-  }
-  if (Platform.OS === 'web') {
-    return 'http://localhost:5000/api';
-  }
-  // Automatically uses your PC's LAN IP when scanning QR code in Expo Go
-  const hostIp = getExpoGoHostIp();
-  if (hostIp) {
-    return `http://${hostIp}:5000/api`;
-  }
-  return Platform.OS === 'android' ? 'http://10.0.2.2:5000/api' : 'http://localhost:5000/api';
-};
-
-export const API_BASE_URL = resolveBaseUrl();
+export const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL || LIVE_API_URL;
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
