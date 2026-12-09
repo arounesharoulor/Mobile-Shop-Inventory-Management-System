@@ -52,6 +52,7 @@ export default function InventoryScreen() {
   const [addModal, setAddModal] = useState(false);
   const [priceModal, setPriceModal] = useState(null);
   const [priceInput, setPriceInput] = useState('');
+  const [imeiInput, setImeiInput] = useState('');
   const [sellMobileModal, setSellMobileModal] = useState(null);
   const [sellForm, setSellForm] = useState({
     customerName: '',
@@ -165,18 +166,16 @@ export default function InventoryScreen() {
   };
 
   const handleUpdateExpectedPrice = async () => {
-    if (!priceModal || !priceInput) {
-      Alert.alert('Validation', 'Please enter expected selling price.');
-      return;
-    }
+    if (!priceModal) return;
     setSaving(true);
     try {
       await apiClient.put(`/used-mobiles/${priceModal._id}`, {
-        expectedSellingPrice: Number(priceInput),
+        ...(priceInput ? { expectedSellingPrice: Number(priceInput) } : {}),
+        ...(imeiInput.trim() ? { imei: imeiInput.trim() } : {}),
       });
       setPriceModal(null);
       loadData();
-      Alert.alert('Updated', 'Expected selling price updated.');
+      Alert.alert('Updated', 'Mobile price and IMEI updated.');
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -436,6 +435,7 @@ export default function InventoryScreen() {
                         <TouchableOpacity
                           onPress={() => {
                             setPriceInput(String(item.expectedSellingPrice || ''));
+                            setImeiInput(item.imei || '');
                             setPriceModal(item);
                           }}
                           style={{
@@ -446,7 +446,7 @@ export default function InventoryScreen() {
                           }}
                         >
                           <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
-                            Set Price
+                            Set Price / IMEI
                           </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
@@ -614,29 +614,35 @@ export default function InventoryScreen() {
         />
       </AppModal>
 
-      {/* Set Expected Sale Price in Inventory (after repair is fixed) */}
+      {/* Set Expected Sale Price / Update IMEI in Inventory */}
       <AppModal
         visible={Boolean(priceModal)}
         onClose={() => setPriceModal(null)}
-        title="Set Expected Sale Price"
+        title="Set Sale Price & IMEI"
         icon="pricetag-outline"
       >
         <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>
           {priceModal?.brand} {priceModal?.model}
         </Text>
         <Text style={{ fontSize: 11.5, color: '#64748B', marginBottom: 12 }}>
-          IMEI: {priceModal?.imei}
+          Current IMEI: {priceModal?.imei}
         </Text>
+        <InputField
+          label="IMEI Number"
+          value={imeiInput}
+          onChangeText={setImeiInput}
+          placeholder="Enter 15-digit IMEI"
+          keyboardType="numeric"
+        />
         <InputField
           label="Expected Sale Price (₹)"
           value={priceInput}
           onChangeText={setPriceInput}
           placeholder="e.g. 19500"
           keyboardType="numeric"
-          required
         />
         <PrimaryButton
-          title="Save Sale Price"
+          title="Save Details"
           onPress={handleUpdateExpectedPrice}
           loading={saving}
         />

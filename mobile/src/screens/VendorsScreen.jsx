@@ -40,6 +40,7 @@ export default function VendorsScreen({ navigation }) {
     imei: '',
     purchaseAmount: '',
     mobileProblem: '',
+    customProblem: '',
   });
 
   const fetchVendors = async () => {
@@ -77,6 +78,7 @@ export default function VendorsScreen({ navigation }) {
       imei: '',
       purchaseAmount: '',
       mobileProblem: '',
+      customProblem: '',
     });
     setModalVisible(true);
   };
@@ -99,6 +101,7 @@ export default function VendorsScreen({ navigation }) {
       imei: '',
       purchaseAmount: '',
       mobileProblem: '',
+      customProblem: '',
     });
     setModalVisible(true);
   };
@@ -130,10 +133,10 @@ export default function VendorsScreen({ navigation }) {
     const chosenModel =
       form.mobileModel === 'Other (Custom Model)' ? form.customModel.trim() : form.mobileModel;
 
-    if (!editingId && form.includeMobile && (!chosenModel || !form.imei.trim() || !form.purchaseAmount)) {
+    if (!editingId && form.includeMobile && (!chosenModel || !form.purchaseAmount)) {
       Alert.alert(
         'Mobile Details Required',
-        'Please select Mobile Model, enter IMEI, and enter Purchase Price (or turn off Vendor Mobile).'
+        'Please select Mobile Model and enter Purchase Cost (or turn off Vendor Mobile).'
       );
       return;
     }
@@ -175,7 +178,9 @@ export default function VendorsScreen({ navigation }) {
         const parts = chosenModel.split(' ');
         const brand = parts[0] || 'Mobile';
         const model = parts.slice(1).join(' ') || chosenModel;
-        const needsRepair = Boolean(form.mobileProblem);
+        const chosenProblem =
+          form.mobileProblem === 'Other Problem' ? form.customProblem.trim() : form.mobileProblem;
+        const needsRepair = Boolean(chosenProblem || form.mobileProblem);
 
         await apiClient.post('/mobile-purchases', {
           vendor: newVendor._id,
@@ -184,7 +189,7 @@ export default function VendorsScreen({ navigation }) {
           imei: form.imei.trim(),
           purchaseAmount: Number(form.purchaseAmount),
           needsRepair,
-          defectDescription: form.mobileProblem || 'Vendor phone repair before resale',
+          defectDescription: chosenProblem || 'Vendor phone repair before resale',
           ownershipChecklist: {
             idProofVerified: true,
             imeiMatchesBoxOrDevice: true,
@@ -371,12 +376,11 @@ export default function VendorsScreen({ navigation }) {
                   />
                 ) : null}
                 <InputField
-                  label="IMEI Number"
+                  label="IMEI Number (Optional — can add later)"
                   value={form.imei}
                   onChangeText={(v) => setForm({ ...form, imei: v })}
-                  placeholder="15-digit IMEI"
+                  placeholder="15-digit IMEI (leave blank if unknown)"
                   keyboardType="numeric"
-                  required
                 />
                 <DropdownSelect
                   label="Mobile Defect / Problem (if any)"
@@ -385,6 +389,15 @@ export default function VendorsScreen({ navigation }) {
                   onSelect={(val) => setForm({ ...form, mobileProblem: val })}
                   placeholder="Select defect to send to Repair Orders"
                 />
+                {form.mobileProblem === 'Other Problem' ? (
+                  <InputField
+                    label="Specify Other Problem"
+                    value={form.customProblem}
+                    onChangeText={(v) => setForm({ ...form, customProblem: v })}
+                    placeholder="Describe the mobile issue"
+                    required
+                  />
+                ) : null}
                 <InputField
                   label="Purchase Cost (₹)"
                   value={form.purchaseAmount}

@@ -563,6 +563,15 @@ export default function CustomersScreen({ navigation }) {
                 placeholder="Select mobile problem"
                 required
               />
+              {form.mobileProblem === 'Other Problem' ? (
+                <InputField
+                  label="Specify Other Problem"
+                  value={form.problemNotes}
+                  onChangeText={(v) => setForm({ ...form, problemNotes: v })}
+                  placeholder="Describe the exact problem"
+                  required
+                />
+              ) : null}
               {editingRepairId ? (
                 <DropdownSelect
                   label="Repair Status"

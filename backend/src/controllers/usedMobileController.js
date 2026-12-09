@@ -1,4 +1,5 @@
 const UsedMobile = require('../models/UsedMobile');
+const MobilePurchase = require('../models/MobilePurchase');
 const MobileInspection = require('../models/MobileInspection');
 const RepairOrder = require('../models/RepairOrder');
 const { logActivity, createNotification } = require('../utils/activityLogger');
@@ -98,6 +99,22 @@ const updateUsedMobile = async (req, res, next) => {
     allowedForAll.forEach((f) => {
       if (req.body[f] !== undefined) mobile[f] = req.body[f];
     });
+
+    if (req.body.imei && String(req.body.imei).trim() !== mobile.imei) {
+      const nextImei = String(req.body.imei).trim();
+      const dup = await UsedMobile.findOne({ imei: nextImei, _id: { $ne: mobile._id } });
+      if (dup) {
+        return res.status(400).json({
+          success: false,
+          message: `Duplicate IMEI: ${nextImei} is already registered to another mobile.`,
+        });
+      }
+      mobile.imei = nextImei;
+      if (mobile.purchaseRecord) {
+        await MobilePurchase.findByIdAndUpdate(mobile.purchaseRecord, { imei: nextImei });
+      }
+      await RepairOrder.updateMany({ usedMobile: mobile._id }, { imei: nextImei });
+    }
 
     if (req.user.role === 'admin') {
       if (req.body.otherDirectExpenses !== undefined) {

@@ -104,14 +104,17 @@ const createMobilePurchase = async (req, res, next) => {
       purchaseDate,
     } = req.body;
 
-    if (!vendor || !brand || !model || !imei || purchaseAmount === undefined) {
+    if (!vendor || !brand || !model || purchaseAmount === undefined) {
       return res.status(400).json({
         success: false,
-        message: 'Vendor, brand, model, IMEI, and purchase amount are required',
+        message: 'Vendor, brand, model, and purchase amount are required',
       });
     }
 
-    const cleanImei = String(imei).trim();
+    const cleanImei =
+      imei && String(imei).trim()
+        ? String(imei).trim()
+        : `PENDING-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
     const [existingMobile, existingPurchase, vendorDoc] = await Promise.all([
       UsedMobile.findOne({ imei: cleanImei }),
       MobilePurchase.findOne({ imei: cleanImei }),
