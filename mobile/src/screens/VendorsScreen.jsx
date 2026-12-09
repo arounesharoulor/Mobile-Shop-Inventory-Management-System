@@ -85,29 +85,53 @@ export default function VendorsScreen({ navigation }) {
     setModalVisible(true);
   };
 
-  const openEdit = (v) => {
-    const m = v.latestMobile;
-    const isKnownModel = m?.fullModel && MOBILE_MODELS.includes(m.fullModel);
-    const isKnownProblem = m?.defectDescription && MOBILE_PROBLEMS.includes(m.defectDescription);
-    setEditingId(v._id);
-    setEditingMobileId(m?._id || null);
+  const openEdit = async (v) => {
+    let vendorObj = v;
+    let mobileObj = v.latestMobile;
+    try {
+      const res = await apiClient.get(`/vendors/${v._id}`);
+      const d = res.data.data;
+      if (d?.vendor) vendorObj = d.vendor;
+      if (!mobileObj && Array.isArray(d?.mobiles) && d.mobiles.length > 0) {
+        const raw = d.mobiles[0];
+        mobileObj = {
+          _id: raw._id,
+          fullModel: `${raw.brand} ${raw.model}`.trim(),
+          imei: raw.imei,
+          purchaseCost: raw.purchaseCost,
+          defectDescription: raw.notes || '',
+        };
+      }
+    } catch {
+      // Fallback to list item
+    }
+
+    const isKnownModel = mobileObj?.fullModel && MOBILE_MODELS.includes(mobileObj.fullModel);
+    const isKnownProblem =
+      mobileObj?.defectDescription && MOBILE_PROBLEMS.includes(mobileObj.defectDescription);
+    setEditingId(vendorObj._id);
+    setEditingMobileId(mobileObj?._id || null);
     setForm({
-      fullName: v.fullName || '',
-      phone: v.phone || '',
-      alternativePhone: v.alternativePhone || '',
-      address: v.address || '',
-      email: v.email || '',
-      identificationType: v.identificationType || 'Aadhaar',
-      identificationNumber: v.identificationNumber || '',
-      verificationStatus: v.verificationStatus || 'Verified',
-      notes: v.notes || '',
-      includeMobile: Boolean(m),
-      mobileModel: m ? (isKnownModel ? m.fullModel : 'Other (Custom Model)') : '',
-      customModel: m && !isKnownModel ? m.fullModel || '' : '',
-      imei: m?.imei || '',
-      purchaseAmount: m?.purchaseCost !== undefined ? String(m.purchaseCost) : '',
-      mobileProblem: m?.defectDescription ? (isKnownProblem ? m.defectDescription : 'Other Problem') : '',
-      customProblem: m?.defectDescription && !isKnownProblem ? m.defectDescription : '',
+      fullName: vendorObj.fullName || '',
+      phone: vendorObj.phone || '',
+      alternativePhone: vendorObj.alternativePhone || '',
+      address: vendorObj.address || '',
+      email: vendorObj.email || '',
+      identificationType: vendorObj.identificationType || 'Aadhaar',
+      identificationNumber: vendorObj.identificationNumber || '',
+      verificationStatus: vendorObj.verificationStatus || 'Verified',
+      notes: vendorObj.notes || '',
+      includeMobile: Boolean(mobileObj),
+      mobileModel: mobileObj ? (isKnownModel ? mobileObj.fullModel : 'Other (Custom Model)') : '',
+      customModel: mobileObj && !isKnownModel ? mobileObj.fullModel || '' : '',
+      imei: mobileObj?.imei || '',
+      purchaseAmount: mobileObj?.purchaseCost !== undefined ? String(mobileObj.purchaseCost) : '',
+      mobileProblem: mobileObj?.defectDescription
+        ? isKnownProblem
+          ? mobileObj.defectDescription
+          : 'Other Problem'
+        : '',
+      customProblem: mobileObj?.defectDescription && !isKnownProblem ? mobileObj.defectDescription : '',
     });
     setModalVisible(true);
   };
