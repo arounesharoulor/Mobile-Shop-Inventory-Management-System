@@ -1,0 +1,408 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Modal,
+  Platform,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import * as Print from 'expo-print';
+import apiClient, { extractErrorMessage } from '../api/client';
+import {
+  ScreenWrapper,
+  Card,
+  SearchBar,
+  PrimaryButton,
+  InputField,
+  AppModal,
+} from '../components/UI';
+
+const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
+
+export default function POSScreen() {
+  const [products, setProducts] = useState([]);
+  const [readyMobiles, setReadyMobiles] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState('');
+  const [itemTab, setItemTab] = useState('accessories'); // 'accessories' | 'mobiles'
+  const [cart, setCart] = useState([]);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [discount, setDiscount] = useState('0');
+  const [taxRate, setTaxRate] = useState('0');
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
+  const [paidAmount, setPaidAmount] = useState('');
+  const [checkoutModal, setCheckoutModal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadPosData = async () => {
+    try {
+      const [pRes, mRes, cRes] = await Promise.all([
+        apiClient.get('/products', { params: { search, limit: 50 } }),
+        apiClient.get('/used-mobiles', { params: { readyForSale: 'true', search, limit: 50 } }),
+        apiClient.get('/customers', { params: { limit: 100 } }),
+      ]);
+      setProducts((pRes.data.data || []).filter((p) => p.availableQuantity > 0));
+      setReadyMobiles(mRes.data.data || []);
+      setCustomers(cRes.data.data || []);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadPosData();
+    }, [search])
+  );
+
+  const addProductToCart = (product) => {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.itemType === 'product' && i.product === product._id);
+      if (existing) {
+        if (existing.quantity >= product.availableQuantity) {
+          Alert.alert('Stock Limit', `Only ${product.availableQuantity} available in stock.`);
+          return prev;
+        }
+        return prev.map((i) =>
+          i.product === product._id ? { ...i, quantity: i.quantity + 1 } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          key: `prod-${product._id}`,
+          itemType: 'product',
+          product: product._id,
+          name: product.name,
+          skuOrImei: product.sku,
+          quantity: 1,
+          maxQty: product.availableQuantity,
+          unitSellingPrice: product.sellingPrice,
+        },
+      ];
+    });
+  };
+
+  const addMobileToCart = (mobile) => {
+    setCart((prev) => {
+      if (prev.some((i) => i.itemType === 'used_mobile' && i.usedMobile === mobile._id)) {
+        Alert.alert('Already in Cart', 'This mobile is already added to the bill.');
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          key: `mob-${mobile._id}`,
+          itemType: 'used_mobile',
+          usedMobile: mobile._id,
+          name: `${mobile.brand} ${mobile.model}`,
+          skuOrImei: mobile.imei,
+          quantity: 1,
+          maxQty: 1,
+          unitSellingPrice: mobile.expectedSellingPrice || 0,
+        },
+      ];
+    });
+  };
+
+  const removeFromCart = (key) => {
+    setCart((prev) => prev.filter((i) => i.key !== key));
+  };
+
+  const subtotal = cart.reduce((sum, i) => sum + i.unitSellingPrice * i.quantity, 0);
+  const discNum = Math.max(0, Number(discount) || 0);
+  const taxNum = Number(((Math.max(0, subtotal - discNum) * (Number(taxRate) || 0)) / 100).toFixed(2));
+  const totalAmount = Math.max(0, subtotal - discNum + taxNum);
+
+  const printInvoiceHtml = async (invoice) => {
+    const rowsHtml = (invoice.items || [])
+      .map(
+        (i) =>
+          `<tr><td>${i.name}</td><td>${i.skuOrImei || '-'}</td><td>${i.quantity}</td><td>₹${i.unitPrice}</td><td>₹${i.total}</td></tr>`
+      )
+      .join('');
+    const html = `
+      <html><body style="font-family: sans-serif; padding: 24px;">
+        <h2>${invoice.shopDetails?.shopName || 'Mobile Shop ERP'}</h2>
+        <p>${invoice.shopDetails?.address || ''} | ${invoice.shopDetails?.phone || ''}</p>
+        <hr/>
+        <h3>Invoice: ${invoice.invoiceNumber}</h3>
+        <p>Customer: ${invoice.customerDetails?.name || 'Walk-in'} | Status: ${invoice.paymentStatus}</p>
+        <table border="1" cellspacing="0" cellpadding="6" width="100%">
+          <tr><th>Item</th><th>SKU/IMEI</th><th>Qty</th><th>Price</th><th>Total</th></tr>
+          ${rowsHtml}
+        </table>
+        <h3 style="text-align:right;">Total: ₹${invoice.totalAmount}</h3>
+        <p style="text-align:right;">Paid: ₹${invoice.paidAmount} | Pending: ₹${invoice.pendingAmount}</p>
+      </body></html>
+    `;
+    try {
+      await Print.printAsync({ html });
+    } catch {
+      // Ignore print cancel on simulator
+    }
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) return;
+    setSubmitting(true);
+    try {
+      const paid = paidAmount !== '' ? Number(paidAmount) : totalAmount;
+      const res = await apiClient.post('/sales', {
+        customer: selectedCustomer?._id || undefined,
+        customerName: selectedCustomer?.fullName || 'Walk-in Customer',
+        items: cart.map((i) => ({
+          itemType: i.itemType,
+          product: i.product,
+          usedMobile: i.usedMobile,
+          quantity: i.quantity,
+          unitSellingPrice: i.unitSellingPrice,
+        })),
+        discount: discNum,
+        taxRate: Number(taxRate) || 0,
+        paidAmount: paid,
+        paymentMethod,
+      });
+
+      const invoice = res.data.data.invoice;
+      setCheckoutModal(false);
+      setCart([]);
+      setDiscount('0');
+      setPaidAmount('');
+      loadPosData();
+
+      Alert.alert(
+        'Bill Generated',
+        `Invoice ${invoice.invoiceNumber} created for ₹${invoice.totalAmount}.`,
+        [
+          { text: 'Print / PDF', onPress: () => printInvoiceHtml(invoice) },
+          { text: 'Done' },
+        ]
+      );
+    } catch (err) {
+      Alert.alert('Billing Error', extractErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <ScreenWrapper>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
+        {(Platform.OS === 'web' || cart.length > 0) ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            {Platform.OS === 'web' ? (
+              <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }}>POS Billing</Text>
+            ) : (
+              <Text style={{ fontSize: 12, fontWeight: '500', color: '#64748B' }}>
+                Tap items to add to bill
+              </Text>
+            )}
+            {cart.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => {
+                  setPaidAmount(String(totalAmount));
+                  setCheckoutModal(true);
+                }}
+                style={{
+                  backgroundColor: '#059669',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 9,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name="cart-outline" size={15} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 5 }}>
+                  Checkout ({cart.length}) • ₹{totalAmount}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Search SKU, product, or IMEI..." />
+
+        <View className="flex-row bg-slate-200 p-1 rounded-xl mb-3">
+          <TouchableOpacity
+            onPress={() => setItemTab('accessories')}
+            className={`flex-1 py-2 rounded-lg items-center ${
+              itemTab === 'accessories' ? 'bg-white' : ''
+            }`}
+          >
+            <Text className="text-xs font-bold text-slate-800">Accessories ({products.length})</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setItemTab('mobiles')}
+            className={`flex-1 py-2 rounded-lg items-center ${
+              itemTab === 'mobiles' ? 'bg-white' : ''
+            }`}
+          >
+            <Text className="text-xs font-bold text-slate-800">
+              Ready Mobiles ({readyMobiles.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
+          {itemTab === 'accessories'
+            ? products.map((p) => (
+                <Card key={p._id} onPress={() => addProductToCart(p)}>
+                  <View className="flex-row justify-between items-center">
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-slate-900">{p.name}</Text>
+                      <Text className="text-xs text-slate-500">
+                        SKU: {p.sku} • Stock: {p.availableQuantity}
+                      </Text>
+                    </View>
+                    <View className="items-end">
+                      <Text className="text-sm font-bold text-blue-600">₹{p.sellingPrice}</Text>
+                      <Text className="text-[10px] text-emerald-600 font-semibold">+ Add</Text>
+                    </View>
+                  </View>
+                </Card>
+              ))
+            : readyMobiles.map((m) => (
+                <Card key={m._id} onPress={() => addMobileToCart(m)}>
+                  <View className="flex-row justify-between items-center">
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-slate-900">
+                        {m.brand} {m.model}
+                      </Text>
+                      <Text className="text-xs text-slate-500">
+                        IMEI: {m.imei} • {m.storage}
+                      </Text>
+                    </View>
+                    <View className="items-end">
+                      <Text className="text-sm font-bold text-blue-600">
+                        ₹{m.expectedSellingPrice || 0}
+                      </Text>
+                      <Text className="text-[10px] text-emerald-600 font-semibold">+ Add</Text>
+                    </View>
+                  </View>
+                </Card>
+              ))}
+        </ScrollView>
+      </View>
+
+      {/* Checkout Modal */}
+      <AppModal visible={checkoutModal} onClose={() => setCheckoutModal(false)} title="Complete Sale & Invoice">
+              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Customer (Optional)</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+                <TouchableOpacity
+                  onPress={() => setSelectedCustomer(null)}
+                  className={`mr-2 px-3 py-1.5 rounded-xl border ${
+                    !selectedCustomer ? 'bg-slate-900 border-slate-900' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <Text className={`text-xs ${!selectedCustomer ? 'text-white font-semibold' : 'text-slate-700'}`}>
+                    Walk-in
+                  </Text>
+                </TouchableOpacity>
+                {customers.map((c) => (
+                  <TouchableOpacity
+                    key={c._id}
+                    onPress={() => setSelectedCustomer(c)}
+                    className={`mr-2 px-3 py-1.5 rounded-xl border ${
+                      selectedCustomer?._id === c._id
+                        ? 'bg-blue-600 border-blue-600'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs ${
+                        selectedCustomer?._id === c._id ? 'text-white font-semibold' : 'text-slate-700'
+                      }`}
+                    >
+                      {c.fullName}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Cart Items</Text>
+              {cart.map((item) => (
+                <View
+                  key={item.key}
+                  className="flex-row justify-between items-center py-2 border-b border-slate-100"
+                >
+                  <View className="flex-1">
+                    <Text className="text-xs font-bold text-slate-900">{item.name}</Text>
+                    <Text className="text-[11px] text-slate-500">
+                      Qty: {item.quantity} × ₹{item.unitSellingPrice}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => removeFromCart(item.key)} className="p-1">
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+
+              <View className="flex-row gap-2 mt-3">
+                <View className="flex-1">
+                  <InputField
+                    label="Discount (₹)"
+                    value={discount}
+                    onChangeText={setDiscount}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View className="flex-1">
+                  <InputField
+                    label="Tax (%)"
+                    value={taxRate}
+                    onChangeText={setTaxRate}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+
+              <InputField
+                label="Paid Amount (₹)"
+                value={paidAmount}
+                onChangeText={setPaidAmount}
+                keyboardType="numeric"
+              />
+
+              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Payment Method</Text>
+              <View className="flex-row flex-wrap gap-1.5 mb-3">
+                {PAYMENT_METHODS.map((pm) => (
+                  <TouchableOpacity
+                    key={pm}
+                    onPress={() => setPaymentMethod(pm)}
+                    className={`px-3 py-1.5 rounded-lg border ${
+                      paymentMethod === pm
+                        ? 'bg-blue-600 border-blue-600'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <Text className={`text-xs ${paymentMethod === pm ? 'text-white font-semibold' : 'text-slate-700'}`}>
+                      {pm}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <View className="bg-slate-900 rounded-xl p-3.5 mb-4">
+                <View className="flex-row justify-between">
+                  <Text className="text-xs text-slate-300">Payable Total</Text>
+                  <Text className="text-base font-bold text-white">₹{totalAmount}</Text>
+                </View>
+              </View>
+
+              <PrimaryButton
+                title="Confirm & Generate Invoice"
+                variant="success"
+                onPress={handleCheckout}
+                loading={submitting}
+                style={{ marginTop: 4 }}
+              />
+      </AppModal>
+    </ScreenWrapper>
+  );
+}

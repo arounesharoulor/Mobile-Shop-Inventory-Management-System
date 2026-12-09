@@ -1,0 +1,466 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  Modal,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+  Platform,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import apiClient, { extractErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import {
+  ScreenWrapper,
+  Card,
+  SearchBar,
+  StatusBadge,
+  PrimaryButton,
+  InputField,
+  EmptyState,
+  LoadingView,
+  AppModal,
+} from '../components/UI';
+
+const CATEGORIES = [
+  'All',
+  'Mobile cases',
+  'Tempered glass',
+  'Chargers',
+  'Charging cables',
+  'Earphones',
+  'Headphones',
+  'Bluetooth speakers',
+  'Power banks',
+  'Smart watches',
+  'Adapters',
+  'Other accessories',
+];
+
+export default function InventoryScreen() {
+  const { isAdmin } = useAuth();
+  const [tab, setTab] = useState('accessories'); // 'accessories' | 'mobiles'
+  const [products, setProducts] = useState([]);
+  const [mobiles, setMobiles] = useState([]);
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [addModal, setAddModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [form, setForm] = useState({
+    name: '',
+    category: 'Mobile cases',
+    brand: '',
+    sku: '',
+    purchasePrice: '',
+    sellingPrice: '',
+    availableQuantity: '',
+    minimumStockLevel: '5',
+    supplier: '',
+  });
+
+  const loadData = async () => {
+    try {
+      if (tab === 'accessories') {
+        const res = await apiClient.get('/products', {
+          params: {
+            search,
+            category: selectedCategory === 'All' ? '' : selectedCategory,
+            lowStock: lowStockOnly ? 'true' : '',
+            limit: 100,
+          },
+        });
+        setProducts(res.data.data || []);
+      } else {
+        const res = await apiClient.get('/used-mobiles', {
+          params: { search, limit: 100 },
+        });
+        setMobiles(res.data.data || []);
+      }
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [tab, search, selectedCategory, lowStockOnly])
+  );
+
+  const handleCreateProduct = async () => {
+    if (!form.name || !form.sku || !form.purchasePrice || !form.sellingPrice) {
+      Alert.alert('Validation', 'Name, SKU, purchase price, and selling price are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.post('/products', {
+        ...form,
+        purchasePrice: Number(form.purchasePrice),
+        sellingPrice: Number(form.sellingPrice),
+        availableQuantity: Number(form.availableQuantity) || 0,
+        minimumStockLevel: Number(form.minimumStockLevel) || 5,
+      });
+      setAddModal(false);
+      setForm({
+        name: '',
+        category: 'Mobile cases',
+        brand: '',
+        sku: '',
+        purchasePrice: '',
+        sellingPrice: '',
+        availableQuantity: '',
+        minimumStockLevel: '5',
+        supplier: '',
+      });
+      loadData();
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRestock = async (productId, delta) => {
+    try {
+      await apiClient.post('/inventory/adjust', {
+        itemType: 'product',
+        itemId: productId,
+        quantityChange: delta,
+        movementType: 'adjustment',
+        notes: 'Quick stock adjustment from app',
+      });
+      loadData();
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  const handleRequestRestock = async (product) => {
+    try {
+      await apiClient.post('/inventory/restock-request', {
+        productId: product._id,
+      });
+      Alert.alert('Notified Admin', `Restock request sent to Admin for ${product.name}.`);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  return (
+    <ScreenWrapper>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
+        {(Platform.OS === 'web' || (isAdmin && tab === 'accessories')) ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            {Platform.OS === 'web' ? (
+              <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
+                Inventory
+              </Text>
+            ) : (
+              <Text style={{ fontSize: 12, fontWeight: '500', color: '#64748B', flex: 1 }}>
+                Accessories & used phones
+              </Text>
+            )}
+            {isAdmin && tab === 'accessories' ? (
+              <TouchableOpacity
+                onPress={() => setAddModal(true)}
+                style={{
+                  backgroundColor: '#2563EB',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 9,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name="add" size={15} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 4 }}>
+                  Add Product
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View className="flex-row bg-slate-200 p-1 rounded-xl mb-3">
+          <TouchableOpacity
+            onPress={() => setTab('accessories')}
+            className={`flex-1 py-2 rounded-lg items-center ${
+              tab === 'accessories' ? 'bg-white' : ''
+            }`}
+          >
+            <Text
+              className={`text-xs font-bold ${
+                tab === 'accessories' ? 'text-slate-900' : 'text-slate-600'
+              }`}
+            >
+              Accessories
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setTab('mobiles')}
+            className={`flex-1 py-2 rounded-lg items-center ${
+              tab === 'mobiles' ? 'bg-white' : ''
+            }`}
+          >
+            <Text
+              className={`text-xs font-bold ${
+                tab === 'mobiles' ? 'text-slate-900' : 'text-slate-600'
+              }`}
+            >
+              Used Mobiles
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder={tab === 'accessories' ? 'Search name, SKU, brand...' : 'Search model, IMEI...'}
+        />
+
+        {tab === 'accessories' ? (
+          <View className="mb-2">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+              <TouchableOpacity
+                onPress={() => setLowStockOnly(!lowStockOnly)}
+                className={`mr-2 px-3 py-1.5 rounded-full border ${
+                  lowStockOnly ? 'bg-rose-600 border-rose-600' : 'bg-white border-slate-200'
+                }`}
+              >
+                <Text className={`text-[11px] font-semibold ${lowStockOnly ? 'text-white' : 'text-rose-600'}`}>
+                  Low Stock Only
+                </Text>
+              </TouchableOpacity>
+              {CATEGORIES.map((cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  onPress={() => setSelectedCategory(cat)}
+                  className={`mr-2 px-3 py-1.5 rounded-full border ${
+                    selectedCategory === cat
+                      ? 'bg-slate-900 border-slate-900'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <Text
+                    className={`text-[11px] font-semibold ${
+                      selectedCategory === cat ? 'text-white' : 'text-slate-600'
+                    }`}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {loading ? (
+          <LoadingView />
+        ) : tab === 'accessories' ? (
+          <FlatList
+            data={products}
+            keyExtractor={(item) => item._id}
+            ListEmptyComponent={<EmptyState title="No accessories found" />}
+            renderItem={({ item }) => {
+              const isLow = item.availableQuantity <= item.minimumStockLevel;
+              return (
+                <Card>
+                  <View className="flex-row justify-between items-start">
+                    <View className="flex-1 pr-2">
+                      <Text className="text-sm font-bold text-slate-900">{item.name}</Text>
+                      <Text className="text-xs text-slate-500 mt-0.5">
+                        {item.category} • SKU: {item.sku}
+                      </Text>
+                      <View className="flex-row items-center gap-3 mt-1.5">
+                        <Text className="text-xs font-bold text-blue-600">
+                          Sell: ₹{item.sellingPrice}
+                        </Text>
+                        {isAdmin && item.purchasePrice !== undefined ? (
+                          <Text className="text-xs text-slate-500">
+                            Cost: ₹{item.purchasePrice}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+                    <View className="items-end">
+                      <View
+                        className={`px-2.5 py-1 rounded-full ${
+                          isLow ? 'bg-rose-100' : 'bg-emerald-100'
+                        }`}
+                      >
+                        <Text
+                          className={`text-xs font-bold ${
+                            isLow ? 'text-rose-700' : 'text-emerald-700'
+                          }`}
+                        >
+                          Qty: {item.availableQuantity}
+                        </Text>
+                      </View>
+                      <View className="flex-row gap-1.5 mt-2">
+                        {isAdmin ? (
+                          <>
+                            <TouchableOpacity
+                              onPress={() => handleRestock(item._id, -1)}
+                              className="bg-slate-100 w-7 h-7 rounded-lg items-center justify-center"
+                            >
+                              <Text className="font-bold text-slate-700">-</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              onPress={() => handleRestock(item._id, 1)}
+                              className="bg-slate-900 w-7 h-7 rounded-lg items-center justify-center"
+                            >
+                              <Text className="font-bold text-white">+</Text>
+                            </TouchableOpacity>
+                          </>
+                        ) : (
+                          <TouchableOpacity
+                            onPress={() => handleRequestRestock(item)}
+                            style={{
+                              backgroundColor: isLow ? '#E11D48' : '#2563EB',
+                              paddingHorizontal: 10,
+                              paddingVertical: 6,
+                              borderRadius: 8,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Ionicons name="notifications-outline" size={12} color="#FFF" />
+                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
+                              Notify Restock
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                </Card>
+              );
+            }}
+          />
+        ) : (
+          <FlatList
+            data={mobiles}
+            keyExtractor={(item) => item._id}
+            ListEmptyComponent={<EmptyState title="No used mobiles in inventory" />}
+            renderItem={({ item }) => (
+              <Card>
+                <View className="flex-row justify-between items-start">
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-slate-900">
+                      {item.brand} {item.model}
+                    </Text>
+                    <Text className="text-xs text-slate-500 mt-0.5">
+                      IMEI: {item.imei} • {item.ram} / {item.storage}
+                    </Text>
+                    <Text className="text-xs font-semibold text-blue-600 mt-1">
+                      Expected Price: ₹{item.expectedSellingPrice || 0}
+                    </Text>
+                  </View>
+                  <StatusBadge status={item.status} />
+                </View>
+                {isAdmin && item.purchaseCost !== undefined ? (
+                  <View className="mt-2 pt-2 border-t border-slate-100 flex-row justify-between">
+                    <Text className="text-[11px] text-slate-500">
+                      Buy: ₹{item.purchaseCost} | Repair: ₹{item.repairExpenses || 0}
+                    </Text>
+                    {item.status === 'Sold' ? (
+                      <Text
+                        className={`text-xs font-bold ${
+                          item.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                        }`}
+                      >
+                        Net Profit: ₹{item.netProfit}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+              </Card>
+            )}
+          />
+        )}
+      </View>
+
+      {/* Admin Add Product Modal */}
+      <AppModal visible={addModal} onClose={() => setAddModal(false)} title="Add Accessory Product">
+        <InputField
+          label="Product Name"
+          value={form.name}
+          onChangeText={(v) => setForm({ ...form, name: v })}
+          required
+        />
+        <Text className="text-xs font-semibold text-slate-700 mb-1.5">Category *</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+          {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+            <TouchableOpacity
+              key={cat}
+              onPress={() => setForm({ ...form, category: cat })}
+              className={`mr-2 px-3 py-1.5 rounded-full border ${
+                form.category === cat
+                  ? 'bg-blue-600 border-blue-600'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <Text className={`text-xs ${form.category === cat ? 'text-white font-semibold' : 'text-slate-700'}`}>
+                {cat}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <InputField
+          label="SKU / Barcode"
+          value={form.sku}
+          onChangeText={(v) => setForm({ ...form, sku: v })}
+          required
+        />
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <InputField
+              label="Purchase Price (₹)"
+              value={form.purchasePrice}
+              onChangeText={(v) => setForm({ ...form, purchasePrice: v })}
+              keyboardType="numeric"
+              required
+            />
+          </View>
+          <View className="flex-1">
+            <InputField
+              label="Selling Price (₹)"
+              value={form.sellingPrice}
+              onChangeText={(v) => setForm({ ...form, sellingPrice: v })}
+              keyboardType="numeric"
+              required
+            />
+          </View>
+        </View>
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <InputField
+              label="Initial Stock"
+              value={form.availableQuantity}
+              onChangeText={(v) => setForm({ ...form, availableQuantity: v })}
+              keyboardType="numeric"
+            />
+          </View>
+          <View className="flex-1">
+            <InputField
+              label="Min Stock Alert"
+              value={form.minimumStockLevel}
+              onChangeText={(v) => setForm({ ...form, minimumStockLevel: v })}
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
+        <PrimaryButton title="Save Product" onPress={handleCreateProduct} loading={saving} style={{ marginTop: 4 }} />
+      </AppModal>
+    </ScreenWrapper>
+  );
+}

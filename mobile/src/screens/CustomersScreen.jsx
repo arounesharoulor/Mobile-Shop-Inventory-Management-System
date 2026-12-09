@@ -1,0 +1,701 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  Switch,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import apiClient, { extractErrorMessage } from '../api/client';
+import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
+import {
+  ScreenWrapper,
+  SearchBar,
+  StatusBadge,
+  PrimaryButton,
+  InputField,
+  EmptyState,
+  LoadingView,
+  AppModal,
+  DropdownSelect,
+} from '../components/UI';
+
+const fmtDate = (d) => {
+  if (!d) return 'Pending';
+  return new Date(d).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+export default function CustomersScreen({ navigation }) {
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [returnModal, setReturnModal] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editingRepairId, setEditingRepairId] = useState(null);
+
+  const [form, setForm] = useState({
+    fullName: '',
+    phone: '',
+    alternativePhone: '',
+    address: '',
+    email: '',
+    notes: '',
+    includeRepair: true,
+    mobileModel: '',
+    customModel: '',
+    imei: '',
+    mobileProblem: '',
+    problemNotes: '',
+    customerServiceCharge: '',
+    paidAmount: '',
+    repairStatus: 'Pending',
+  });
+
+  const [returnForm, setReturnForm] = useState({
+    customerServiceCharge: '',
+    paidAmount: '',
+    paymentMethod: 'Cash',
+    status: 'Delivered',
+    notes: '',
+  });
+
+  const fetchCustomers = async (q = search) => {
+    try {
+      const res = await apiClient.get('/customers', { params: { search: q, limit: 100 } });
+      setCustomers(res.data.data || []);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchCustomers();
+    }, [search])
+  );
+
+  const openAdd = () => {
+    setEditingId(null);
+    setEditingRepairId(null);
+    setForm({
+      fullName: '',
+      phone: '',
+      alternativePhone: '',
+      address: '',
+      email: '',
+      notes: '',
+      includeRepair: true,
+      mobileModel: '',
+      customModel: '',
+      imei: '',
+      mobileProblem: '',
+      problemNotes: '',
+      customerServiceCharge: '',
+      paidAmount: '',
+      repairStatus: 'Pending',
+    });
+    setModalVisible(true);
+  };
+
+  const openEdit = (c) => {
+    const r = c.latestRepair;
+    const isKnownModel = r?.mobileModel && MOBILE_MODELS.includes(r.mobileModel);
+    const isKnownProblem = r?.defectDescription && MOBILE_PROBLEMS.includes(r.defectDescription);
+    setEditingId(c._id);
+    setEditingRepairId(r?._id || null);
+    setForm({
+      fullName: c.fullName || '',
+      phone: c.phone || '',
+      alternativePhone: c.alternativePhone || '',
+      address: c.address || '',
+      email: c.email || '',
+      notes: c.notes || '',
+      includeRepair: Boolean(r),
+      mobileModel: r ? (isKnownModel ? r.mobileModel : 'Other (Custom Model)') : '',
+      customModel: r && !isKnownModel ? r.mobileModel || '' : '',
+      imei: r?.imei || '',
+      mobileProblem: r ? (isKnownProblem ? r.defectDescription : 'Other Problem') : '',
+      problemNotes: r && !isKnownProblem ? r.defectDescription || '' : '',
+      customerServiceCharge: r ? String(r.customerServiceCharge || 0) : '',
+      paidAmount: r ? String(r.paidAmount || 0) : '',
+      repairStatus: r?.status || 'Pending',
+    });
+    setModalVisible(true);
+  };
+
+  const openReturnModal = (customer) => {
+    const r = customer.latestRepair;
+    if (!r) return;
+    setReturnModal({ customer, repair: r });
+    setReturnForm({
+      customerServiceCharge: String(r.customerServiceCharge || ''),
+      paidAmount: String(r.paidAmount || r.customerServiceCharge || ''),
+      paymentMethod: 'Cash',
+      status: 'Delivered',
+      notes: '',
+    });
+  };
+
+  const handleSave = async () => {
+    if (!form.fullName.trim() || !form.phone.trim()) {
+      Alert.alert('Validation', 'Full name and phone number are required.');
+      return;
+    }
+
+    const chosenModel =
+      form.mobileModel === 'Other (Custom Model)' ? form.customModel.trim() : form.mobileModel;
+
+    if (form.includeRepair && (!chosenModel || !form.mobileProblem)) {
+      Alert.alert(
+        'Repair Details Required',
+        'Please select the Mobile Model and Mobile Problem (or turn off Mobile Repair Intake).'
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const fullIssue = form.problemNotes.trim()
+        ? form.mobileProblem === 'Other Problem'
+          ? form.problemNotes.trim()
+          : `${form.mobileProblem} — ${form.problemNotes.trim()}`
+        : form.mobileProblem;
+
+      if (editingId) {
+        await apiClient.put(`/customers/${editingId}`, {
+          fullName: form.fullName,
+          phone: form.phone,
+          alternativePhone: form.alternativePhone,
+          address: form.address,
+          email: form.email,
+          notes: form.notes,
+        });
+
+        if (editingRepairId && form.includeRepair) {
+          await apiClient.put(`/repairs/${editingRepairId}`, {
+            mobileModel: chosenModel,
+            defectDescription: fullIssue,
+            status: form.repairStatus,
+            customerServiceCharge: Number(form.customerServiceCharge) || 0,
+            paidAmount: Number(form.paidAmount) || 0,
+            ...(form.imei.trim() ? { imei: form.imei.trim() } : {}),
+            ...(form.repairStatus === 'Delivered' ? { repairCompletionDate: new Date().toISOString() } : {}),
+          });
+        } else if (!editingRepairId && form.includeRepair && chosenModel && form.mobileProblem) {
+          await apiClient.post('/repairs', {
+            isCustomerOwned: true,
+            customer: editingId,
+            mobileModel: chosenModel,
+            imei: form.imei.trim() || `N/A-${Date.now().toString().slice(-6)}`,
+            defectDescription: fullIssue,
+            customerServiceCharge: Number(form.customerServiceCharge) || 0,
+            paidAmount: Number(form.paidAmount) || 0,
+            notes: form.notes || '',
+          });
+        }
+      } else {
+        const custRes = await apiClient.post('/customers', {
+          fullName: form.fullName,
+          phone: form.phone,
+          alternativePhone: form.alternativePhone,
+          address: form.address,
+          email: form.email,
+          notes: form.notes,
+        });
+        const newCust = custRes.data.data;
+
+        if (form.includeRepair && chosenModel && form.mobileProblem) {
+          await apiClient.post('/repairs', {
+            isCustomerOwned: true,
+            customer: newCust._id,
+            mobileModel: chosenModel,
+            imei: form.imei.trim() || `N/A-${Date.now().toString().slice(-6)}`,
+            defectDescription: fullIssue,
+            customerServiceCharge: Number(form.customerServiceCharge) || 0,
+            paidAmount: Number(form.paidAmount) || 0,
+            notes: form.notes || '',
+          });
+        }
+      }
+
+      setModalVisible(false);
+      fetchCustomers();
+      Alert.alert('Saved', editingId ? 'Customer & repair details updated.' : 'Customer and mobile repair intake recorded.');
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCompleteReturn = async () => {
+    if (!returnModal?.repair?._id) return;
+    setSaving(true);
+    try {
+      await apiClient.put(`/repairs/${returnModal.repair._id}`, {
+        status: returnForm.status,
+        repairCompletionDate: new Date().toISOString(),
+        customerServiceCharge: Number(returnForm.customerServiceCharge) || 0,
+        paidAmount: Number(returnForm.paidAmount) || 0,
+        paymentMethod: returnForm.paymentMethod,
+        notes: returnForm.notes || undefined,
+      });
+      setReturnModal(null);
+      fetchCustomers();
+      Alert.alert('Updated', 'Mobile return date and payment recorded.');
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const COL_W = {
+    customer: 150,
+    phone: 115,
+    model: 165,
+    problem: 190,
+    dateGiven: 110,
+    dateReturned: 115,
+    status: 110,
+    paid: 110,
+    actions: 145,
+  };
+
+  return (
+    <ScreenWrapper>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <View style={{ flex: 1, marginRight: 8 }}>
+            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>
+              Customer & Repair Register
+            </Text>
+            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#64748B' }}>
+              {customers.length} customers • Track drop-off, return dates & payments
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={openAdd}
+            style={{
+              backgroundColor: '#2563EB',
+              paddingHorizontal: 13,
+              paddingVertical: 8,
+              borderRadius: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <Ionicons name="add" size={16} color="#FFF" />
+            <Text maxFontSizeMultiplier={1.15} style={{ color: '#FFF', fontWeight: '700', fontSize: 12, marginLeft: 4 }}>
+              Add Customer
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <SearchBar
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search customer name, phone, or ID..."
+        />
+
+        {loading ? (
+          <LoadingView />
+        ) : customers.length === 0 ? (
+          <EmptyState
+            title="No customers found"
+            subtitle="Tap Add Customer to log customer details, phone model, problem & payment."
+          />
+        ) : (
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              overflow: 'hidden',
+              marginBottom: 10,
+            }}
+          >
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View style={{ flex: 1 }}>
+                {/* Table Header */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    backgroundColor: '#0F172A',
+                    paddingVertical: 11,
+                    paddingHorizontal: 12,
+                    alignItems: 'center',
+                  }}
+                >
+                  {[
+                    ['Customer', COL_W.customer],
+                    ['Phone', COL_W.phone],
+                    ['Mobile Model', COL_W.model],
+                    ['Problem / Issue', COL_W.problem],
+                    ['Date Given', COL_W.dateGiven],
+                    ['Date Returned', COL_W.dateReturned],
+                    ['Status', COL_W.status],
+                    ['Money Paid', COL_W.paid],
+                    ['Actions', COL_W.actions],
+                  ].map(([title, w]) => (
+                    <Text
+                      key={title}
+                      maxFontSizeMultiplier={1.15}
+                      style={{
+                        width: w,
+                        fontSize: 11,
+                        fontWeight: '700',
+                        color: '#E2E8F0',
+                        paddingRight: 8,
+                      }}
+                    >
+                      {title}
+                    </Text>
+                  ))}
+                </View>
+
+                {/* Table Rows */}
+                <ScrollView showsVerticalScrollIndicator>
+                  {customers.map((item, idx) => {
+                    const r = item.latestRepair;
+                    const isEven = idx % 2 === 0;
+                    const isReturned = r?.status === 'Delivered';
+                    return (
+                      <View
+                        key={item._id}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          paddingVertical: 11,
+                          paddingHorizontal: 12,
+                          backgroundColor: isEven ? '#FFFFFF' : '#F8FAFC',
+                          borderBottomWidth: 1,
+                          borderBottomColor: '#E2E8F0',
+                        }}
+                      >
+                        <TouchableOpacity
+                          onPress={() => navigation.navigate('CustomerDetail', { id: item._id })}
+                          style={{ width: COL_W.customer, paddingRight: 8 }}
+                        >
+                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: '700', color: '#2563EB' }} numberOfLines={1}>
+                            {item.fullName}
+                          </Text>
+                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8' }} numberOfLines={1}>
+                            {item.customerId}
+                          </Text>
+                        </TouchableOpacity>
+
+                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.phone, fontSize: 12, color: '#334155', paddingRight: 8 }} numberOfLines={1}>
+                          {item.phone}
+                        </Text>
+
+                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.model, fontSize: 12, fontWeight: '600', color: '#0F172A', paddingRight: 8 }} numberOfLines={1}>
+                          {r?.mobileModel || '—'}
+                        </Text>
+
+                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.problem, fontSize: 11.5, color: '#475569', paddingRight: 8 }} numberOfLines={2}>
+                          {r?.defectDescription || '—'}
+                        </Text>
+
+                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.dateGiven, fontSize: 11.5, color: '#334155', paddingRight: 8 }}>
+                          {r ? fmtDate(r.repairStartDate) : '—'}
+                        </Text>
+
+                        <Text
+                          maxFontSizeMultiplier={1.15}
+                          style={{
+                            width: COL_W.dateReturned,
+                            fontSize: 11.5,
+                            fontWeight: isReturned ? '600' : '500',
+                            color: isReturned ? '#059669' : '#D97706',
+                            paddingRight: 8,
+                          }}
+                        >
+                          {r
+                            ? isReturned && r.repairCompletionDate
+                              ? fmtDate(r.repairCompletionDate)
+                              : 'Not Returned'
+                            : '—'}
+                        </Text>
+
+                        <View style={{ width: COL_W.status, paddingRight: 8 }}>
+                          {r ? <StatusBadge status={r.status} /> : <Text style={{ fontSize: 11, color: '#94A3B8' }}>No Repair</Text>}
+                        </View>
+
+                        <View style={{ width: COL_W.paid, paddingRight: 8 }}>
+                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>
+                            ₹{r ? r.paidAmount || 0 : item.totalRepairPaid || 0}
+                          </Text>
+                          {r && r.pendingAmount > 0 ? (
+                            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#E11D48', fontWeight: '600' }}>
+                              Due: ₹{r.pendingAmount}
+                            </Text>
+                          ) : null}
+                        </View>
+
+                        <View style={{ width: COL_W.actions, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          {r && (!isReturned || r.pendingAmount > 0) ? (
+                            <TouchableOpacity
+                              onPress={() => openReturnModal(item)}
+                              style={{
+                                backgroundColor: '#059669',
+                                paddingHorizontal: 8,
+                                paddingVertical: 5,
+                                borderRadius: 7,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>
+                                Return / Pay
+                              </Text>
+                            </TouchableOpacity>
+                          ) : null}
+                          <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 4 }}>
+                            <Ionicons name="create-outline" size={16} color="#2563EB" />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            </ScrollView>
+          </View>
+        )}
+      </View>
+
+      {/* Add Customer & Mobile Repair Intake Modal */}
+      <AppModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        title={editingId ? 'Edit Customer & Repair' : 'Add Customer & Repair Intake'}
+        icon="person-add-outline"
+      >
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Full Name"
+              value={form.fullName}
+              onChangeText={(v) => setForm({ ...form, fullName: v })}
+              placeholder="Customer full name"
+              required
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Phone Number"
+              value={form.phone}
+              onChangeText={(v) => setForm({ ...form, phone: v })}
+              placeholder="10-digit phone"
+              keyboardType="phone-pad"
+              required
+            />
+          </View>
+        </View>
+        <InputField
+          label="Address"
+          value={form.address}
+          onChangeText={(v) => setForm({ ...form, address: v })}
+          placeholder="Optional address"
+        />
+
+        <View
+          style={{
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeRepair ? 12 : 0 }}>
+            <View style={{ flex: 1, marginRight: 8 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                Mobile Repair Intake
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }}>
+                Log or edit phone model, problem & payment
+              </Text>
+            </View>
+            <Switch
+              value={form.includeRepair}
+              onValueChange={(v) => setForm({ ...form, includeRepair: v })}
+            />
+          </View>
+
+          {form.includeRepair ? (
+            <>
+              <DropdownSelect
+                label="Mobile Model"
+                value={form.mobileModel}
+                options={MOBILE_MODELS}
+                onSelect={(val) => setForm({ ...form, mobileModel: val })}
+                placeholder="Search & select mobile model"
+                required
+              />
+              {form.mobileModel === 'Other (Custom Model)' ? (
+                <InputField
+                  label="Enter Custom Model"
+                  value={form.customModel}
+                  onChangeText={(v) => setForm({ ...form, customModel: v })}
+                  placeholder="e.g. Lava Blaze 5G"
+                  required
+                />
+              ) : null}
+              <DropdownSelect
+                label="Mobile Problem / Issue"
+                value={form.mobileProblem}
+                options={MOBILE_PROBLEMS}
+                onSelect={(val) => setForm({ ...form, mobileProblem: val })}
+                placeholder="Select mobile problem"
+                required
+              />
+              {editingRepairId ? (
+                <DropdownSelect
+                  label="Repair Status"
+                  value={form.repairStatus}
+                  options={['Pending', 'Under Inspection', 'Waiting for Spare Parts', 'Repair In Progress', 'Testing', 'Completed', 'Delivered', 'Cancelled']}
+                  onSelect={(val) => setForm({ ...form, repairStatus: val })}
+                  searchable={false}
+                />
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Estimated Charge (₹)"
+                    value={form.customerServiceCharge}
+                    onChangeText={(v) => setForm({ ...form, customerServiceCharge: v })}
+                    placeholder="e.g. 1500"
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Money Paid (₹)"
+                    value={form.paidAmount}
+                    onChangeText={(v) => setForm({ ...form, paidAmount: v })}
+                    placeholder="e.g. 500"
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+              <InputField
+                label="IMEI / Serial (Optional)"
+                value={form.imei}
+                onChangeText={(v) => setForm({ ...form, imei: v })}
+                placeholder="15-digit IMEI"
+                keyboardType="numeric"
+              />
+              <InputField
+                label="Additional Issue Details"
+                value={form.problemNotes}
+                onChangeText={(v) => setForm({ ...form, problemNotes: v })}
+                placeholder="Extra notes about the defect"
+              />
+            </>
+          ) : null}
+        </View>
+
+        <InputField
+          label="Customer Notes"
+          value={form.notes}
+          onChangeText={(v) => setForm({ ...form, notes: v })}
+          placeholder="Optional notes"
+        />
+
+        <PrimaryButton
+          title={editingId ? 'Save Changes' : form.includeRepair ? 'Save Customer & Create Repair' : 'Save Customer'}
+          onPress={handleSave}
+          loading={saving}
+        />
+      </AppModal>
+
+      {/* Return Phone & Record Payment Modal */}
+      <AppModal
+        visible={Boolean(returnModal)}
+        onClose={() => setReturnModal(null)}
+        title="Return Mobile & Record Payment"
+        icon="checkmark-done-outline"
+      >
+        <View style={{ backgroundColor: '#F8FAFC', padding: 12, borderRadius: 12, marginBottom: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+            {returnModal?.customer?.fullName} ({returnModal?.customer?.phone})
+          </Text>
+          <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+            {returnModal?.repair?.mobileModel} • {returnModal?.repair?.defectDescription}
+          </Text>
+          <Text style={{ fontSize: 11, color: '#64748B', marginTop: 4 }}>
+            Given: {fmtDate(returnModal?.repair?.repairStartDate)} • Returning Today: {fmtDate(new Date())}
+          </Text>
+        </View>
+
+        <InputField
+          label="Total Repair Bill / Service Charge (₹)"
+          value={returnForm.customerServiceCharge}
+          onChangeText={(v) => setReturnForm({ ...returnForm, customerServiceCharge: v })}
+          keyboardType="numeric"
+          required
+        />
+        <InputField
+          label="Total Money Paid (₹)"
+          value={returnForm.paidAmount}
+          onChangeText={(v) => setReturnForm({ ...returnForm, paidAmount: v })}
+          keyboardType="numeric"
+          required
+        />
+
+        <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 }}>
+          Payment Method
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          {['Cash', 'UPI', 'Card', 'Bank Transfer'].map((pm) => (
+            <TouchableOpacity
+              key={pm}
+              onPress={() => setReturnForm({ ...returnForm, paymentMethod: pm })}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 9,
+                borderWidth: 1,
+                backgroundColor: returnForm.paymentMethod === pm ? '#2563EB' : '#FFFFFF',
+                borderColor: returnForm.paymentMethod === pm ? '#2563EB' : '#CBD5E1',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '600', color: returnForm.paymentMethod === pm ? '#FFFFFF' : '#334155' }}>
+                {pm}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <InputField
+          label="Return Notes"
+          value={returnForm.notes}
+          onChangeText={(v) => setReturnForm({ ...returnForm, notes: v })}
+          placeholder="Optional handover notes"
+        />
+
+        <PrimaryButton
+          title="Mark Returned & Save Payment"
+          variant="success"
+          icon="checkmark-circle-outline"
+          onPress={handleCompleteReturn}
+          loading={saving}
+        />
+      </AppModal>
+    </ScreenWrapper>
+  );
+}

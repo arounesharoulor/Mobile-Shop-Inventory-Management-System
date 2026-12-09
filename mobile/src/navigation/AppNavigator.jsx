@@ -1,0 +1,460 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Platform,
+  useWindowDimensions,
+} from 'react-native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../context/AuthContext';
+import { LoadingView } from '../components/UI';
+
+import LoginScreen from '../screens/LoginScreen';
+import AdminDashboardScreen from '../screens/AdminDashboardScreen';
+import EmployeeDashboardScreen from '../screens/EmployeeDashboardScreen';
+import POSScreen from '../screens/POSScreen';
+import InventoryScreen from '../screens/InventoryScreen';
+import RepairsScreen from '../screens/RepairsScreen';
+import FinanceReportsScreen from '../screens/FinanceReportsScreen';
+import MoreMenuScreen from '../screens/MoreMenuScreen';
+import CustomersScreen from '../screens/CustomersScreen';
+import CustomerDetailScreen from '../screens/CustomerDetailScreen';
+import VendorsScreen from '../screens/VendorsScreen';
+import VendorDetailScreen from '../screens/VendorDetailScreen';
+import MobilePurchaseScreen from '../screens/MobilePurchaseScreen';
+import InspectionScreen from '../screens/InspectionScreen';
+import InvoicesScreen from '../screens/InvoicesScreen';
+import EmployeesScreen from '../screens/EmployeesScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
+import SettingsScreen from '../screens/SettingsScreen';
+
+export const navigationRef = createNavigationContainerRef();
+
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+const MoreStack = createNativeStackNavigator();
+const WebStack = createNativeStackNavigator();
+
+const ROUTE_TITLES = {
+  Dashboard: 'Dashboard Overview',
+  POS: 'Point of Sale (POS)',
+  Invoices: 'Invoices & Customer Dues',
+  Inventory: 'Accessories & Used Mobile Inventory',
+  MobilePurchase: 'Used Mobile Purchase',
+  Inspections: 'Mobile Inspection & Defects',
+  Repairs: 'Repair & Service Management',
+  Customers: 'Customer Management',
+  CustomerDetail: 'Customer Profile & History',
+  Vendors: 'Vendor Management',
+  VendorDetail: 'Vendor Profile & Payables',
+  Finance: 'Finance, Expenses & Reports',
+  Employees: 'Employee Management',
+  Notifications: 'Notifications & Alerts',
+  Settings: 'Shop Settings',
+};
+
+function MoreNavigator({ isAdmin }) {
+  return (
+    <MoreStack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: '#FFFFFF' },
+        headerTitleStyle: { fontWeight: 'bold', fontSize: 16, color: '#0F172A' },
+      }}
+    >
+      <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Modules & Menu' }} />
+      <MoreStack.Screen name="Customers" component={CustomersScreen} />
+      <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
+      <MoreStack.Screen name="Vendors" component={VendorsScreen} />
+      <MoreStack.Screen name="VendorDetail" component={VendorDetailScreen} options={{ title: 'Vendor Profile' }} />
+      <MoreStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} options={{ title: 'Used Mobile Purchase' }} />
+      <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
+      <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices & Dues' }} />
+      <MoreStack.Screen name="Notifications" component={NotificationsScreen} />
+      {isAdmin ? (
+        <>
+          <MoreStack.Screen name="Employees" component={EmployeesScreen} options={{ title: 'Employees' }} />
+          <MoreStack.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance & Reports' }} />
+          <MoreStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Shop Settings' }} />
+        </>
+      ) : null}
+    </MoreStack.Navigator>
+  );
+}
+
+function MainTabs() {
+  const { isAdmin } = useAuth();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(8, insets.bottom);
+
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerStyle: { backgroundColor: '#FFFFFF' },
+        headerTitleStyle: { fontWeight: 'bold', fontSize: 16, color: '#0F172A' },
+        tabBarActiveTintColor: '#2563EB',
+        tabBarInactiveTintColor: '#64748B',
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
+        tabBarStyle: {
+          paddingTop: 6,
+          paddingBottom: bottomPad,
+          height: 54 + bottomPad,
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E2E8F0',
+        },
+        tabBarIcon: ({ color, size }) => {
+          const icons = {
+            Dashboard: 'grid-outline',
+            POS: 'cart-outline',
+            Inventory: 'cube-outline',
+            Repairs: 'construct-outline',
+            Finance: 'bar-chart-outline',
+            More: 'apps-outline',
+          };
+          return <Ionicons name={icons[route.name] || 'ellipse'} size={20} color={color} />;
+        },
+      })}
+    >
+      <Tab.Screen
+        name="Dashboard"
+        component={isAdmin ? AdminDashboardScreen : EmployeeDashboardScreen}
+        options={{ title: isAdmin ? 'Admin Dashboard' : 'Shop Dashboard', tabBarLabel: 'Home' }}
+      />
+      <Tab.Screen name="POS" component={POSScreen} options={{ title: 'POS Billing', tabBarLabel: 'POS' }} />
+      <Tab.Screen name="Inventory" component={InventoryScreen} options={{ tabBarLabel: 'Stock' }} />
+      <Tab.Screen name="Repairs" component={RepairsScreen} options={{ tabBarLabel: 'Repairs' }} />
+      {isAdmin ? (
+        <Tab.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance', tabBarLabel: 'Finance' }} />
+      ) : null}
+      <Tab.Screen name="More" options={{ headerShown: false, tabBarLabel: 'More' }}>
+        {() => <MoreNavigator isAdmin={isAdmin} />}
+      </Tab.Screen>
+    </Tab.Navigator>
+  );
+}
+
+function WebSidebarShell({ currentRoute }) {
+  const { user, isAdmin, logout } = useAuth();
+
+  const sections = [
+    {
+      title: 'OVERVIEW',
+      items: [
+        { name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
+        { name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
+      ],
+    },
+    {
+      title: 'SALES & BILLING',
+      items: [
+        { name: 'POS', label: 'POS Billing', icon: 'cart-outline' },
+        { name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
+      ],
+    },
+    {
+      title: 'STOCK & REPAIRS',
+      items: [
+        { name: 'Inventory', label: 'Inventory', icon: 'cube-outline' },
+        { name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' },
+        { name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
+        { name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
+      ],
+    },
+    {
+      title: 'DIRECTORY',
+      items: [
+        { name: 'Customers', label: 'Customers', icon: 'people-outline' },
+        { name: 'Vendors', label: 'Vendors', icon: 'business-outline' },
+      ],
+    },
+    ...(isAdmin
+      ? [
+          {
+            title: 'ADMIN & FINANCE',
+            items: [
+              { name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
+              { name: 'Employees', label: 'Employees', icon: 'person-add-outline' },
+              { name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
+            ],
+          },
+        ]
+      : []),
+  ];
+
+  const navigateTo = (routeName) => {
+    if (navigationRef.isReady()) {
+      navigationRef.navigate(routeName);
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', minHeight: '100vh', backgroundColor: '#F1F5F9' }}>
+      {/* Fixed Left Sidebar */}
+      <View
+        style={{
+          width: 260,
+          backgroundColor: '#0F172A',
+          borderRightWidth: 1,
+          borderRightColor: '#1E293B',
+          justifyContent: 'space-between',
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          {/* Brand Header */}
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingVertical: 18,
+              borderBottomWidth: 1,
+              borderBottomColor: '#1E293B',
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 10,
+                backgroundColor: '#2563EB',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 10,
+              }}
+            >
+              <Ionicons name="phone-portrait-outline" size={20} color="#FFFFFF" />
+            </View>
+            <View>
+              <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
+                Mobile Shop ERP
+              </Text>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#60A5FA', textTransform: 'uppercase' }}>
+                {isAdmin ? 'Admin Console' : 'Employee Portal'}
+              </Text>
+            </View>
+          </View>
+
+          {/* Navigation Menu */}
+          <ScrollView style={{ flex: 1, paddingHorizontal: 12, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
+            {sections.map((sec) => (
+              <View key={sec.title} style={{ marginBottom: 16 }}>
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '700',
+                    color: '#64748B',
+                    letterSpacing: 0.8,
+                    paddingHorizontal: 10,
+                    marginBottom: 6,
+                  }}
+                >
+                  {sec.title}
+                </Text>
+                {sec.items.map((item) => {
+                  const active = currentRoute === item.name;
+                  return (
+                    <TouchableOpacity
+                      key={item.name}
+                      onPress={() => navigateTo(item.name)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 10,
+                        marginBottom: 3,
+                        backgroundColor: active ? '#2563EB' : 'transparent',
+                      }}
+                    >
+                      <Ionicons
+                        name={item.icon}
+                        size={18}
+                        color={active ? '#FFFFFF' : '#94A3B8'}
+                      />
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: active ? '700' : '500',
+                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          marginLeft: 10,
+                        }}
+                      >
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* User Footer */}
+        <View
+          style={{
+            padding: 14,
+            borderTopWidth: 1,
+            borderTopColor: '#1E293B',
+            backgroundColor: '#0B1120',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flex: 1, marginRight: 8 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#F8FAFC' }} numberOfLines={1}>
+                {user?.name}
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
+                {user?.email}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={logout}
+              style={{
+                backgroundColor: '#1E293B',
+                padding: 8,
+                borderRadius: 10,
+              }}
+            >
+              <Ionicons name="log-out-outline" size={18} color="#FDA4AF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      {/* Main Content Area */}
+      <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
+        {/* Top Bar */}
+        <View
+          style={{
+            height: 62,
+            backgroundColor: '#FFFFFF',
+            borderBottomWidth: 1,
+            borderBottomColor: '#E2E8F0',
+            paddingHorizontal: 24,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {navigationRef.isReady() && navigationRef.canGoBack() ? (
+              <TouchableOpacity
+                onPress={() => navigationRef.goBack()}
+                style={{
+                  padding: 6,
+                  borderRadius: 8,
+                  backgroundColor: '#F1F5F9',
+                }}
+              >
+                <Ionicons name="arrow-back" size={18} color="#0F172A" />
+              </TouchableOpacity>
+            ) : null}
+            <Text style={{ fontSize: 17, fontWeight: '700', color: '#0F172A' }}>
+              {ROUTE_TITLES[currentRoute] || 'Mobile Shop ERP'}
+            </Text>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <TouchableOpacity
+              onPress={() => navigateTo('POS')}
+              style={{
+                backgroundColor: '#2563EB',
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
+                POS Billing (Sell)
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigateTo('Notifications')}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 10,
+                backgroundColor: '#F8FAFC',
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="notifications-outline" size={18} color="#334155" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Active Screen */}
+        <View style={{ flex: 1 }}>
+          <WebStack.Navigator screenOptions={{ headerShown: false }}>
+            <WebStack.Screen
+              name="Dashboard"
+              component={isAdmin ? AdminDashboardScreen : EmployeeDashboardScreen}
+            />
+            <WebStack.Screen name="POS" component={POSScreen} />
+            <WebStack.Screen name="Inventory" component={InventoryScreen} />
+            <WebStack.Screen name="Repairs" component={RepairsScreen} />
+            <WebStack.Screen name="Customers" component={CustomersScreen} />
+            <WebStack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
+            <WebStack.Screen name="Vendors" component={VendorsScreen} />
+            <WebStack.Screen name="VendorDetail" component={VendorDetailScreen} />
+            <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />
+            <WebStack.Screen name="Inspections" component={InspectionScreen} />
+            <WebStack.Screen name="Invoices" component={InvoicesScreen} />
+            <WebStack.Screen name="Notifications" component={NotificationsScreen} />
+            {isAdmin ? (
+              <>
+                <WebStack.Screen name="Finance" component={FinanceReportsScreen} />
+                <WebStack.Screen name="Employees" component={EmployeesScreen} />
+                <WebStack.Screen name="Settings" component={SettingsScreen} />
+              </>
+            ) : null}
+          </WebStack.Navigator>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export default function AppNavigator() {
+  const { user, loading } = useAuth();
+  const { width } = useWindowDimensions();
+  const [currentRoute, setCurrentRoute] = useState('Dashboard');
+  const isWideWeb = Platform.OS === 'web' && width >= 860;
+
+  if (loading) {
+    return <LoadingView message="Starting Mobile Shop ERP..." />;
+  }
+
+  return (
+    <NavigationContainer
+      ref={navigationRef}
+      onStateChange={() => {
+        const route = navigationRef.getCurrentRoute();
+        if (route?.name) setCurrentRoute(route.name);
+      }}
+    >
+      {!user ? (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Login" component={LoginScreen} />
+        </Stack.Navigator>
+      ) : isWideWeb ? (
+        <WebSidebarShell currentRoute={currentRoute} />
+      ) : (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Main" component={MainTabs} />
+        </Stack.Navigator>
+      )}
+    </NavigationContainer>
+  );
+}

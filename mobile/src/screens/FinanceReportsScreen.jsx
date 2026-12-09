@@ -1,0 +1,416 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Modal,
+  Alert,
+  Platform,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import apiClient, { extractErrorMessage } from '../api/client';
+import {
+  ScreenWrapper,
+  Card,
+  StatusBadge,
+  PrimaryButton,
+  InputField,
+  LoadingView,
+  AppModal,
+} from '../components/UI';
+
+const REPORT_TYPES = [
+  { key: 'profit-loss', label: 'Profit & Loss' },
+  { key: 'revenue', label: 'Revenue' },
+  { key: 'sales', label: 'Sales' },
+  { key: 'purchases', label: 'Purchases' },
+  { key: 'accessories-stock', label: 'Acc. Stock' },
+  { key: 'used-mobile-stock', label: 'Mobile Stock' },
+  { key: 'repairs', label: 'Repairs' },
+  { key: 'expenses', label: 'Expenses' },
+  { key: 'pending-payments', label: 'Pending Dues' },
+  { key: 'employee-activity', label: 'Staff Activity' },
+];
+
+const EXPENSE_CATS = [
+  { key: 'shop_operating', label: 'Shop Operating', icon: 'storefront-outline', color: '#2563EB', bg: '#EFF6FF' },
+  { key: 'employee_salary', label: 'Employee Salary', icon: 'people-outline', color: '#4F46E5', bg: '#EEF2FF' },
+  { key: 'spare_parts', label: 'Spare Parts', icon: 'hardware-chip-outline', color: '#D97706', bg: '#FFFBEB' },
+  { key: 'repair_labour', label: 'Repair Labour', icon: 'construct-outline', color: '#059669', bg: '#ECFDF5' },
+  { key: 'other', label: 'Other Expense', icon: 'receipt-outline', color: '#64748B', bg: '#F1F5F9' },
+];
+
+const getExpenseMeta = (cat) =>
+  EXPENSE_CATS.find((c) => c.key === cat) || EXPENSE_CATS[EXPENSE_CATS.length - 1];
+
+export default function FinanceReportsScreen() {
+  const [tab, setTab] = useState('reports'); // 'reports' | 'expenses'
+  const [selectedReport, setSelectedReport] = useState('profit-loss');
+  const [range, setRange] = useState('this_month');
+  const [reportData, setReportData] = useState(null);
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [expModal, setExpModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [expForm, setExpForm] = useState({
+    category: 'shop_operating',
+    title: '',
+    amount: '',
+    description: '',
+    paymentMethod: 'Cash',
+  });
+
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      if (tab === 'reports') {
+        const res = await apiClient.get(`/reports/${selectedReport}`, { params: { range } });
+        setReportData(res.data.data);
+      } else {
+        const res = await apiClient.get('/expenses', { params: { limit: 50 } });
+        setExpenses(res.data.data || []);
+      }
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [tab, selectedReport, range])
+  );
+
+  const handleCreateExpense = async () => {
+    if (!expForm.title || !expForm.amount) {
+      Alert.alert('Validation', 'Title and amount are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.post('/expenses', {
+        ...expForm,
+        amount: Number(expForm.amount),
+      });
+      setExpModal(false);
+      setExpForm({
+        category: 'shop_operating',
+        title: '',
+        amount: '',
+        description: '',
+        paymentMethod: 'Cash',
+      });
+      loadData();
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ScreenWrapper>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
+        {(Platform.OS === 'web' || tab === 'expenses') ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            {Platform.OS === 'web' ? (
+              <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
+                Finance & Reports
+              </Text>
+            ) : (
+              <Text style={{ fontSize: 12, fontWeight: '500', color: '#64748B', flex: 1 }}>
+                Manage shop expenses
+              </Text>
+            )}
+            {tab === 'expenses' ? (
+              <TouchableOpacity
+                onPress={() => setExpModal(true)}
+                style={{
+                  backgroundColor: '#2563EB',
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 9,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name="add" size={15} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 4 }}>
+                  Add Expense
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View className="flex-row bg-slate-200 p-1 rounded-xl mb-3">
+          <TouchableOpacity
+            onPress={() => setTab('reports')}
+            className={`flex-1 py-2 rounded-lg items-center ${tab === 'reports' ? 'bg-white' : ''}`}
+          >
+            <Text className="text-xs font-bold text-slate-900">Reports & P&L</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setTab('expenses')}
+            className={`flex-1 py-2 rounded-lg items-center ${tab === 'expenses' ? 'bg-white' : ''}`}
+          >
+            <Text className="text-xs font-bold text-slate-900">Expenses</Text>
+          </TouchableOpacity>
+        </View>
+
+        {tab === 'reports' ? (
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+              {REPORT_TYPES.map((rt) => (
+                <TouchableOpacity
+                  key={rt.key}
+                  onPress={() => setSelectedReport(rt.key)}
+                  className={`mr-2 px-3 py-1.5 rounded-full border ${
+                    selectedReport === rt.key
+                      ? 'bg-slate-900 border-slate-900'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-semibold ${
+                      selectedReport === rt.key ? 'text-white' : 'text-slate-700'
+                    }`}
+                  >
+                    {rt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0 }}>
+              {[
+                ['today', 'Today'],
+                ['this_week', 'This Week'],
+                ['this_month', 'This Month'],
+                ['', 'All Time'],
+              ].map(([val, lbl]) => (
+                <TouchableOpacity
+                  key={lbl}
+                  onPress={() => setRange(val)}
+                  style={{
+                    marginRight: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    backgroundColor: range === val ? '#2563EB' : '#FFFFFF',
+                    borderColor: range === val ? '#2563EB' : '#E2E8F0',
+                  }}
+                >
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: range === val ? '#FFFFFF' : '#475569' }}>
+                    {lbl}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {loading ? (
+              <LoadingView />
+            ) : (
+              <Card>
+                <Text className="text-base font-bold text-slate-900 mb-3">
+                  {reportData?.title}
+                </Text>
+                {(reportData?.rows || []).length === 0 ? (
+                  <Text className="text-xs text-slate-400">No records for selected period.</Text>
+                ) : (
+                  reportData.rows.map((row, idx) => {
+                    const entries = Object.entries(row);
+                    if (entries.length === 2 && entries[0][0] === 'metric') {
+                      const val = Number(entries[1][1] || 0);
+                      const isTotal = String(entries[0][1]).toLowerCase().includes('total') || String(entries[0][1]).toLowerCase().includes('profit');
+                      return (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingVertical: 10,
+                            borderBottomWidth: 1,
+                            borderBottomColor: '#F1F5F9',
+                          }}
+                        >
+                          <Text
+                            maxFontSizeMultiplier={1.15}
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: isTotal ? '700' : '500',
+                              color: isTotal ? '#0F172A' : '#475569',
+                              flex: 1,
+                              paddingRight: 8,
+                            }}
+                          >
+                            {entries[0][1]}
+                          </Text>
+                          <Text
+                            maxFontSizeMultiplier={1.15}
+                            style={{
+                              fontSize: 13,
+                              fontWeight: '700',
+                              color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
+                            }}
+                          >
+                            ₹{val.toLocaleString('en-IN')}
+                          </Text>
+                        </View>
+                      );
+                    }
+                    return (
+                      <View key={idx} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                          {entries.map(([k, v]) => (
+                            <Text key={k} maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, color: '#334155' }}>
+                              <Text style={{ fontWeight: '700', color: '#0F172A', textTransform: 'capitalize' }}>{k}: </Text>
+                              {String(v)}
+                            </Text>
+                          ))}
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </Card>
+            )}
+          </ScrollView>
+        ) : loading ? (
+          <LoadingView />
+        ) : (
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {/* Expense Summary Banner */}
+            <View
+              style={{
+                backgroundColor: '#0F172A',
+                borderRadius: 16,
+                padding: 16,
+                marginBottom: 12,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <View>
+                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#94A3B8', fontWeight: '600' }}>
+                  TOTAL RECORDED EXPENSES
+                </Text>
+                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 20, fontWeight: '800', color: '#FFFFFF', marginTop: 2 }}>
+                  ₹{expenses.reduce((s, e) => s + (e.amount || 0), 0).toLocaleString('en-IN')}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#94A3B8' }}>
+                  {expenses.length} entries
+                </Text>
+                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12, fontWeight: '700', color: '#34D399', marginTop: 2 }}>
+                  Paid: ₹{expenses.reduce((s, e) => s + (e.paidAmount || 0), 0).toLocaleString('en-IN')}
+                </Text>
+              </View>
+            </View>
+
+            {expenses.length === 0 ? (
+              <Card>
+                <Text style={{ fontSize: 12.5, color: '#64748B', textAlign: 'center', paddingVertical: 16 }}>
+                  No expenses recorded yet. Tap + Add Expense to log rent, salaries, or spare parts.
+                </Text>
+              </Card>
+            ) : (
+              expenses.map((e) => {
+                const meta = getExpenseMeta(e.category);
+                return (
+                  <Card key={e._id}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 10 }}>
+                        <View
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 11,
+                            backgroundColor: meta.bg,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginRight: 10,
+                          }}
+                        >
+                          <Ionicons name={meta.icon} size={18} color={meta.color} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13.5, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
+                            {e.title}
+                          </Text>
+                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                            {meta.label} • {new Date(e.expenseDate).toLocaleDateString('en-IN')} • {e.paymentMethod}
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 14, fontWeight: '800', color: '#E11D48' }}>
+                          ₹{(e.amount || 0).toLocaleString('en-IN')}
+                        </Text>
+                        <View style={{ marginTop: 4 }}>
+                          <StatusBadge status={e.paymentStatus} />
+                        </View>
+                      </View>
+                    </View>
+                  </Card>
+                );
+              })
+            )}
+          </ScrollView>
+        )}
+      </View>
+
+      <AppModal visible={expModal} onClose={() => setExpModal(false)} title="Record Business Expense" icon="receipt-outline">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+          {EXPENSE_CATS.map((cat) => (
+            <TouchableOpacity
+              key={cat.key}
+              onPress={() => setExpForm({ ...expForm, category: cat.key })}
+              style={{
+                marginRight: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 999,
+                borderWidth: 1,
+                backgroundColor: expForm.category === cat.key ? '#0F172A' : '#FFFFFF',
+                borderColor: expForm.category === cat.key ? '#0F172A' : '#CBD5E1',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '600', color: expForm.category === cat.key ? '#FFFFFF' : '#334155' }}>
+                {cat.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <InputField
+          label="Expense Title"
+          value={expForm.title}
+          onChangeText={(v) => setExpForm({ ...expForm, title: v })}
+          required
+        />
+        <InputField
+          label="Amount (₹)"
+          value={expForm.amount}
+          onChangeText={(v) => setExpForm({ ...expForm, amount: v })}
+          keyboardType="numeric"
+          required
+        />
+        <InputField
+          label="Description"
+          value={expForm.description}
+          onChangeText={(v) => setExpForm({ ...expForm, description: v })}
+          multiline
+        />
+        <PrimaryButton title="Save Expense" onPress={handleCreateExpense} loading={saving} />
+      </AppModal>
+    </ScreenWrapper>
+  );
+}

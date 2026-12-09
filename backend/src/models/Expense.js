@@ -1,0 +1,84 @@
+const mongoose = require('mongoose');
+const { generateCode } = require('../utils/idGenerator');
+
+const EXPENSE_CATEGORIES = [
+  'used_mobile_purchase',
+  'spare_parts',
+  'repair_labour',
+  'shop_operating',
+  'employee_salary',
+  'other',
+];
+
+const expenseSchema = new mongoose.Schema(
+  {
+    expenseId: {
+      type: String,
+      unique: true,
+      default: () => generateCode('EXP'),
+    },
+    expenseDate: {
+      type: Date,
+      default: Date.now,
+    },
+    category: {
+      type: String,
+      enum: EXPENSE_CATEGORIES,
+      required: [true, 'Expense category is required'],
+    },
+    title: {
+      type: String,
+      required: [true, 'Expense title is required'],
+      trim: true,
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    amount: {
+      type: Number,
+      required: [true, 'Expense amount is required'],
+      min: 0,
+    },
+    paidAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+      default: 'Cash',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Paid', 'Partial', 'Pending'],
+      default: 'Paid',
+    },
+    vendor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Vendor',
+    },
+    repairOrder: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'RepairOrder',
+    },
+    mobilePurchase: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'MobilePurchase',
+    },
+    recordedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+  },
+  { timestamps: true }
+);
+
+expenseSchema.index({ expenseDate: -1 });
+expenseSchema.index({ category: 1 });
+
+module.exports = mongoose.model('Expense', expenseSchema);
+module.exports.EXPENSE_CATEGORIES = EXPENSE_CATEGORIES;
