@@ -319,11 +319,13 @@ const updateRepair = async (req, res, next) => {
 
     if (!repair.isCustomerOwned && repair.usedMobile) {
       await syncUsedMobileRepairCost(repair.usedMobile);
-      if (['Completed', 'Delivered'].includes(repair.status)) {
-        const mobile = await UsedMobile.findById(repair.usedMobile);
-        if (mobile && mobile.status === 'Under Repair') {
+      const mobile = await UsedMobile.findById(repair.usedMobile);
+      if (mobile) {
+        if (req.body.expectedSellingPrice !== undefined && Number(req.body.expectedSellingPrice) > 0) {
+          mobile.expectedSellingPrice = Number(req.body.expectedSellingPrice);
+        }
+        if (['Completed', 'Delivered'].includes(repair.status) && mobile.status === 'Under Repair') {
           mobile.status = 'Ready for Sale';
-          await mobile.save();
 
           await createNotification({
             title: 'Mobile Ready for Resale',
@@ -334,6 +336,7 @@ const updateRepair = async (req, res, next) => {
             relatedId: mobile._id,
           });
         }
+        await mobile.save();
       }
     }
 

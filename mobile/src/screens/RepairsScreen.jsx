@@ -49,6 +49,7 @@ export default function RepairsScreen() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [statusModal, setStatusModal] = useState(null);
+  const [resalePriceInput, setResalePriceInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   const COMMON_ISSUES = [
@@ -127,8 +128,12 @@ export default function RepairsScreen() {
 
   const handleStatusUpdate = async (repairId, newStatus) => {
     try {
-      await apiClient.put(`/repairs/${repairId}`, { status: newStatus });
+      await apiClient.put(`/repairs/${repairId}`, {
+        status: newStatus,
+        ...(resalePriceInput ? { expectedSellingPrice: Number(resalePriceInput) } : {}),
+      });
       setStatusModal(null);
+      setResalePriceInput('');
       loadData();
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -217,7 +222,12 @@ export default function RepairsScreen() {
               <EmptyState title="No repair orders" subtitle="Create a repair order for shop or customer phones." />
             }
             renderItem={({ item }) => (
-              <Card onPress={() => setStatusModal(item)}>
+              <Card
+                onPress={() => {
+                  setResalePriceInput('');
+                  setStatusModal(item);
+                }}
+              >
                 <View className="flex-row justify-between items-start">
                   <View className="flex-1">
                     <Text className="text-sm font-bold text-slate-900">{item.mobileModel}</Text>
@@ -431,9 +441,18 @@ export default function RepairsScreen() {
           <Text style={{ fontSize: 11.5, color: '#2563EB', fontWeight: '600', marginTop: 6 }}>
             {statusModal?.isCustomerOwned
               ? 'Tip: Tap Completed when fixed, then Delivered when returned to the customer.'
-              : 'Tip: Tap Completed when fixed — it will automatically become Ready for Sale.'}
+              : 'Tip: Set the Selling Price below and tap Completed — it will move to Ready for Sale in Inventory.'}
           </Text>
         </View>
+        {!statusModal?.isCustomerOwned ? (
+          <InputField
+            label="Set Resale Selling Price (₹)"
+            value={resalePriceInput}
+            onChangeText={setResalePriceInput}
+            placeholder="e.g. 18500 (fixed price after repair)"
+            keyboardType="numeric"
+          />
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
           {REPAIR_STATUSES.map((st) => (
             <TouchableOpacity

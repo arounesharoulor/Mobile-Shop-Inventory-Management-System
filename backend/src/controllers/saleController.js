@@ -63,6 +63,7 @@ const createSale = async (req, res, next) => {
     const {
       customer,
       customerName,
+      customerPhone,
       items,
       discount = 0,
       taxRate,
@@ -83,6 +84,15 @@ const createSale = async (req, res, next) => {
       customerDoc = await Customer.findById(customer);
       if (!customerDoc) {
         return res.status(404).json({ success: false, message: 'Customer not found' });
+      }
+    } else if (customerName && customerPhone) {
+      customerDoc = await Customer.findOne({ phone: String(customerPhone).trim() });
+      if (!customerDoc) {
+        customerDoc = await Customer.create({
+          fullName: String(customerName).trim(),
+          phone: String(customerPhone).trim(),
+          createdBy: req.user._id,
+        });
       }
     }
 

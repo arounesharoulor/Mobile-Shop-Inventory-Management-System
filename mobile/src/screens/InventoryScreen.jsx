@@ -50,6 +50,13 @@ export default function InventoryScreen() {
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [addModal, setAddModal] = useState(false);
+  const [sellMobileModal, setSellMobileModal] = useState(null);
+  const [sellForm, setSellForm] = useState({
+    customerName: '',
+    customerPhone: '',
+    sellingPrice: '',
+    paymentMethod: 'Cash',
+  });
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
@@ -152,6 +159,41 @@ export default function InventoryScreen() {
       Alert.alert('Notified Admin', `Restock request sent to Admin for ${product.name}.`);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  const handleSellUsedMobile = async () => {
+    if (!sellMobileModal || !sellForm.customerName.trim() || !sellForm.customerPhone.trim() || !sellForm.sellingPrice) {
+      Alert.alert('Validation', 'Customer name, phone number, and selling price are required.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const price = Number(sellForm.sellingPrice);
+      const res = await apiClient.post('/sales', {
+        customerName: sellForm.customerName.trim(),
+        customerPhone: sellForm.customerPhone.trim(),
+        items: [
+          {
+            itemType: 'used_mobile',
+            usedMobile: sellMobileModal._id,
+            quantity: 1,
+            unitSellingPrice: price,
+          },
+        ],
+        paidAmount: price,
+        paymentMethod: sellForm.paymentMethod,
+      });
+      setSellMobileModal(null);
+      loadData();
+      Alert.alert(
+        'Sold & Customer Saved',
+        `Invoice ${res.data.data.invoice.invoiceNumber} generated. Customer details saved!`
+      );
+    } catch (err) {
+      Alert.alert('Sale Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -365,7 +407,32 @@ export default function InventoryScreen() {
                       Expected Price: ₹{item.expectedSellingPrice || 0}
                     </Text>
                   </View>
-                  <StatusBadge status={item.status} />
+                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <StatusBadge status={item.status} />
+                    {item.status === 'Ready for Sale' ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setSellForm({
+                            customerName: '',
+                            customerPhone: '',
+                            sellingPrice: String(item.expectedSellingPrice || ''),
+                            paymentMethod: 'Cash',
+                          });
+                          setSellMobileModal(item);
+                        }}
+                        style={{
+                          backgroundColor: '#059669',
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 8,
+                        }}
+                      >
+                        <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
+                          Sell to Customer
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </View>
                 {isAdmin && item.purchaseCost !== undefined ? (
                   <View className="mt-2 pt-2 border-t border-slate-100 flex-row justify-between">
@@ -460,6 +527,51 @@ export default function InventoryScreen() {
           </View>
         </View>
         <PrimaryButton title="Save Product" onPress={handleCreateProduct} loading={saving} style={{ marginTop: 4 }} />
+      </AppModal>
+
+      {/* Sell Used Mobile to Customer Modal */}
+      <AppModal
+        visible={Boolean(sellMobileModal)}
+        onClose={() => setSellMobileModal(null)}
+        title="Sell Used Mobile to Customer"
+        icon="cart-outline"
+      >
+        <View style={{ backgroundColor: '#F8FAFC', padding: 12, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: '#E2E8F0' }}>
+          <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#0F172A' }}>
+            {sellMobileModal?.brand} {sellMobileModal?.model}
+          </Text>
+          <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
+            IMEI: {sellMobileModal?.imei}
+          </Text>
+        </View>
+        <InputField
+          label="Customer Name"
+          value={sellForm.customerName}
+          onChangeText={(v) => setSellForm({ ...sellForm, customerName: v })}
+          placeholder="Full name (auto-saved to Customers)"
+          required
+        />
+        <InputField
+          label="Customer Phone"
+          value={sellForm.customerPhone}
+          onChangeText={(v) => setSellForm({ ...sellForm, customerPhone: v })}
+          placeholder="10-digit phone"
+          keyboardType="phone-pad"
+          required
+        />
+        <InputField
+          label="Final Selling Price (₹)"
+          value={sellForm.sellingPrice}
+          onChangeText={(v) => setSellForm({ ...sellForm, sellingPrice: v })}
+          keyboardType="numeric"
+          required
+        />
+        <PrimaryButton
+          title="Complete Sale & Generate Invoice"
+          variant="success"
+          onPress={handleSellUsedMobile}
+          loading={saving}
+        />
       </AppModal>
     </ScreenWrapper>
   );
