@@ -9,11 +9,15 @@ export const API_BASE_URL =
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 45000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+export const wakeUpServer = () => {
+  apiClient.get('/health').catch(() => {});
+};
 
 let onUnauthorizedHandler = null;
 
@@ -39,16 +43,17 @@ apiClient.interceptors.response.use(
     const status = error?.response?.status;
     const reqUrl = config?.url || '';
 
-    // Retry transient Render cold-start / 502 / 503 / network errors on idempotent or initial requests
+    // Retry transient Render cold-start / 502 / 503 / 504 / network errors up to 10 times (~40s)
     const isTransient =
       status === 502 ||
       status === 503 ||
       status === 504 ||
-      (!error?.response && error?.code === 'ERR_NETWORK');
+      error?.code === 'ECONNABORTED' ||
+      !error?.response;
 
-    if (config && isTransient && (config._retryCount || 0) < 2) {
+    if (config && isTransient && (config._retryCount || 0) < 10) {
       config._retryCount = (config._retryCount || 0) + 1;
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 4000));
       return apiClient(config);
     }
 

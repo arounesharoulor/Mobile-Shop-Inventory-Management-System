@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import apiClient, { setUnauthorizedHandler } from '../api/client';
+import apiClient, { setUnauthorizedHandler, wakeUpServer } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -10,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    wakeUpServer();
     setUnauthorizedHandler(() => {
       setToken(null);
       setUser(null);
