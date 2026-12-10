@@ -14,8 +14,8 @@ NativeWindStyleSheet.setOutput({
 initWebAlertPolyfill();
 
 if (Platform.OS !== 'web') {
-  Text.defaultProps = { ...(Text.defaultProps || {}), maxFontSizeMultiplier: 1.05 };
-  TextInput.defaultProps = { ...(TextInput.defaultProps || {}), maxFontSizeMultiplier: 1.05 };
+  Text.defaultProps = { ...(Text.defaultProps || {}), allowFontScaling: false };
+  TextInput.defaultProps = { ...(TextInput.defaultProps || {}), allowFontScaling: false };
 }
 
 export default function App() {

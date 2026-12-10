@@ -76,7 +76,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           marginBottom: 8,
         }}
       >
-        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+        <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>
           Materials Bought ({items.length})
         </Text>
         <TouchableOpacity
@@ -85,13 +85,13 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: '#EFF6FF',
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-            borderRadius: 8,
+            paddingHorizontal: 9,
+            paddingVertical: 4,
+            borderRadius: 7,
           }}
         >
-          <Ionicons name="add-circle-outline" size={14} color="#2563EB" />
-          <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB', marginLeft: 4 }}>
+          <Ionicons name="add-circle-outline" size={13} color="#2563EB" />
+          <Text style={{ fontSize: 11, fontWeight: '500', color: '#2563EB', marginLeft: 4 }}>
             Add Material
           </Text>
         </TouchableOpacity>
@@ -123,7 +123,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
                 marginBottom: 6,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
+              <Text style={{ fontSize: 11, fontWeight: '500', color: '#64748B' }}>
                 Material #{idx + 1}
               </Text>
               {items.length > 1 ? (
@@ -222,10 +222,10 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
             borderColor: '#A7F3D0',
           }}
         >
-          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#065F46' }}>
+          <Text style={{ fontSize: 11, fontWeight: '500', color: '#065F46' }}>
             Total Materials Amount
           </Text>
-          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#059669' }}>₹{sum}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>₹{sum}</Text>
         </View>
       ) : null}
     </View>

@@ -174,8 +174,8 @@ export const StatusBadge = ({ status }) => {
         alignSelf: 'flex-start',
       }}
     >
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot, marginRight: 5 }} />
-      <Text style={{ fontSize: 11, fontWeight: '600', color: text }}>{status}</Text>
+      <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: dot, marginRight: 5 }} />
+      <Text style={{ fontSize: 10, fontWeight: '500', color: text }}>{status}</Text>
     </View>
   );
 };
@@ -205,9 +205,9 @@ export const PrimaryButton = ({
       style={StyleSheet.flatten([
         {
           backgroundColor: bgHex[variant] || bgHex.primary,
-          borderRadius: 12,
-          paddingVertical: 13,
-          paddingHorizontal: 18,
+          borderRadius: 10,
+          paddingVertical: Platform.OS === 'web' ? 12 : 10,
+          paddingHorizontal: 16,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -215,10 +215,10 @@ export const PrimaryButton = ({
           borderColor: '#CBD5E1',
           opacity: disabled || loading ? 0.65 : 1,
           shadowColor: variant === 'primary' ? '#2563EB' : '#0F172A',
-          shadowOffset: { width: 0, height: 3 },
-          shadowOpacity: variant === 'outline' ? 0 : 0.18,
-          shadowRadius: 6,
-          elevation: variant === 'outline' ? 0 : 3,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: variant === 'outline' ? 0 : 0.14,
+          shadowRadius: 4,
+          elevation: variant === 'outline' ? 0 : 2,
         },
         style,
       ])}
@@ -237,8 +237,8 @@ export const PrimaryButton = ({
           ) : null}
           <Text
             style={{
-              fontWeight: '700',
-              fontSize: 14,
+              fontWeight: '600',
+              fontSize: Platform.OS === 'web' ? 13.5 : 13,
               color: variant === 'outline' ? '#334155' : '#FFFFFF',
             }}
           >
@@ -262,92 +262,100 @@ export const InputField = ({
   editable = true,
   leftIcon,
   rightElement,
-}) => (
-  <View style={{ marginBottom: 14 }}>
-    {label ? (
-      <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 }}>
-        {label} {required ? <Text style={{ color: '#E11D48' }}>*</Text> : null}
-      </Text>
-    ) : null}
+}) => {
+  const isWeb = Platform.OS === 'web';
+  return (
+    <View style={{ marginBottom: isWeb ? 12 : 9 }}>
+      {label ? (
+        <Text style={{ fontSize: isWeb ? 12 : 11, fontWeight: '500', color: '#475569', marginBottom: 4 }}>
+          {label} {required ? <Text style={{ color: '#E11D48' }}>*</Text> : null}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: multiline ? 'flex-start' : 'center',
+          backgroundColor: editable ? '#FFFFFF' : '#F1F5F9',
+          borderWidth: 1,
+          borderColor: '#CBD5E1',
+          borderRadius: 10,
+          paddingHorizontal: 10,
+          overflow: 'hidden',
+        }}
+      >
+        {leftIcon ? (
+          <Ionicons
+            name={leftIcon}
+            size={16}
+            color="#64748B"
+            style={{ marginRight: 7, marginTop: multiline ? 10 : 0 }}
+          />
+        ) : null}
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor="#94A3B8"
+          keyboardType={keyboardType}
+          secureTextEntry={secureTextEntry}
+          multiline={multiline}
+          editable={editable}
+          style={{
+            flex: 1,
+            paddingVertical: isWeb ? 9 : 7.5,
+            fontSize: isWeb ? 13.5 : 12.5,
+            fontWeight: '400',
+            color: editable ? '#0F172A' : '#64748B',
+            minHeight: multiline ? 72 : undefined,
+            outlineStyle: isWeb ? 'none' : undefined,
+          }}
+          textAlignVertical={multiline ? 'top' : 'center'}
+        />
+        {rightElement || null}
+      </View>
+    </View>
+  );
+};
+
+export const SearchBar = ({ value, onChangeText, placeholder = 'Search...' }) => {
+  const isWeb = Platform.OS === 'web';
+  return (
     <View
       style={{
         flexDirection: 'row',
-        alignItems: multiline ? 'flex-start' : 'center',
-        backgroundColor: editable ? '#FFFFFF' : '#F1F5F9',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
         borderWidth: 1,
-        borderColor: '#CBD5E1',
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        overflow: 'hidden',
+        borderColor: '#E2E8F0',
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        paddingVertical: isWeb ? 8 : 6.5,
+        marginBottom: 10,
       }}
     >
-      {leftIcon ? (
-        <Ionicons
-          name={leftIcon}
-          size={17}
-          color="#64748B"
-          style={{ marginRight: 8, marginTop: multiline ? 12 : 0 }}
-        />
-      ) : null}
+      <Ionicons name="search-outline" size={16} color="#64748B" />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor="#94A3B8"
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-        multiline={multiline}
-        editable={editable}
         style={{
           flex: 1,
-          paddingVertical: 11,
-          fontSize: 14,
-          color: editable ? '#0F172A' : '#64748B',
-          minHeight: multiline ? 80 : undefined,
-          outlineStyle: Platform.OS === 'web' ? 'none' : undefined,
+          marginLeft: 8,
+          fontSize: isWeb ? 13.5 : 12.5,
+          fontWeight: '400',
+          color: '#0F172A',
+          outlineStyle: isWeb ? 'none' : undefined,
         }}
-        textAlignVertical={multiline ? 'top' : 'center'}
       />
-      {rightElement || null}
+      {value ? (
+        <TouchableOpacity onPress={() => onChangeText('')}>
+          <Ionicons name="close-circle" size={16} color="#94A3B8" />
+        </TouchableOpacity>
+      ) : null}
     </View>
-  </View>
-);
-
-export const SearchBar = ({ value, onChangeText, placeholder = 'Search...' }) => (
-  <View
-    style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#FFFFFF',
-      borderWidth: 1,
-      borderColor: '#E2E8F0',
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-      marginBottom: 12,
-    }}
-  >
-    <Ionicons name="search-outline" size={18} color="#64748B" />
-    <TextInput
-      value={value}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      placeholderTextColor="#94A3B8"
-      style={{
-        flex: 1,
-        marginLeft: 8,
-        fontSize: 14,
-        color: '#0F172A',
-        outlineStyle: Platform.OS === 'web' ? 'none' : undefined,
-      }}
-    />
-    {value ? (
-      <TouchableOpacity onPress={() => onChangeText('')}>
-        <Ionicons name="close-circle" size={18} color="#94A3B8" />
-      </TouchableOpacity>
-    ) : null}
-  </View>
-);
+  );
+};
 
 export const SectionHeader = ({ title, actionLabel, onAction }) => {
   const isWeb = Platform.OS === 'web';
@@ -481,7 +489,7 @@ export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', chi
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           justifyContent: 'center',
           alignItems: 'center',
-          padding: isWeb ? 24 : 16,
+          padding: isWeb ? 24 : 12,
         }}
       >
         <View
@@ -489,24 +497,24 @@ export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', chi
             backgroundColor: '#FFFFFF',
             width: '100%',
             maxWidth: isWeb ? 520 : 420,
-            maxHeight: isWeb ? '88vh' : '86%',
-            borderRadius: 20,
+            maxHeight: isWeb ? '88vh' : '88%',
+            borderRadius: isWeb ? 18 : 16,
             overflow: 'hidden',
             borderWidth: 1,
             borderColor: '#CBD5E1',
             shadowColor: '#0F172A',
-            shadowOffset: { width: 0, height: 16 },
-            shadowOpacity: 0.25,
-            shadowRadius: 32,
-            elevation: 12,
+            shadowOffset: { width: 0, height: 12 },
+            shadowOpacity: 0.22,
+            shadowRadius: 24,
+            elevation: 10,
           }}
         >
           {/* Premium Dark Navy Header */}
           <View
             style={{
               backgroundColor: '#0F172A',
-              paddingHorizontal: isWeb ? 20 : 16,
-              paddingVertical: isWeb ? 14 : 12,
+              paddingHorizontal: isWeb ? 18 : 14,
+              paddingVertical: isWeb ? 12 : 10,
               flexDirection: 'row',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -515,20 +523,19 @@ export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', chi
             <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 10 }}>
               <View
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 9,
+                  width: 28,
+                  height: 28,
+                  borderRadius: 8,
                   backgroundColor: 'rgba(37, 99, 235, 0.28)',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  marginRight: 10,
+                  marginRight: 9,
                 }}
               >
-                <Ionicons name={icon} size={16} color="#60A5FA" />
+                <Ionicons name={icon} size={15} color="#60A5FA" />
               </View>
               <Text
-                maxFontSizeMultiplier={1.15}
-                style={{ fontSize: isWeb ? 16 : 15, fontWeight: '700', color: '#FFFFFF', flex: 1 }}
+                style={{ fontSize: isWeb ? 15 : 14, fontWeight: '600', color: '#FFFFFF', flex: 1 }}
                 numberOfLines={1}
               >
                 {title}
@@ -537,22 +544,22 @@ export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', chi
             <TouchableOpacity
               onPress={onClose}
               style={{
-                width: 30,
-                height: 30,
-                borderRadius: 9,
+                width: 28,
+                height: 28,
+                borderRadius: 8,
                 backgroundColor: '#1E293B',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="close" size={17} color="#CBD5E1" />
+              <Ionicons name="close" size={16} color="#CBD5E1" />
             </TouchableOpacity>
           </View>
 
           {/* Scrollable Body */}
           <ScrollView
-            style={{ maxHeight: isWeb ? '74vh' : 480 }}
-            contentContainerStyle={{ padding: isWeb ? 22 : 16 }}
+            style={{ maxHeight: isWeb ? '74vh' : '82%' }}
+            contentContainerStyle={{ padding: isWeb ? 18 : 13 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -582,9 +589,9 @@ export const DropdownSelect = ({
   );
 
   return (
-    <View style={{ marginBottom: 14 }}>
+    <View style={{ marginBottom: isWeb ? 12 : 9 }}>
       {label ? (
-        <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 }}>
+        <Text style={{ fontSize: isWeb ? 12 : 11, fontWeight: '500', color: '#475569', marginBottom: 4 }}>
           {label} {required ? <Text style={{ color: '#E11D48' }}>*</Text> : null}
         </Text>
       ) : null}
@@ -600,14 +607,15 @@ export const DropdownSelect = ({
           backgroundColor: '#FFFFFF',
           borderWidth: 1,
           borderColor: open ? '#2563EB' : '#CBD5E1',
-          borderRadius: 12,
-          paddingHorizontal: 12,
-          paddingVertical: 11,
+          borderRadius: 10,
+          paddingHorizontal: 10,
+          paddingVertical: isWeb ? 9 : 8,
         }}
       >
         <Text
           style={{
-            fontSize: 14,
+            fontSize: isWeb ? 13.5 : 12.5,
+            fontWeight: '400',
             color: value ? '#0F172A' : '#94A3B8',
             flex: 1,
           }}
@@ -615,7 +623,7 @@ export const DropdownSelect = ({
         >
           {value || placeholder}
         </Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={17} color="#64748B" />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={15} color="#64748B" />
       </TouchableOpacity>
 
       {open ? (

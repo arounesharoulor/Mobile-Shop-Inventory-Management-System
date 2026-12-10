@@ -335,15 +335,15 @@ export default function VendorsScreen({ navigation }) {
               <Card onPress={() => navigation.navigate('VendorDetail', { id: item._id })} style={{ padding: 11, marginBottom: 8 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>
                       {item.fullName}
                     </Text>
-                    <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, color: '#475569', marginTop: 1 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '400', color: '#475569', marginTop: 1 }}>
                       {item.phone}
                       {item.address ? ` • ${item.address}` : ''}
                     </Text>
                     {item.recentItemsSummary?.length > 0 ? (
-                      <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
+                      <Text style={{ fontSize: 10.5, fontWeight: '400', color: '#64748B', marginTop: 2 }} numberOfLines={1}>
                         {item.recentItemsSummary.join(', ')}
                       </Text>
                     ) : null}
@@ -356,12 +356,12 @@ export default function VendorsScreen({ navigation }) {
                           borderRadius: 5,
                         }}
                       >
-                        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#1D4ED8' }}>
+                        <Text style={{ fontSize: 10, fontWeight: '500', color: '#1D4ED8' }}>
                           {item.billCount || 0} {(item.billCount || 0) === 1 ? 'Bill' : 'Bills'}
                         </Text>
                       </View>
                       {isAdmin && item.totalBillAmount > 0 ? (
-                        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, fontWeight: '700', color: '#0F172A' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '500', color: '#0F172A' }}>
                           Total: ₹{item.totalBillAmount}
                         </Text>
                       ) : null}
@@ -393,17 +393,8 @@ export default function VendorsScreen({ navigation }) {
         title={editingId ? 'Edit Vendor' : 'Register Vendor & Bill'}
         icon="business-outline"
       >
-        <View
-          style={{
-            backgroundColor: '#F8FAFC',
-            borderWidth: 1,
-            borderColor: '#E2E8F0',
-            borderRadius: 12,
-            padding: 10,
-            marginBottom: 12,
-          }}
-        >
-          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
+        <View style={{ marginBottom: 10 }}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginBottom: 6 }}>
             Vendor Details
           </Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -453,15 +444,13 @@ export default function VendorsScreen({ navigation }) {
         {!editingId && isAdmin ? (
           <View
             style={{
-              backgroundColor: '#F8FAFC',
-              borderWidth: 1,
-              borderColor: '#E2E8F0',
-              borderRadius: 12,
-              padding: 10,
-              marginBottom: 14,
+              borderTopWidth: 1,
+              borderTopColor: '#E2E8F0',
+              paddingTop: 10,
+              marginBottom: 12,
             }}
           >
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginBottom: 8 }}>
               Purchase Bill & Materials
             </Text>
 
