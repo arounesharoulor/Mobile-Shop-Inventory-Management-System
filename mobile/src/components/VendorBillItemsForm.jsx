@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { DropdownSelect, InputField } from './UI';
 
 export const MATERIAL_CATEGORIES = [
-  'Parts & Accessories',
   'Accessories',
   'Spare Parts',
   'Other',
@@ -38,29 +37,26 @@ export const SPARE_PART_VARIETIES = [
 export const getVarietiesForCategory = (category) => {
   if (category === 'Accessories') return ACCESSORY_VARIETIES;
   if (category === 'Spare Parts') return SPARE_PART_VARIETIES;
-  if (category === 'Parts & Accessories') {
-    return [...ACCESSORY_VARIETIES, ...SPARE_PART_VARIETIES];
-  }
-  return ['General Material', 'Other'];
+  return [];
 };
 
-export const createEmptyBillItem = (category = 'Parts & Accessories') => ({
+export const createEmptyBillItem = (category = 'Accessories') => ({
+  category,
+  customCategory: '',
   variety: getVarietiesForCategory(category)[0] || '',
   itemName: '',
   quantity: '1',
   amount: '',
 });
 
-export default function VendorBillItemsForm({ category, items, onChangeItems }) {
-  const varietyOptions = getVarietiesForCategory(category);
-
+export default function VendorBillItemsForm({ items, onChangeItems }) {
   const updateItem = (idx, patch) => {
     const next = items.map((it, i) => (i === idx ? { ...it, ...patch } : it));
     onChangeItems(next);
   };
 
   const addItem = () => {
-    onChangeItems([...items, createEmptyBillItem(category)]);
+    onChangeItems([...items, createEmptyBillItem('Accessories')]);
   };
 
   const removeItem = (idx) => {
@@ -72,9 +68,16 @@ export default function VendorBillItemsForm({ category, items, onChangeItems }) 
 
   return (
     <View style={{ marginBottom: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 8,
+        }}
+      >
         <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-          Materials / Varieties Bought ({items.length})
+          Materials Bought ({items.length})
         </Text>
         <TouchableOpacity
           onPress={addItem}
@@ -82,8 +85,8 @@ export default function VendorBillItemsForm({ category, items, onChangeItems }) 
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: '#EFF6FF',
-            paddingHorizontal: 9,
-            paddingVertical: 4,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
             borderRadius: 8,
           }}
         >
@@ -94,72 +97,135 @@ export default function VendorBillItemsForm({ category, items, onChangeItems }) 
         </TouchableOpacity>
       </View>
 
-      {items.map((item, idx) => (
-        <View
-          key={idx}
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderWidth: 1,
-            borderColor: '#E2E8F0',
-            borderRadius: 10,
-            padding: 10,
-            marginBottom: 8,
-          }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-            <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
-              Item #{idx + 1}
-            </Text>
-            {items.length > 1 ? (
-              <TouchableOpacity onPress={() => removeItem(idx)}>
-                <Ionicons name="close-circle-outline" size={18} color="#E11D48" />
-              </TouchableOpacity>
-            ) : null}
-          </View>
+      {items.map((item, idx) => {
+        const cat = item.category || 'Accessories';
+        const varietyOptions = getVarietiesForCategory(cat);
+        const isOtherCategory = cat === 'Other';
+        const isOtherVariety = !isOtherCategory && item.variety?.startsWith('Other');
 
-          <DropdownSelect
-            label={category === 'Accessories' ? 'Accessory Variety' : 'Material / Variety'}
-            value={item.variety}
-            options={varietyOptions}
-            onSelect={(val) => updateItem(idx, { variety: val })}
-            placeholder="Select variety"
-          />
+        return (
+          <View
+            key={idx}
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              borderRadius: 10,
+              padding: 10,
+              marginBottom: 8,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 6,
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
+                Material #{idx + 1}
+              </Text>
+              {items.length > 1 ? (
+                <TouchableOpacity onPress={() => removeItem(idx)}>
+                  <Ionicons name="close-circle-outline" size={17} color="#E11D48" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
 
-          {(item.variety?.startsWith('Other') || item.variety === 'General Material') ? (
-            <InputField
-              label="Item Name / Details"
-              value={item.itemName}
-              onChangeText={(v) => updateItem(idx, { itemName: v })}
-              placeholder="Specify item name"
+            <DropdownSelect
+              label="Material Category"
+              value={cat}
+              options={MATERIAL_CATEGORIES}
+              onSelect={(val) =>
+                updateItem(idx, {
+                  category: val,
+                  customCategory: val === 'Other' ? item.customCategory : '',
+                  variety: getVarietiesForCategory(val)[0] || '',
+                  itemName: '',
+                })
+              }
+              searchable={false}
             />
-          ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <InputField
-                label="Qty"
-                value={String(item.quantity)}
-                onChangeText={(v) => updateItem(idx, { quantity: v })}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <InputField
-                label="Amount (₹)"
-                value={String(item.amount)}
-                onChangeText={(v) => updateItem(idx, { amount: v })}
-                keyboardType="numeric"
-                placeholder="e.g. 1200"
-              />
+            {isOtherCategory ? (
+              <>
+                <InputField
+                  label="Custom Category"
+                  value={item.customCategory}
+                  onChangeText={(v) => updateItem(idx, { customCategory: v })}
+                  placeholder="e.g. Repair Tools, Packaging"
+                  required
+                />
+                <InputField
+                  label="Material / Variety Name"
+                  value={item.itemName}
+                  onChangeText={(v) => updateItem(idx, { itemName: v, variety: v })}
+                  placeholder="Enter material name & details"
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <DropdownSelect
+                  label={cat === 'Accessories' ? 'Accessory Variety' : 'Spare Part Variety'}
+                  value={item.variety}
+                  options={varietyOptions}
+                  onSelect={(val) => updateItem(idx, { variety: val })}
+                  placeholder="Select variety"
+                />
+                {isOtherVariety ? (
+                  <InputField
+                    label="Specify Other Variety"
+                    value={item.itemName}
+                    onChangeText={(v) => updateItem(idx, { itemName: v })}
+                    placeholder="Enter exact item name"
+                    required
+                  />
+                ) : null}
+              </>
+            )}
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="Qty"
+                  value={String(item.quantity)}
+                  onChangeText={(v) => updateItem(idx, { quantity: v })}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="Amount (₹)"
+                  value={String(item.amount)}
+                  onChangeText={(v) => updateItem(idx, { amount: v })}
+                  keyboardType="numeric"
+                  placeholder="e.g. 1200"
+                />
+              </View>
             </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
 
       {sum > 0 ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: '#475569' }}>Items Subtotal</Text>
-          <Text style={{ fontSize: 13, fontWeight: '800', color: '#059669' }}>₹{sum}</Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            backgroundColor: '#ECFDF5',
+            paddingHorizontal: 10,
+            paddingVertical: 7,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#A7F3D0',
+          }}
+        >
+          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#065F46' }}>
+            Total Materials Amount
+          </Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#059669' }}>₹{sum}</Text>
         </View>
       ) : null}
     </View>

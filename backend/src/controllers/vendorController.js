@@ -248,15 +248,19 @@ const uploadVendorBill = async (req, res, next) => {
 
     const cleanItems = Array.isArray(items)
       ? items
-          .filter((it) => it && (it.variety || it.itemName || Number(it.amount) > 0))
+          .filter((it) => it && (it.category || it.variety || it.itemName || Number(it.amount) > 0))
           .map((it) => {
             const qty = Math.max(1, Number(it.quantity) || 1);
             const rawAmount = Number(it.amount);
             const unitPrice = Number(it.unitPrice) || (rawAmount > 0 ? rawAmount / qty : 0);
             const amount = rawAmount > 0 ? rawAmount : unitPrice * qty;
+            const cat = (it.category || materialCategory || 'Accessories').trim();
+            const customCat = (it.customCategory || '').trim();
             return {
+              category: cat,
+              customCategory: customCat,
               variety: (it.variety || '').trim(),
-              itemName: (it.itemName || it.variety || '').trim(),
+              itemName: (it.itemName || it.variety || customCat || '').trim(),
               quantity: qty,
               unitPrice,
               amount,
@@ -273,12 +277,23 @@ const uploadVendorBill = async (req, res, next) => {
       });
     }
 
+    const itemCats = Array.from(new Set(cleanItems.map((it) => it.category).filter(Boolean)));
+    const resolvedCategory =
+      itemCats.length > 1
+        ? 'Parts & Accessories'
+        : ['Spare Parts', 'Accessories', 'Parts & Accessories', 'Other'].includes(itemCats[0])
+        ? itemCats[0]
+        : materialCategory;
+
     const derivedDescription =
       itemsDescription.trim() ||
       cleanItems
-        .map((it) => `${it.quantity}x ${it.itemName || it.variety} (₹${it.amount})`)
+        .map((it) => {
+          const catLabel = it.category === 'Other' && it.customCategory ? it.customCategory : it.category;
+          return `${it.quantity}x ${it.itemName || it.variety} [${catLabel}] (₹${it.amount})`;
+        })
         .join(', ') ||
-      (variety ? `${variety} (${materialCategory})` : '');
+      (variety ? `${variety} (${resolvedCategory})` : '');
 
     const paidNum =
       paidAmount !== undefined && paidAmount !== ''
@@ -287,12 +302,12 @@ const uploadVendorBill = async (req, res, next) => {
     const pendingNum = Math.max(0, totalNum - paidNum);
     const paymentStatus = pendingNum === 0 ? 'Paid' : paidNum > 0 ? 'Partial' : 'Pending';
 
-    const expenseCategory = materialCategory === 'Spare Parts' ? 'spare_parts' : 'other';
+    const expenseCategory = resolvedCategory === 'Spare Parts' ? 'spare_parts' : 'other';
     const expense = await Expense.create({
       expenseDate: billDate ? new Date(billDate) : new Date(),
       category: expenseCategory,
       title: `Vendor Bill - ${vendor.fullName}${billNumber ? ` (#${billNumber})` : ''}`,
-      description: derivedDescription || `${materialCategory} purchased from ${vendor.fullName}`,
+      description: derivedDescription || `${resolvedCategory} purchased from ${vendor.fullName}`,
       amount: totalNum,
       paidAmount: paidNum,
       paymentMethod,
@@ -305,7 +320,7 @@ const uploadVendorBill = async (req, res, next) => {
       vendor: vendor._id,
       billNumber,
       billDate: billDate ? new Date(billDate) : new Date(),
-      materialCategory,
+      materialCategory: resolvedCategory,
       variety: variety || cleanItems[0]?.variety || '',
       items: cleanItems,
       itemsDescription: derivedDescription,

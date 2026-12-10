@@ -34,6 +34,8 @@ const vendorBillSchema = new mongoose.Schema(
     },
     items: [
       {
+        category: { type: String, trim: true, default: 'Accessories' },
+        customCategory: { type: String, trim: true, default: '' },
         variety: { type: String, trim: true, default: '' },
         itemName: { type: String, trim: true, default: '' },
         quantity: { type: Number, default: 1, min: 1 },

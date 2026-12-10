@@ -12,10 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { pickAndUploadBillImage } from '../utils/imageUpload';
-import VendorBillItemsForm, {
-  MATERIAL_CATEGORIES,
-  createEmptyBillItem,
-} from '../components/VendorBillItemsForm';
+import VendorBillItemsForm, { createEmptyBillItem } from '../components/VendorBillItemsForm';
 import {
   ScreenWrapper,
   Card,
@@ -124,12 +121,18 @@ export default function VendorDetailScreen({ route }) {
 
     setSavingBill(true);
     try {
+      const itemCats = Array.from(new Set(billForm.billItems.map((it) => it.category).filter(Boolean)));
+      const topCat =
+        itemCats.length > 1 ? 'Parts & Accessories' : itemCats[0] || 'Accessories';
+
       await apiClient.post(`/vendors/${id}/bills`, {
-        materialCategory: billForm.materialCategory,
+        materialCategory: topCat,
         billNumber: billForm.billNumber.trim(),
         items: billForm.billItems.map((it) => ({
+          category: it.category,
+          customCategory: it.customCategory?.trim() || '',
           variety: it.variety,
-          itemName: it.itemName || it.variety,
+          itemName: it.itemName?.trim() || it.variety || it.customCategory?.trim() || '',
           quantity: Number(it.quantity) || 1,
           amount: Number(it.amount) || 0,
         })),
@@ -383,20 +386,7 @@ export default function VendorDetailScreen({ route }) {
         title="Upload Vendor Bill"
         icon="receipt-outline"
       >
-        <DropdownSelect
-          label="Material Category"
-          value={billForm.materialCategory}
-          options={MATERIAL_CATEGORIES}
-          onSelect={(val) =>
-            setBillForm({
-              ...billForm,
-              materialCategory: val,
-              billItems: [createEmptyBillItem(val)],
-            })
-          }
-        />
         <VendorBillItemsForm
-          category={billForm.materialCategory}
           items={billForm.billItems}
           onChangeItems={handleBillItemsChange}
         />
