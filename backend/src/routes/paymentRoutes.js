@@ -5,12 +5,12 @@ const {
   recordCustomerPayment,
   recordVendorPayment,
 } = require('../controllers/paymentController');
-const { protect, adminOnly, employeeOrAdmin } = require('../middleware/authMiddleware');
+const { protect, adminOnly } = require('../middleware/authMiddleware');
 
-router.use(protect);
+router.use(protect, adminOnly);
 
-router.get('/', employeeOrAdmin, getPayments);
-router.post('/customer', employeeOrAdmin, recordCustomerPayment);
-router.post('/vendor', adminOnly, recordVendorPayment);
+router.get('/', getPayments);
+router.post('/customer', recordCustomerPayment);
+router.post('/vendor', recordVendorPayment);
 
 module.exports = router;

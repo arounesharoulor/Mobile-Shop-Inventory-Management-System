@@ -70,14 +70,14 @@ function MoreNavigator({ isAdmin }) {
       <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Modules & Menu' }} />
       <MoreStack.Screen name="Customers" component={CustomersScreen} />
       <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
-      <MoreStack.Screen name="Vendors" component={VendorsScreen} />
-      <MoreStack.Screen name="VendorDetail" component={VendorDetailScreen} options={{ title: 'Vendor Profile' }} />
       <MoreStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} options={{ title: 'Used Mobile Purchase' }} />
       <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
-      <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices & Dues' }} />
       <MoreStack.Screen name="Notifications" component={NotificationsScreen} />
       {isAdmin ? (
         <>
+          <MoreStack.Screen name="Vendors" component={VendorsScreen} />
+          <MoreStack.Screen name="VendorDetail" component={VendorDetailScreen} options={{ title: 'Vendor Profile' }} />
+          <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices & Dues' }} />
           <MoreStack.Screen name="Employees" component={EmployeesScreen} options={{ title: 'Employees' }} />
           <MoreStack.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance & Reports' }} />
           <MoreStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Shop Settings' }} />
@@ -153,7 +153,6 @@ function WebSidebarShell({ currentRoute }) {
       title: 'SALES & BILLING',
       items: [
         { name: 'POS', label: 'POS Billing', icon: 'cart-outline' },
-        { name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
       ],
     },
     {
@@ -169,7 +168,6 @@ function WebSidebarShell({ currentRoute }) {
       title: 'DIRECTORY',
       items: [
         { name: 'Customers', label: 'Customers', icon: 'people-outline' },
-        { name: 'Vendors', label: 'Vendors', icon: 'business-outline' },
       ],
     },
     ...(isAdmin
@@ -177,6 +175,8 @@ function WebSidebarShell({ currentRoute }) {
           {
             title: 'ADMIN & FINANCE',
             items: [
+              { name: 'Vendors', label: 'Vendors & Bills', icon: 'business-outline' },
+              { name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
               { name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
               { name: 'Employees', label: 'Employees', icon: 'person-add-outline' },
               { name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
@@ -406,14 +406,14 @@ function WebSidebarShell({ currentRoute }) {
             <WebStack.Screen name="Repairs" component={RepairsScreen} />
             <WebStack.Screen name="Customers" component={CustomersScreen} />
             <WebStack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
-            <WebStack.Screen name="Vendors" component={VendorsScreen} />
-            <WebStack.Screen name="VendorDetail" component={VendorDetailScreen} />
             <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />
             <WebStack.Screen name="Inspections" component={InspectionScreen} />
-            <WebStack.Screen name="Invoices" component={InvoicesScreen} />
             <WebStack.Screen name="Notifications" component={NotificationsScreen} />
             {isAdmin ? (
               <>
+                <WebStack.Screen name="Vendors" component={VendorsScreen} />
+                <WebStack.Screen name="VendorDetail" component={VendorDetailScreen} />
+                <WebStack.Screen name="Invoices" component={InvoicesScreen} />
                 <WebStack.Screen name="Finance" component={FinanceReportsScreen} />
                 <WebStack.Screen name="Employees" component={EmployeesScreen} />
                 <WebStack.Screen name="Settings" component={SettingsScreen} />

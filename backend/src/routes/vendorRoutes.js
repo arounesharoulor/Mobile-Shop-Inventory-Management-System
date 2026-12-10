@@ -9,13 +9,13 @@ const {
   uploadVendorBill,
   deleteVendorBill,
 } = require('../controllers/vendorController');
-const { protect, adminOnly, employeeOrAdmin } = require('../middleware/authMiddleware');
+const { protect, adminOnly } = require('../middleware/authMiddleware');
 
-router.use(protect, employeeOrAdmin);
+router.use(protect, adminOnly);
 
 router.route('/').get(getVendors).post(createVendor);
 router.route('/:id').get(getVendorById).put(updateVendor).delete(deleteVendor);
-router.route('/:id/bills').post(adminOnly, uploadVendorBill);
-router.route('/:id/bills/:billId').delete(adminOnly, deleteVendorBill);
+router.route('/:id/bills').post(uploadVendorBill);
+router.route('/:id/bills/:billId').delete(deleteVendorBill);
 
 module.exports = router;

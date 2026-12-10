@@ -35,8 +35,23 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
+    const config = error?.config;
     const status = error?.response?.status;
-    const reqUrl = error?.config?.url || '';
+    const reqUrl = config?.url || '';
+
+    // Retry transient Render cold-start / 502 / 503 / network errors on idempotent or initial requests
+    const isTransient =
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      (!error?.response && error?.code === 'ERR_NETWORK');
+
+    if (config && isTransient && (config._retryCount || 0) < 2) {
+      config._retryCount = (config._retryCount || 0) + 1;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return apiClient(config);
+    }
+
     if (status === 401 && !reqUrl.includes('/auth/login') && !reqUrl.includes('/auth/register')) {
       await AsyncStorage.removeItem('erp_token');
       await AsyncStorage.removeItem('erp_user');

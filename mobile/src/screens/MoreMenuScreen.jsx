@@ -9,13 +9,13 @@ export default function MoreMenuScreen({ navigation }) {
 
   const items = [
     { label: 'Customers', icon: 'people-outline', screen: 'Customers' },
-    { label: 'Vendors', icon: 'business-outline', screen: 'Vendors' },
     { label: 'Used Mobile Purchase', icon: 'phone-portrait-outline', screen: 'MobilePurchase' },
     { label: 'Mobile Inspections', icon: 'shield-checkmark-outline', screen: 'Inspections' },
-    { label: 'Invoices & Dues', icon: 'document-text-outline', screen: 'Invoices' },
     { label: 'Notifications', icon: 'notifications-outline', screen: 'Notifications' },
     ...(isAdmin
       ? [
+          { label: 'Vendors & Bills', icon: 'business-outline', screen: 'Vendors' },
+          { label: 'Invoices & Dues', icon: 'document-text-outline', screen: 'Invoices' },
           { label: 'Employee Management', icon: 'person-add-outline', screen: 'Employees' },
           { label: 'Finance & Reports', icon: 'bar-chart-outline', screen: 'Finance' },
           { label: 'Shop Settings', icon: 'settings-outline', screen: 'Settings' },
