@@ -8,11 +8,13 @@ const {
   deleteVendor,
   uploadVendorBill,
   deleteVendorBill,
+  exportVendorsExcel,
 } = require('../controllers/vendorController');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 
 router.use(protect, adminOnly);
 
+router.get('/export/excel', exportVendorsExcel);
 router.route('/').get(getVendors).post(createVendor);
 router.route('/:id').get(getVendorById).put(updateVendor).delete(deleteVendor);
 router.route('/:id/bills').post(uploadVendorBill);

@@ -1,3 +1,4 @@
+const ExcelJS = require('exceljs');
 const Vendor = require('../models/Vendor');
 const VendorBill = require('../models/VendorBill');
 const Expense = require('../models/Expense');
@@ -46,32 +47,48 @@ const getVendors = async (req, res, next) => {
         billSummaryByVendor[vid] = {
           billCount: 0,
           totalBillAmount: 0,
+          paidBillAmount: 0,
           pendingBillAmount: 0,
           latestBillDate: b.billDate || b.createdAt,
           hasLatestBillImage: Boolean(b.billImageUrl),
+          recentCategories: [],
+          recentItemsSummary: [],
         };
       }
       billSummaryByVendor[vid].billCount += 1;
       billSummaryByVendor[vid].totalBillAmount += b.totalAmount || 0;
+      billSummaryByVendor[vid].paidBillAmount += b.paidAmount || 0;
       billSummaryByVendor[vid].pendingBillAmount += b.pendingAmount || 0;
+      if (b.materialCategory && !billSummaryByVendor[vid].recentCategories.includes(b.materialCategory)) {
+        billSummaryByVendor[vid].recentCategories.push(b.materialCategory);
+      }
+      if (b.itemsDescription && billSummaryByVendor[vid].recentItemsSummary.length < 3) {
+        billSummaryByVendor[vid].recentItemsSummary.push(b.itemsDescription);
+      }
     }
 
     const enriched = vendors.map((v) => {
       const summary = billSummaryByVendor[String(v._id)] || {
         billCount: 0,
         totalBillAmount: 0,
+        paidBillAmount: 0,
         pendingBillAmount: 0,
         latestBillDate: null,
         hasLatestBillImage: false,
+        recentCategories: [],
+        recentItemsSummary: [],
       };
       return {
         ...v.toObject(),
         billCount: summary.billCount,
         latestBillDate: summary.latestBillDate,
         hasLatestBillImage: summary.hasLatestBillImage,
+        recentCategories: summary.recentCategories,
+        recentItemsSummary: summary.recentItemsSummary,
         ...(req.user.role === 'admin'
           ? {
               totalBillAmount: summary.totalBillAmount,
+              paidBillAmount: summary.paidBillAmount,
               pendingBillAmount: summary.pendingBillAmount,
             }
           : {}),
@@ -218,6 +235,8 @@ const uploadVendorBill = async (req, res, next) => {
       billNumber = '',
       billDate,
       materialCategory = 'Parts & Accessories',
+      variety = '',
+      items = [],
       itemsDescription = '',
       totalAmount,
       paidAmount,
@@ -227,13 +246,39 @@ const uploadVendorBill = async (req, res, next) => {
       notes = '',
     } = req.body;
 
-    const totalNum = Number(totalAmount);
+    const cleanItems = Array.isArray(items)
+      ? items
+          .filter((it) => it && (it.variety || it.itemName || Number(it.amount) > 0))
+          .map((it) => {
+            const qty = Math.max(1, Number(it.quantity) || 1);
+            const rawAmount = Number(it.amount);
+            const unitPrice = Number(it.unitPrice) || (rawAmount > 0 ? rawAmount / qty : 0);
+            const amount = rawAmount > 0 ? rawAmount : unitPrice * qty;
+            return {
+              variety: (it.variety || '').trim(),
+              itemName: (it.itemName || it.variety || '').trim(),
+              quantity: qty,
+              unitPrice,
+              amount,
+            };
+          })
+      : [];
+
+    const itemsTotal = cleanItems.reduce((s, it) => s + (it.amount || 0), 0);
+    const totalNum = Number(totalAmount) > 0 ? Number(totalAmount) : itemsTotal;
     if (Number.isNaN(totalNum) || totalNum <= 0) {
       return res.status(400).json({
         success: false,
         message: 'Valid bill amount greater than 0 is required',
       });
     }
+
+    const derivedDescription =
+      itemsDescription.trim() ||
+      cleanItems
+        .map((it) => `${it.quantity}x ${it.itemName || it.variety} (₹${it.amount})`)
+        .join(', ') ||
+      (variety ? `${variety} (${materialCategory})` : '');
 
     const paidNum =
       paidAmount !== undefined && paidAmount !== ''
@@ -247,7 +292,7 @@ const uploadVendorBill = async (req, res, next) => {
       expenseDate: billDate ? new Date(billDate) : new Date(),
       category: expenseCategory,
       title: `Vendor Bill - ${vendor.fullName}${billNumber ? ` (#${billNumber})` : ''}`,
-      description: itemsDescription || `${materialCategory} purchased from ${vendor.fullName}`,
+      description: derivedDescription || `${materialCategory} purchased from ${vendor.fullName}`,
       amount: totalNum,
       paidAmount: paidNum,
       paymentMethod,
@@ -261,7 +306,9 @@ const uploadVendorBill = async (req, res, next) => {
       billNumber,
       billDate: billDate ? new Date(billDate) : new Date(),
       materialCategory,
-      itemsDescription,
+      variety: variety || cleanItems[0]?.variety || '',
+      items: cleanItems,
+      itemsDescription: derivedDescription,
       totalAmount: totalNum,
       paidAmount: paidNum,
       pendingAmount: pendingNum,
@@ -397,6 +444,109 @@ const deleteVendor = async (req, res, next) => {
   }
 };
 
+// @desc    Export all vendors & their material bills as Excel (.xlsx)
+// @route   GET /api/vendors/export/excel
+// @access  Admin
+const exportVendorsExcel = async (req, res, next) => {
+  try {
+    const [vendors, bills] = await Promise.all([
+      Vendor.find({ isActive: true }).sort({ createdAt: -1 }),
+      VendorBill.find().populate('vendor', 'vendorId fullName phone').sort({ billDate: -1, createdAt: -1 }),
+    ]);
+
+    const billStats = {};
+    for (const b of bills) {
+      const vid = String(b.vendor?._id || b.vendor);
+      if (!billStats[vid]) {
+        billStats[vid] = { count: 0, total: 0, paid: 0, pending: 0, categories: new Set() };
+      }
+      billStats[vid].count += 1;
+      billStats[vid].total += b.totalAmount || 0;
+      billStats[vid].paid += b.paidAmount || 0;
+      billStats[vid].pending += b.pendingAmount || 0;
+      if (b.materialCategory) billStats[vid].categories.add(b.materialCategory);
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    const vendorSheet = workbook.addWorksheet('Vendors Summary');
+    vendorSheet.columns = [
+      { header: 'Vendor ID', key: 'vendorId', width: 16 },
+      { header: 'Vendor Name', key: 'fullName', width: 26 },
+      { header: 'Phone', key: 'phone', width: 16 },
+      { header: 'ID / GST', key: 'idNumber', width: 20 },
+      { header: 'Address', key: 'address', width: 26 },
+      { header: 'Categories', key: 'categories', width: 24 },
+      { header: 'Total Bills', key: 'billCount', width: 12 },
+      { header: 'Total Amount (₹)', key: 'totalAmount', width: 18 },
+      { header: 'Paid (₹)', key: 'paidAmount', width: 15 },
+      { header: 'Pending (₹)', key: 'pendingAmount', width: 15 },
+      { header: 'Registered Date', key: 'createdAt', width: 18 },
+    ];
+    vendorSheet.getRow(1).font = { bold: true };
+
+    vendors.forEach((v) => {
+      const st = billStats[String(v._id)] || { count: 0, total: 0, paid: 0, pending: 0, categories: new Set() };
+      vendorSheet.addRow({
+        vendorId: v.vendorId,
+        fullName: v.fullName,
+        phone: v.phone,
+        idNumber: v.identificationNumber || '-',
+        address: v.address || '-',
+        categories: Array.from(st.categories).join(', ') || '-',
+        billCount: st.count,
+        totalAmount: st.total,
+        paidAmount: st.paid,
+        pendingAmount: st.pending,
+        createdAt: new Date(v.createdAt).toLocaleDateString('en-IN'),
+      });
+    });
+
+    const billSheet = workbook.addWorksheet('Material Bills');
+    billSheet.columns = [
+      { header: 'Bill ID', key: 'billId', width: 16 },
+      { header: 'Date', key: 'billDate', width: 15 },
+      { header: 'Vendor Name', key: 'vendorName', width: 24 },
+      { header: 'Phone', key: 'vendorPhone', width: 16 },
+      { header: 'Bill No.', key: 'billNumber', width: 14 },
+      { header: 'Category', key: 'materialCategory', width: 20 },
+      { header: 'Items / Varieties', key: 'itemsDescription', width: 42 },
+      { header: 'Total (₹)', key: 'totalAmount', width: 14 },
+      { header: 'Paid (₹)', key: 'paidAmount', width: 14 },
+      { header: 'Pending (₹)', key: 'pendingAmount', width: 14 },
+      { header: 'Payment Method', key: 'paymentMethod', width: 16 },
+      { header: 'Status', key: 'paymentStatus', width: 12 },
+    ];
+    billSheet.getRow(1).font = { bold: true };
+
+    bills.forEach((b) => {
+      billSheet.addRow({
+        billId: b.billId,
+        billDate: new Date(b.billDate || b.createdAt).toLocaleDateString('en-IN'),
+        vendorName: b.vendor?.fullName || '-',
+        vendorPhone: b.vendor?.phone || '-',
+        billNumber: b.billNumber || '-',
+        materialCategory: b.materialCategory,
+        itemsDescription: b.itemsDescription || b.variety || '-',
+        totalAmount: b.totalAmount || 0,
+        paidAmount: b.paidAmount || 0,
+        pendingAmount: b.pendingAmount || 0,
+        paymentMethod: b.paymentMethod || 'Cash',
+        paymentStatus: b.paymentStatus || 'Paid',
+      });
+    });
+
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader('Content-Disposition', 'attachment; filename=vendors-report.xlsx');
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getVendors,
   createVendor,
@@ -405,4 +555,5 @@ module.exports = {
   deleteVendor,
   uploadVendorBill,
   deleteVendorBill,
+  exportVendorsExcel,
 };

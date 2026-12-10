@@ -12,6 +12,10 @@ import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { pickAndUploadBillImage } from '../utils/imageUpload';
+import VendorBillItemsForm, {
+  MATERIAL_CATEGORIES,
+  createEmptyBillItem,
+} from '../components/VendorBillItemsForm';
 import {
   ScreenWrapper,
   Card,
@@ -24,13 +28,6 @@ import {
   DropdownSelect,
   EmptyState,
 } from '../components/UI';
-
-const MATERIAL_CATEGORIES = [
-  'Parts & Accessories',
-  'Spare Parts',
-  'Accessories',
-  'Other',
-];
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
@@ -45,8 +42,9 @@ export default function VendorDetailScreen({ route }) {
   const [uploadingImage, setUploadingImage] = useState(false);
 
   const [billForm, setBillForm] = useState({
-    materialCategory: 'Parts & Accessories',
+    materialCategory: 'Accessories',
     billNumber: '',
+    billItems: [createEmptyBillItem('Accessories')],
     itemsDescription: '',
     totalAmount: '',
     paidAmount: '',
@@ -75,8 +73,9 @@ export default function VendorDetailScreen({ route }) {
 
   const openBillModal = () => {
     setBillForm({
-      materialCategory: 'Parts & Accessories',
+      materialCategory: 'Accessories',
       billNumber: '',
+      billItems: [createEmptyBillItem('Accessories')],
       itemsDescription: '',
       totalAmount: '',
       paidAmount: '',
@@ -86,6 +85,15 @@ export default function VendorDetailScreen({ route }) {
       notes: '',
     });
     setBillModalVisible(true);
+  };
+
+  const handleBillItemsChange = (nextItems) => {
+    const sum = nextItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+    setBillForm((prev) => ({
+      ...prev,
+      billItems: nextItems,
+      totalAmount: sum > 0 ? String(sum) : prev.totalAmount,
+    }));
   };
 
   const handlePickBill = async () => {
@@ -107,8 +115,10 @@ export default function VendorDetailScreen({ route }) {
   };
 
   const handleSaveBill = async () => {
-    if (!billForm.totalAmount || Number(billForm.totalAmount) <= 0) {
-      Alert.alert('Validation', 'Please enter a valid bill amount.');
+    const itemsTotal = billForm.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+    const resolvedTotal = Number(billForm.totalAmount) > 0 ? Number(billForm.totalAmount) : itemsTotal;
+    if (resolvedTotal <= 0) {
+      Alert.alert('Validation', 'Please enter item amounts or a valid bill amount.');
       return;
     }
 
@@ -117,12 +127,18 @@ export default function VendorDetailScreen({ route }) {
       await apiClient.post(`/vendors/${id}/bills`, {
         materialCategory: billForm.materialCategory,
         billNumber: billForm.billNumber.trim(),
+        items: billForm.billItems.map((it) => ({
+          variety: it.variety,
+          itemName: it.itemName || it.variety,
+          quantity: Number(it.quantity) || 1,
+          amount: Number(it.amount) || 0,
+        })),
         itemsDescription: billForm.itemsDescription.trim(),
-        totalAmount: Number(billForm.totalAmount),
+        totalAmount: resolvedTotal,
         paidAmount:
           billForm.paidAmount !== ''
             ? Number(billForm.paidAmount)
-            : Number(billForm.totalAmount),
+            : resolvedTotal,
         paymentMethod: billForm.paymentMethod,
         billImageUrl: billForm.billImageUrl,
         billImagePublicId: billForm.billImagePublicId,
@@ -371,7 +387,18 @@ export default function VendorDetailScreen({ route }) {
           label="Material Category"
           value={billForm.materialCategory}
           options={MATERIAL_CATEGORIES}
-          onSelect={(val) => setBillForm({ ...billForm, materialCategory: val })}
+          onSelect={(val) =>
+            setBillForm({
+              ...billForm,
+              materialCategory: val,
+              billItems: [createEmptyBillItem(val)],
+            })
+          }
+        />
+        <VendorBillItemsForm
+          category={billForm.materialCategory}
+          items={billForm.billItems}
+          onChangeItems={handleBillItemsChange}
         />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>

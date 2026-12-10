@@ -27,6 +27,20 @@ const vendorBillSchema = new mongoose.Schema(
       enum: ['Spare Parts', 'Accessories', 'Parts & Accessories', 'Other'],
       default: 'Parts & Accessories',
     },
+    variety: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    items: [
+      {
+        variety: { type: String, trim: true, default: '' },
+        itemName: { type: String, trim: true, default: '' },
+        quantity: { type: Number, default: 1, min: 1 },
+        unitPrice: { type: Number, default: 0, min: 0 },
+        amount: { type: Number, default: 0, min: 0 },
+      },
+    ],
     itemsDescription: {
       type: String,
       trim: true,
