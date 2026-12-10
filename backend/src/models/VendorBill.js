@@ -1,0 +1,88 @@
+const mongoose = require('mongoose');
+const { generateCode } = require('../utils/idGenerator');
+
+const vendorBillSchema = new mongoose.Schema(
+  {
+    billId: {
+      type: String,
+      unique: true,
+      default: () => generateCode('VBILL'),
+    },
+    vendor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Vendor',
+      required: [true, 'Vendor is required'],
+    },
+    billNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    billDate: {
+      type: Date,
+      default: Date.now,
+    },
+    materialCategory: {
+      type: String,
+      enum: ['Spare Parts', 'Accessories', 'Parts & Accessories', 'Other'],
+      default: 'Parts & Accessories',
+    },
+    itemsDescription: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    totalAmount: {
+      type: Number,
+      required: [true, 'Bill amount is required'],
+      min: 0,
+    },
+    paidAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    pendingAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+      default: 'Cash',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Paid', 'Partial', 'Pending'],
+      default: 'Paid',
+    },
+    billImageUrl: {
+      type: String,
+      default: '',
+    },
+    billImagePublicId: {
+      type: String,
+      default: '',
+    },
+    notes: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    expense: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Expense',
+    },
+    uploadedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+  },
+  { timestamps: true }
+);
+
+vendorBillSchema.index({ vendor: 1, billDate: -1 });
+
+module.exports = mongoose.model('VendorBill', vendorBillSchema);
