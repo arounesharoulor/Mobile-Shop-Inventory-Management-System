@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const NOTIFICATION_TYPES = [
   'low_stock',
   'repair_completed',
+  'repair_status_updated',
   'repair_delayed',
   'pending_customer_payment',
   'vendor_payment_reminder',

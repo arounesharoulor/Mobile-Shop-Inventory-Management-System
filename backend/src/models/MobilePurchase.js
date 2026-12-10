@@ -15,7 +15,10 @@ const mobilePurchaseSchema = new mongoose.Schema(
     vendor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Vendor',
-      required: [true, 'Vendor is required'],
+    },
+    sellerCustomer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Customer',
     },
     usedMobile: {
       type: mongoose.Schema.Types.ObjectId,

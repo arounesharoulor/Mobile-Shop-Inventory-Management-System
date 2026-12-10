@@ -3,6 +3,7 @@ const UsedMobile = require('../models/UsedMobile');
 const RepairOrder = require('../models/RepairOrder');
 const Payment = require('../models/Payment');
 const Vendor = require('../models/Vendor');
+const Customer = require('../models/Customer');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 const { getPagination, getDateRangeFilter } = require('../utils/pagination');
 const { sanitizeMobilePurchaseForRole } = require('../utils/sanitizer');
@@ -36,6 +37,7 @@ const getMobilePurchases = async (req, res, next) => {
     const [purchases, total] = await Promise.all([
       MobilePurchase.find(filter)
         .populate('vendor', 'fullName phone verificationStatus')
+        .populate('sellerCustomer', 'fullName phone')
         .populate('usedMobile', 'mobileId status expectedSellingPrice')
         .populate('registeredBy', 'name employeeId')
         .sort({ purchaseDate: -1 })
@@ -81,6 +83,7 @@ const createMobilePurchase = async (req, res, next) => {
   try {
     const {
       vendor,
+      sellerCustomer,
       brand,
       model,
       imei,
@@ -104,10 +107,10 @@ const createMobilePurchase = async (req, res, next) => {
       purchaseDate,
     } = req.body;
 
-    if (!vendor || !brand || !model || purchaseAmount === undefined) {
+    if ((!vendor && !sellerCustomer) || !brand || !model || purchaseAmount === undefined) {
       return res.status(400).json({
         success: false,
-        message: 'Vendor, brand, model, and purchase amount are required',
+        message: 'Seller (vendor or customer), brand, model, and purchase amount are required',
       });
     }
 
@@ -115,15 +118,20 @@ const createMobilePurchase = async (req, res, next) => {
       imei && String(imei).trim()
         ? String(imei).trim()
         : `PENDING-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
-    const [existingMobile, existingPurchase, vendorDoc] = await Promise.all([
+    const [existingMobile, existingPurchase, vendorDoc, customerDoc] = await Promise.all([
       UsedMobile.findOne({ imei: cleanImei }),
       MobilePurchase.findOne({ imei: cleanImei }),
-      Vendor.findById(vendor),
+      vendor ? Vendor.findById(vendor) : Promise.resolve(null),
+      sellerCustomer ? Customer.findById(sellerCustomer) : Promise.resolve(null),
     ]);
 
-    if (!vendorDoc) {
+    if (vendor && !vendorDoc) {
       return res.status(404).json({ success: false, message: 'Vendor not found' });
     }
+    if (sellerCustomer && !customerDoc) {
+      return res.status(404).json({ success: false, message: 'Customer not found' });
+    }
+    const sellerName = vendorDoc?.fullName || customerDoc?.fullName || 'Seller';
 
     if (existingMobile || existingPurchase) {
       return res.status(400).json({
@@ -169,7 +177,8 @@ const createMobilePurchase = async (req, res, next) => {
       physicalCondition: physicalCondition || 'Good',
       batteryCondition: batteryCondition || 'Good',
       displayCondition: displayCondition || 'Good',
-      vendor: vendorDoc._id,
+      vendor: vendorDoc?._id || undefined,
+      sellerCustomer: customerDoc?._id || undefined,
       purchaseCost: totalCost,
       expectedSellingPrice: Number(expectedSellingPrice) || 0,
       status: needsRepair ? 'Under Repair' : 'Inspection Pending',
@@ -179,7 +188,8 @@ const createMobilePurchase = async (req, res, next) => {
 
     const purchase = await MobilePurchase.create({
       purchaseDate: purchaseDate || Date.now(),
-      vendor: vendorDoc._id,
+      vendor: vendorDoc?._id || undefined,
+      sellerCustomer: customerDoc?._id || undefined,
       usedMobile: usedMobile._id,
       brand,
       model,
@@ -217,7 +227,7 @@ const createMobilePurchase = async (req, res, next) => {
         usedMobile: usedMobile._id,
         imei: cleanImei,
         mobileModel: `${brand} ${model}`,
-        defectDescription: defectDescription || 'Vendor device repair before resale',
+        defectDescription: defectDescription || 'Used mobile repair before resale',
         status: 'Pending',
         history: [
           {
@@ -235,7 +245,8 @@ const createMobilePurchase = async (req, res, next) => {
         direction: 'outbound',
         referenceType: 'mobile_purchase',
         mobilePurchase: purchase._id,
-        vendor: vendorDoc._id,
+        vendor: vendorDoc?._id || undefined,
+        customer: customerDoc?._id || undefined,
         amount: paid,
         paymentMethod: paymentMethod || 'Cash',
         notes: `Used mobile purchase payment (${brand} ${model}, IMEI: ${cleanImei})`,
@@ -245,7 +256,7 @@ const createMobilePurchase = async (req, res, next) => {
 
     await createNotification({
       title: 'New Used Mobile Purchased',
-      message: `${req.user.name} registered ${brand} ${model} (IMEI: ${cleanImei}) from ${vendorDoc.fullName}.`,
+      message: `${req.user.name} registered ${brand} ${model} (IMEI: ${cleanImei}) from ${sellerName}.`,
       type: 'new_mobile_purchase',
       targetRole: 'admin',
       relatedModel: 'MobilePurchase',
@@ -257,7 +268,7 @@ const createMobilePurchase = async (req, res, next) => {
       module: 'MobilePurchase',
       entityType: 'MobilePurchase',
       entityId: purchase._id,
-      description: `Purchased used mobile ${brand} ${model} (IMEI: ${cleanImei}) from ${vendorDoc.fullName}`,
+      description: `Purchased used mobile ${brand} ${model} (IMEI: ${cleanImei}) from ${sellerName}`,
       user: req.user,
       ipAddress: req.ip,
     });

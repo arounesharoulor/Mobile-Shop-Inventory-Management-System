@@ -58,6 +58,13 @@ export default function CustomersScreen({ navigation }) {
     customerServiceCharge: '',
     paidAmount: '',
     repairStatus: 'Pending',
+    includeUsedMobile: false,
+    saleMobileModel: '',
+    saleCustomModel: '',
+    saleImei: '',
+    saleProblem: '',
+    saleCustomProblem: '',
+    salePurchaseAmount: '',
   });
 
   const [returnForm, setReturnForm] = useState({
@@ -104,6 +111,13 @@ export default function CustomersScreen({ navigation }) {
       customerServiceCharge: '',
       paidAmount: '',
       repairStatus: 'Pending',
+      includeUsedMobile: false,
+      saleMobileModel: '',
+      saleCustomModel: '',
+      saleImei: '',
+      saleProblem: '',
+      saleCustomProblem: '',
+      salePurchaseAmount: '',
     });
     setModalVisible(true);
   };
@@ -130,6 +144,13 @@ export default function CustomersScreen({ navigation }) {
       customerServiceCharge: r ? String(r.customerServiceCharge || 0) : '',
       paidAmount: r ? String(r.paidAmount || 0) : '',
       repairStatus: r?.status || 'Pending',
+      includeUsedMobile: false,
+      saleMobileModel: '',
+      saleCustomModel: '',
+      saleImei: '',
+      saleProblem: '',
+      saleCustomProblem: '',
+      salePurchaseAmount: '',
     });
     setModalVisible(true);
   };
@@ -164,6 +185,18 @@ export default function CustomersScreen({ navigation }) {
       return;
     }
 
+    const chosenSaleModel =
+      form.saleMobileModel === 'Other (Custom Model)'
+        ? form.saleCustomModel.trim()
+        : form.saleMobileModel;
+    if (form.includeUsedMobile && (!chosenSaleModel || !form.salePurchaseAmount)) {
+      Alert.alert(
+        'Used Mobile Details Required',
+        'Please select Mobile Model and enter Purchase Cost (or turn off Used Mobile for Resale).'
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       const fullIssue = form.problemNotes.trim()
@@ -172,6 +205,7 @@ export default function CustomersScreen({ navigation }) {
           : `${form.mobileProblem} — ${form.problemNotes.trim()}`
         : form.mobileProblem;
 
+      let targetCustomerId = editingId;
       if (editingId) {
         await apiClient.put(`/customers/${editingId}`, {
           fullName: form.fullName,
@@ -214,6 +248,7 @@ export default function CustomersScreen({ navigation }) {
           notes: form.notes,
         });
         const newCust = custRes.data.data;
+        targetCustomerId = newCust._id;
 
         if (form.includeRepair && chosenModel && form.mobileProblem) {
           await apiClient.post('/repairs', {
@@ -229,9 +264,42 @@ export default function CustomersScreen({ navigation }) {
         }
       }
 
+      if (form.includeUsedMobile && chosenSaleModel && targetCustomerId) {
+        const parts = chosenSaleModel.split(' ');
+        const brand = parts[0] || 'Mobile';
+        const model = parts.slice(1).join(' ') || chosenSaleModel;
+        const chosenSaleProblem =
+          form.saleProblem === 'Other Problem' ? form.saleCustomProblem.trim() : form.saleProblem;
+        const needsRepair = Boolean(chosenSaleProblem || form.saleProblem);
+
+        await apiClient.post('/mobile-purchases', {
+          sellerCustomer: targetCustomerId,
+          brand,
+          model,
+          imei: form.saleImei.trim(),
+          purchaseAmount: Number(form.salePurchaseAmount),
+          needsRepair,
+          defectDescription: chosenSaleProblem || 'Used mobile repair before resale',
+          ownershipChecklist: {
+            idProofVerified: true,
+            imeiMatchesBoxOrDevice: true,
+            notStolenOrBlacklisted: true,
+            noFindMyOrFrpLock: true,
+            sellerDeclarationSigned: true,
+          },
+        });
+      }
+
       setModalVisible(false);
       fetchCustomers();
-      Alert.alert('Saved', editingId ? 'Customer & repair details updated.' : 'Customer and mobile repair intake recorded.');
+      Alert.alert(
+        'Saved',
+        form.includeUsedMobile
+          ? 'Customer saved and second-hand mobile logged.'
+          : editingId
+          ? 'Customer & repair details updated.'
+          : 'Customer and mobile repair intake recorded.'
+      );
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -613,6 +681,83 @@ export default function CustomersScreen({ navigation }) {
                 value={form.problemNotes}
                 onChangeText={(v) => setForm({ ...form, problemNotes: v })}
                 placeholder="Extra notes about the defect"
+              />
+            </>
+          ) : null}
+        </View>
+
+        <View
+          style={{
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            borderRadius: 14,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: form.includeUsedMobile ? 12 : 0 }}>
+            <View style={{ flex: 1, marginRight: 8 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                Used Mobile for Second-Hand Sale
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }}>
+                Customer selling phone to shop (with defect if any)
+              </Text>
+            </View>
+            <Switch
+              value={form.includeUsedMobile}
+              onValueChange={(v) => setForm({ ...form, includeUsedMobile: v })}
+            />
+          </View>
+
+          {form.includeUsedMobile ? (
+            <>
+              <DropdownSelect
+                label="Mobile Model"
+                value={form.saleMobileModel}
+                options={MOBILE_MODELS}
+                onSelect={(val) => setForm({ ...form, saleMobileModel: val })}
+                placeholder="Search & select mobile model"
+                required
+              />
+              {form.saleMobileModel === 'Other (Custom Model)' ? (
+                <InputField
+                  label="Custom Model"
+                  value={form.saleCustomModel}
+                  onChangeText={(v) => setForm({ ...form, saleCustomModel: v })}
+                  required
+                />
+              ) : null}
+              <InputField
+                label="IMEI Number (Optional — can add later)"
+                value={form.saleImei}
+                onChangeText={(v) => setForm({ ...form, saleImei: v })}
+                placeholder="15-digit IMEI (leave blank if unknown)"
+                keyboardType="numeric"
+              />
+              <DropdownSelect
+                label="Mobile Defect / Problem (if any)"
+                value={form.saleProblem}
+                options={MOBILE_PROBLEMS}
+                onSelect={(val) => setForm({ ...form, saleProblem: val })}
+                placeholder="Select defect to send to Repair Orders"
+              />
+              {form.saleProblem === 'Other Problem' ? (
+                <InputField
+                  label="Specify Other Problem"
+                  value={form.saleCustomProblem}
+                  onChangeText={(v) => setForm({ ...form, saleCustomProblem: v })}
+                  placeholder="Describe the mobile issue"
+                  required
+                />
+              ) : null}
+              <InputField
+                label="Purchase Cost (₹)"
+                value={form.salePurchaseAmount}
+                onChangeText={(v) => setForm({ ...form, salePurchaseAmount: v })}
+                keyboardType="numeric"
+                required
               />
             </>
           ) : null}

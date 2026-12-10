@@ -340,12 +340,12 @@ const updateRepair = async (req, res, next) => {
       }
     }
 
-    if (req.body.status === 'Completed' && prevStatus !== 'Completed') {
+    if (req.body.status && req.body.status !== prevStatus) {
       await createNotification({
-        title: 'Repair Completed',
-        message: `Repair ${repair.repairId} (${repair.mobileModel}) is completed.`,
-        type: 'repair_completed',
-        targetRole: 'all',
+        title: req.body.status === 'Completed' ? 'Repair Completed' : 'Repair Stage Updated',
+        message: `${req.user.name} (${req.user.role}) moved ${repair.repairId} (${repair.mobileModel}) from ${prevStatus} to ${repair.status}.`,
+        type: req.body.status === 'Completed' ? 'repair_completed' : 'repair_status_updated',
+        targetRole: 'admin',
         relatedModel: 'RepairOrder',
         relatedId: repair._id,
       });
