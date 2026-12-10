@@ -1,6 +1,7 @@
 const Customer = require('../models/Customer');
 const Sale = require('../models/Sale');
 const RepairOrder = require('../models/RepairOrder');
+const UsedMobile = require('../models/UsedMobile');
 const Invoice = require('../models/Invoice');
 const Payment = require('../models/Payment');
 const { logActivity } = require('../utils/activityLogger');
@@ -37,10 +38,45 @@ const getCustomers = async (req, res, next) => {
     ]);
 
     const customerIds = customers.map((c) => c._id);
-    const repairs = await RepairOrder.find({
-      customer: { $in: customerIds },
-      isCustomerOwned: true,
-    }).sort({ repairStartDate: -1 });
+    const [repairs, usedMobiles] = await Promise.all([
+      RepairOrder.find({
+        customer: { $in: customerIds },
+        isCustomerOwned: true,
+      }).sort({ repairStartDate: -1 }),
+      UsedMobile.find({
+        sellerCustomer: { $in: customerIds },
+      }).sort({ createdAt: -1 }),
+    ]);
+
+    const usedMobileIds = usedMobiles.map((m) => m._id);
+    const usedMobileRepairs = usedMobileIds.length
+      ? await RepairOrder.find({ usedMobile: { $in: usedMobileIds } }).sort({ createdAt: -1 })
+      : [];
+    const usedRepairByMobile = {};
+    for (const ur of usedMobileRepairs) {
+      const mid = String(ur.usedMobile);
+      if (!usedRepairByMobile[mid]) usedRepairByMobile[mid] = ur;
+    }
+
+    const usedMobileMap = {};
+    for (const m of usedMobiles) {
+      const cid = String(m.sellerCustomer);
+      if (!usedMobileMap[cid]) {
+        const rep = usedRepairByMobile[String(m._id)];
+        usedMobileMap[cid] = {
+          _id: m._id,
+          mobileId: m.mobileId,
+          brand: m.brand,
+          model: m.model,
+          fullModel: `${m.brand} ${m.model}`.trim(),
+          imei: m.imei,
+          status: m.status,
+          defectDescription: rep?.defectDescription || m.notes || '',
+          createdAt: m.createdAt,
+          ...(req.user.role === 'admin' ? { purchaseCost: m.purchaseCost } : {}),
+        };
+      }
+    }
 
     const repairMap = {};
     for (const r of repairs) {
@@ -71,6 +107,7 @@ const getCustomers = async (req, res, next) => {
       return {
         ...c.toObject(),
         latestRepair: info.latestRepair,
+        latestUsedMobile: usedMobileMap[String(c._id)] || null,
         totalRepairPaid: info.totalPaid,
       };
     });

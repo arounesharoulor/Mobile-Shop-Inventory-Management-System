@@ -10,6 +10,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
 import {
   ScreenWrapper,
@@ -33,6 +34,7 @@ const fmtDate = (d) => {
 };
 
 export default function CustomersScreen({ navigation }) {
+  const { isAdmin } = useAuth();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -329,16 +331,34 @@ export default function CustomersScreen({ navigation }) {
     }
   };
 
+  const handleDeleteCustomer = (c) => {
+    Alert.alert('Delete Customer', `Remove customer ${c.fullName}?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiClient.delete(`/customers/${c._id}`);
+            fetchCustomers();
+          } catch (err) {
+            Alert.alert('Error', extractErrorMessage(err));
+          }
+        },
+      },
+    ]);
+  };
+
   const COL_W = {
     customer: 150,
-    phone: 115,
-    model: 165,
+    phone: 110,
+    model: 170,
     problem: 190,
-    dateGiven: 110,
+    dateGiven: 105,
     dateReturned: 115,
-    status: 110,
-    paid: 110,
-    actions: 145,
+    status: 120,
+    paid: 105,
+    actions: 155,
   };
 
   return (
@@ -396,14 +416,14 @@ export default function CustomersScreen({ navigation }) {
               marginBottom: 10,
             }}
           >
-            <ScrollView horizontal showsHorizontalScrollIndicator>
-              <View style={{ flex: 1 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}>
+              <View style={{ flex: 1, minWidth: '100%' }}>
                 {/* Table Header */}
                 <View
                   style={{
                     flexDirection: 'row',
                     backgroundColor: '#0F172A',
-                    paddingVertical: 11,
+                    paddingVertical: 10,
                     paddingHorizontal: 12,
                     alignItems: 'center',
                   }}
@@ -421,11 +441,10 @@ export default function CustomersScreen({ navigation }) {
                   ].map(([title, w]) => (
                     <Text
                       key={title}
-                      maxFontSizeMultiplier={1.15}
                       style={{
                         width: w,
                         fontSize: 11,
-                        fontWeight: '700',
+                        fontWeight: '600',
                         color: '#E2E8F0',
                         paddingRight: 8,
                       }}
@@ -439,15 +458,20 @@ export default function CustomersScreen({ navigation }) {
                 <ScrollView showsVerticalScrollIndicator>
                   {customers.map((item, idx) => {
                     const r = item.latestRepair;
+                    const u = item.latestUsedMobile;
                     const isEven = idx % 2 === 0;
                     const isReturned = r?.status === 'Delivered';
+                    const displayModel = r?.mobileModel || u?.fullModel || '—';
+                    const displayProblem = r?.defectDescription || u?.defectDescription || '—';
+                    const displayDateGiven = r ? fmtDate(r.repairStartDate) : u ? fmtDate(u.createdAt) : '—';
+                    const displayStatus = r?.status || u?.status || null;
                     return (
                       <View
                         key={item._id}
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          paddingVertical: 11,
+                          paddingVertical: 10,
                           paddingHorizontal: 12,
                           backgroundColor: isEven ? '#FFFFFF' : '#F8FAFC',
                           borderBottomWidth: 1,
@@ -458,37 +482,43 @@ export default function CustomersScreen({ navigation }) {
                           onPress={() => navigation.navigate('CustomerDetail', { id: item._id })}
                           style={{ width: COL_W.customer, paddingRight: 8 }}
                         >
-                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: '700', color: '#2563EB' }} numberOfLines={1}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }} numberOfLines={1}>
                             {item.fullName}
                           </Text>
-                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8' }} numberOfLines={1}>
+                          <Text style={{ fontSize: 10, color: '#94A3B8' }} numberOfLines={1}>
                             {item.customerId}
                           </Text>
                         </TouchableOpacity>
 
-                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.phone, fontSize: 12, color: '#334155', paddingRight: 8 }} numberOfLines={1}>
+                        <Text style={{ width: COL_W.phone, fontSize: 12, color: '#334155', paddingRight: 8 }} numberOfLines={1}>
                           {item.phone}
                         </Text>
 
-                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.model, fontSize: 12, fontWeight: '600', color: '#0F172A', paddingRight: 8 }} numberOfLines={1}>
-                          {r?.mobileModel || '—'}
+                        <View style={{ width: COL_W.model, paddingRight: 8 }}>
+                          <Text style={{ fontSize: 12, fontWeight: '500', color: '#0F172A' }} numberOfLines={1}>
+                            {displayModel}
+                          </Text>
+                          {r || u ? (
+                            <Text style={{ fontSize: 9.5, fontWeight: '500', color: r ? '#2563EB' : '#7C3AED', marginTop: 1 }}>
+                              {r && u ? 'Repair + 2nd-Hand' : r ? 'Repair' : '2nd-Hand Sale'}
+                            </Text>
+                          ) : null}
+                        </View>
+
+                        <Text style={{ width: COL_W.problem, fontSize: 11.5, color: '#475569', paddingRight: 8 }} numberOfLines={2}>
+                          {displayProblem}
                         </Text>
 
-                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.problem, fontSize: 11.5, color: '#475569', paddingRight: 8 }} numberOfLines={2}>
-                          {r?.defectDescription || '—'}
-                        </Text>
-
-                        <Text maxFontSizeMultiplier={1.15} style={{ width: COL_W.dateGiven, fontSize: 11.5, color: '#334155', paddingRight: 8 }}>
-                          {r ? fmtDate(r.repairStartDate) : '—'}
+                        <Text style={{ width: COL_W.dateGiven, fontSize: 11.5, color: '#334155', paddingRight: 8 }}>
+                          {displayDateGiven}
                         </Text>
 
                         <Text
-                          maxFontSizeMultiplier={1.15}
                           style={{
                             width: COL_W.dateReturned,
                             fontSize: 11.5,
-                            fontWeight: isReturned ? '600' : '500',
-                            color: isReturned ? '#059669' : '#D97706',
+                            fontWeight: '500',
+                            color: isReturned ? '#059669' : r ? '#D97706' : '#64748B',
                             paddingRight: 8,
                           }}
                         >
@@ -496,19 +526,21 @@ export default function CustomersScreen({ navigation }) {
                             ? isReturned && r.repairCompletionDate
                               ? fmtDate(r.repairCompletionDate)
                               : 'Not Returned'
+                            : u
+                            ? 'Resale Stock'
                             : '—'}
                         </Text>
 
                         <View style={{ width: COL_W.status, paddingRight: 8 }}>
-                          {r ? <StatusBadge status={r.status} /> : <Text style={{ fontSize: 11, color: '#94A3B8' }}>No Repair</Text>}
+                          {displayStatus ? <StatusBadge status={displayStatus} /> : <Text style={{ fontSize: 11, color: '#94A3B8' }}>No Order</Text>}
                         </View>
 
                         <View style={{ width: COL_W.paid, paddingRight: 8 }}>
-                          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: '700', color: '#059669' }}>
+                          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>
                             ₹{r ? r.paidAmount || 0 : item.totalRepairPaid || 0}
                           </Text>
                           {r && r.pendingAmount > 0 ? (
-                            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#E11D48', fontWeight: '600' }}>
+                            <Text style={{ fontSize: 10, color: '#E11D48', fontWeight: '500' }}>
                               Due: ₹{r.pendingAmount}
                             </Text>
                           ) : null}
@@ -525,7 +557,7 @@ export default function CustomersScreen({ navigation }) {
                                 borderRadius: 7,
                               }}
                             >
-                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>
+                              <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#FFFFFF' }}>
                                 Return / Pay
                               </Text>
                             </TouchableOpacity>
@@ -533,6 +565,11 @@ export default function CustomersScreen({ navigation }) {
                           <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 4 }}>
                             <Ionicons name="create-outline" size={16} color="#2563EB" />
                           </TouchableOpacity>
+                          {isAdmin ? (
+                            <TouchableOpacity onPress={() => handleDeleteCustomer(item)} style={{ padding: 4 }}>
+                              <Ionicons name="trash-outline" size={16} color="#E11D48" />
+                            </TouchableOpacity>
+                          ) : null}
                         </View>
                       </View>
                     );
