@@ -2,8 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, FlatList, TouchableOpacity, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Print from 'expo-print';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
   Card,
@@ -36,30 +36,7 @@ export default function InvoicesScreen() {
   );
 
   const printInvoice = async (inv) => {
-    const rowsHtml = (inv.items || [])
-      .map(
-        (i) =>
-          `<tr><td>${i.name}</td><td>${i.skuOrImei || '-'}</td><td>${i.quantity}</td><td>₹${i.unitPrice}</td><td>₹${i.total}</td></tr>`
-      )
-      .join('');
-    const html = `
-      <html><body style="font-family: sans-serif; padding: 24px;">
-        <h2>${inv.shopDetails?.shopName || 'Mobile Shop ERP'}</h2>
-        <p>${inv.shopDetails?.address || ''} | ${inv.shopDetails?.phone || ''}</p>
-        <hr/>
-        <h3>Invoice: ${inv.invoiceNumber}</h3>
-        <p>Customer: ${inv.customerDetails?.name || 'Walk-in'} | Date: ${new Date(
-      inv.invoiceDate
-    ).toLocaleDateString()}</p>
-        <table border="1" cellspacing="0" cellpadding="6" width="100%">
-          <tr><th>Item</th><th>SKU/IMEI</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-          ${rowsHtml}
-        </table>
-        <h3 style="text-align:right;">Total: ₹${inv.totalAmount}</h3>
-        <p style="text-align:right;">Paid: ₹${inv.paidAmount} | Pending: ₹${inv.pendingAmount}</p>
-      </body></html>
-    `;
-    await Print.printAsync({ html });
+    await printFormattedInvoice(inv);
   };
 
   const handlePayDue = async (inv) => {

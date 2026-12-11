@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Print from 'expo-print';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
   Card,
@@ -126,32 +126,7 @@ export default function POSScreen() {
   const totalAmount = Math.max(0, subtotal - discNum + taxNum);
 
   const printInvoiceHtml = async (invoice) => {
-    const rowsHtml = (invoice.items || [])
-      .map(
-        (i) =>
-          `<tr><td>${i.name}</td><td>${i.skuOrImei || '-'}</td><td>${i.quantity}</td><td>₹${i.unitPrice}</td><td>₹${i.total}</td></tr>`
-      )
-      .join('');
-    const html = `
-      <html><body style="font-family: sans-serif; padding: 24px;">
-        <h2>${invoice.shopDetails?.shopName || 'Mobile Shop ERP'}</h2>
-        <p>${invoice.shopDetails?.address || ''} | ${invoice.shopDetails?.phone || ''}</p>
-        <hr/>
-        <h3>Invoice: ${invoice.invoiceNumber}</h3>
-        <p>Customer: ${invoice.customerDetails?.name || 'Walk-in'} | Status: ${invoice.paymentStatus}</p>
-        <table border="1" cellspacing="0" cellpadding="6" width="100%">
-          <tr><th>Item</th><th>SKU/IMEI</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-          ${rowsHtml}
-        </table>
-        <h3 style="text-align:right;">Total: ₹${invoice.totalAmount}</h3>
-        <p style="text-align:right;">Paid: ₹${invoice.paidAmount} | Pending: ₹${invoice.pendingAmount}</p>
-      </body></html>
-    `;
-    try {
-      await Print.printAsync({ html });
-    } catch {
-      // Ignore print cancel on simulator
-    }
+    await printFormattedInvoice(invoice);
   };
 
   const handleCheckout = async () => {
