@@ -9,11 +9,11 @@ export default function MoreMenuScreen({ navigation }) {
 
   const items = [
     { label: 'Customers', icon: 'people-outline', screen: 'Customers' },
-    { label: 'Used Mobile Purchase', icon: 'phone-portrait-outline', screen: 'MobilePurchase' },
     { label: 'Mobile Inspections', icon: 'shield-checkmark-outline', screen: 'Inspections' },
     { label: 'Notifications', icon: 'notifications-outline', screen: 'Notifications' },
     ...(isAdmin
       ? [
+          { label: 'Used Mobile Purchase', icon: 'phone-portrait-outline', screen: 'MobilePurchase' },
           { label: 'Vendors & Bills', icon: 'business-outline', screen: 'Vendors' },
           { label: 'Invoices & Dues', icon: 'document-text-outline', screen: 'Invoices' },
           { label: 'Employee Management', icon: 'person-add-outline', screen: 'Employees' },

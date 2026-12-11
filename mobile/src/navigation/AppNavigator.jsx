@@ -72,11 +72,11 @@ function MoreNavigator({ isAdmin }) {
       <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Modules & Menu' }} />
       <MoreStack.Screen name="Customers" component={CustomersScreen} />
       <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
-      <MoreStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} options={{ title: 'Used Mobile Purchase' }} />
       <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
       <MoreStack.Screen name="Notifications" component={NotificationsScreen} />
       {isAdmin ? (
         <>
+          <MoreStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} options={{ title: 'Used Mobile Purchase' }} />
           <MoreStack.Screen name="Vendors" component={VendorsScreen} />
           <MoreStack.Screen name="VendorDetail" component={VendorDetailScreen} options={{ title: 'Vendor Profile' }} />
           <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices & Dues' }} />
@@ -161,7 +161,7 @@ function WebSidebarShell({ currentRoute }) {
       title: 'STOCK & REPAIRS',
       items: [
         { name: 'Inventory', label: 'Inventory', icon: 'cube-outline' },
-        { name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' },
+        ...(isAdmin ? [{ name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' }] : []),
         { name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
         { name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
       ],
@@ -408,11 +408,11 @@ function WebSidebarShell({ currentRoute }) {
             <WebStack.Screen name="Repairs" component={RepairsScreen} />
             <WebStack.Screen name="Customers" component={CustomersScreen} />
             <WebStack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
-            <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />
             <WebStack.Screen name="Inspections" component={InspectionScreen} />
             <WebStack.Screen name="Notifications" component={NotificationsScreen} />
             {isAdmin ? (
               <>
+                <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />
                 <WebStack.Screen name="Vendors" component={VendorsScreen} />
                 <WebStack.Screen name="VendorDetail" component={VendorDetailScreen} />
                 <WebStack.Screen name="Invoices" component={InvoicesScreen} />
