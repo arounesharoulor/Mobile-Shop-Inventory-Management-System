@@ -413,6 +413,25 @@ export default function InventoryScreen() {
           <FlatList
             data={mobiles}
             keyExtractor={(item) => item._id}
+            ListHeaderComponent={
+              <View
+                style={{
+                  backgroundColor: '#EFF6FF',
+                  borderWidth: 1,
+                  borderColor: '#BFDBFE',
+                  borderRadius: 10,
+                  padding: 10,
+                  marginBottom: 10,
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#1E40AF', marginBottom: 3 }}>
+                  Used Mobile Sale Flow Cycle
+                </Text>
+                <Text style={{ fontSize: 11, color: '#1E3A8A', lineHeight: 16 }}>
+                  1. Intake (Customers / Buy Used Mobile) → 2. Inspections / Repair Orders → 3. Ready for Sale (Admin sets Price) → 4. Sold (POS / Direct Sale)
+                </Text>
+              </View>
+            }
             ListEmptyComponent={<EmptyState title="No used mobiles in inventory" />}
             renderItem={({ item }) => (
               <Card>
@@ -431,24 +450,26 @@ export default function InventoryScreen() {
                   <View style={{ alignItems: 'flex-end', gap: 6 }}>
                     <StatusBadge status={item.status} />
                     {item.status === 'Ready for Sale' ? (
-                      <View style={{ flexDirection: 'row', gap: 6 }}>
-                        <TouchableOpacity
-                          onPress={() => {
-                            setPriceInput(String(item.expectedSellingPrice || ''));
-                            setImeiInput(item.imei || '');
-                            setPriceModal(item);
-                          }}
-                          style={{
-                            backgroundColor: '#2563EB',
-                            paddingHorizontal: 9,
-                            paddingVertical: 5,
-                            borderRadius: 8,
-                          }}
-                        >
-                          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
-                            Set Price / IMEI
-                          </Text>
-                        </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {isAdmin ? (
+                          <TouchableOpacity
+                            onPress={() => {
+                              setPriceInput(String(item.expectedSellingPrice || ''));
+                              setImeiInput(item.imei || '');
+                              setPriceModal(item);
+                            }}
+                            style={{
+                              backgroundColor: '#2563EB',
+                              paddingHorizontal: 9,
+                              paddingVertical: 5,
+                              borderRadius: 8,
+                            }}
+                          >
+                            <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700' }}>
+                              Set Price / IMEI
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
                         <TouchableOpacity
                           onPress={() => {
                             setSellForm({
