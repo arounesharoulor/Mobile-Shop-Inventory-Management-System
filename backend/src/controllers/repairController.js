@@ -268,6 +268,17 @@ const updateRepair = async (req, res, next) => {
     });
 
     if (repair.isCustomerOwned) {
+      const targetStatus = req.body.status || repair.status;
+      if (
+        req.body.paidAmount !== undefined &&
+        Number(req.body.paidAmount) > (repair.paidAmount || 0) &&
+        !['Completed', 'Delivered'].includes(targetStatus)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Repair payment can only be updated once the repair is Completed or Delivered.',
+        });
+      }
       if (req.body.customerServiceCharge !== undefined) {
         repair.customerServiceCharge = Number(req.body.customerServiceCharge) || 0;
       }

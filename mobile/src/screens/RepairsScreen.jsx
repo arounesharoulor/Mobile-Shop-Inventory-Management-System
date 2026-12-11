@@ -51,7 +51,11 @@ export default function RepairsScreen() {
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [statusModal, setStatusModal] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState('Pending');
   const [resalePriceInput, setResalePriceInput] = useState('');
+  const [serviceChargeInput, setServiceChargeInput] = useState('');
+  const [paidAmountInput, setPaidAmountInput] = useState('');
+  const [paymentMethodInput, setPaymentMethodInput] = useState('Cash');
   const [saving, setSaving] = useState(false);
 
   const COMMON_ISSUES = [
@@ -128,18 +132,36 @@ export default function RepairsScreen() {
     }
   };
 
-  const handleStatusUpdate = async (repairId, newStatus) => {
+  const handleStatusUpdate = async () => {
+    if (!statusModal?._id) return;
+    setSaving(true);
     try {
-      await apiClient.put(`/repairs/${repairId}`, {
-        status: newStatus,
-        ...(isAdmin && resalePriceInput ? { expectedSellingPrice: Number(resalePriceInput) } : {}),
-      });
+      const payload = {
+        status: selectedStatus,
+      };
+      if (isAdmin && !statusModal.isCustomerOwned && resalePriceInput) {
+        payload.expectedSellingPrice = Number(resalePriceInput);
+      }
+      if (statusModal.isCustomerOwned && ['Completed', 'Delivered'].includes(selectedStatus)) {
+        if (serviceChargeInput !== '') {
+          payload.customerServiceCharge = Number(serviceChargeInput) || 0;
+        }
+        if (paidAmountInput !== '') {
+          payload.paidAmount = Number(paidAmountInput) || 0;
+          payload.paymentMethod = paymentMethodInput;
+        }
+      }
+      await apiClient.put(`/repairs/${statusModal._id}`, payload);
       setStatusModal(null);
       setResalePriceInput('');
+      setServiceChargeInput('');
+      setPaidAmountInput('');
       loadData();
-      showToast(`Repair status updated to ${newStatus}`, 'success', 'Repair Updated');
+      showToast(`Repair status updated to ${selectedStatus}`, 'success', 'Repair Updated');
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -228,6 +250,14 @@ export default function RepairsScreen() {
               <Card
                 onPress={() => {
                   setResalePriceInput('');
+                  setSelectedStatus(item.status || 'Pending');
+                  setServiceChargeInput(
+                    item.customerServiceCharge !== undefined ? String(item.customerServiceCharge) : ''
+                  );
+                  setPaidAmountInput(
+                    item.paidAmount !== undefined ? String(item.paidAmount) : ''
+                  );
+                  setPaymentMethodInput('Cash');
                   setStatusModal(item);
                 }}
               >
@@ -458,25 +488,25 @@ export default function RepairsScreen() {
             keyboardType="numeric"
           />
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
           {REPAIR_STATUSES.map((st) => (
             <TouchableOpacity
               key={st}
-              onPress={() => handleStatusUpdate(statusModal._id, st)}
+              onPress={() => setSelectedStatus(st)}
               style={{
-                paddingHorizontal: 13,
-                paddingVertical: 9,
-                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 9,
                 borderWidth: 1,
-                backgroundColor: statusModal?.status === st ? '#2563EB' : '#F8FAFC',
-                borderColor: statusModal?.status === st ? '#2563EB' : '#CBD5E1',
+                backgroundColor: selectedStatus === st ? '#2563EB' : '#F8FAFC',
+                borderColor: selectedStatus === st ? '#2563EB' : '#CBD5E1',
               }}
             >
               <Text
                 style={{
-                  fontSize: 12.5,
-                  fontWeight: '700',
-                  color: statusModal?.status === st ? '#FFFFFF' : '#334155',
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: selectedStatus === st ? '#FFFFFF' : '#334155',
                 }}
               >
                 {st}
@@ -484,7 +514,77 @@ export default function RepairsScreen() {
             </TouchableOpacity>
           ))}
         </View>
-        <PrimaryButton title="Close" variant="outline" onPress={() => setStatusModal(null)} />
+
+        {statusModal?.isCustomerOwned ? (
+          ['Completed', 'Delivered'].includes(selectedStatus) ? (
+            <View
+              style={{
+                backgroundColor: '#ECFDF5',
+                borderWidth: 1,
+                borderColor: '#A7F3D0',
+                borderRadius: 12,
+                padding: 10,
+                marginBottom: 14,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '600', color: '#065F46', marginBottom: 8 }}>
+                Record Repair Payment
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Service Charge (₹)"
+                    value={serviceChargeInput}
+                    onChangeText={setServiceChargeInput}
+                    placeholder="e.g. 2500"
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Money Paid (₹)"
+                    value={paidAmountInput}
+                    onChangeText={setPaidAmountInput}
+                    placeholder="e.g. 2500"
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {['Cash', 'UPI', 'Card', 'Bank Transfer'].map((m) => (
+                  <TouchableOpacity
+                    key={m}
+                    onPress={() => setPaymentMethodInput(m)}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 7,
+                      borderWidth: 1,
+                      backgroundColor: paymentMethodInput === m ? '#059669' : '#FFFFFF',
+                      borderColor: paymentMethodInput === m ? '#059669' : '#CBD5E1',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '500',
+                        color: paymentMethodInput === m ? '#FFFFFF' : '#334155',
+                      }}
+                    >
+                      {m}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 11.5, color: '#64748B', marginBottom: 14 }}>
+              Note: Customer payment can be updated once status is Completed or Delivered.
+            </Text>
+          )
+        ) : null}
+
+        <PrimaryButton title="Save Status" onPress={handleStatusUpdate} loading={saving} />
       </AppModal>
     </ScreenWrapper>
   );
