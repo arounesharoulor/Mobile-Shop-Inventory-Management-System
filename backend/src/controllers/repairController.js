@@ -328,7 +328,10 @@ const updateRepair = async (req, res, next) => {
         ) {
           mobile.expectedSellingPrice = Number(req.body.expectedSellingPrice);
         }
-        if (['Completed', 'Delivered'].includes(repair.status) && mobile.status === 'Under Repair') {
+        if (
+          ['Completed', 'Delivered'].includes(repair.status) &&
+          !['Ready for Sale', 'Sold'].includes(mobile.status)
+        ) {
           mobile.status = 'Ready for Sale';
 
           await createNotification({

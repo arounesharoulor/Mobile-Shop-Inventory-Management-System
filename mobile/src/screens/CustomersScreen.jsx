@@ -484,12 +484,40 @@ export default function CustomersScreen({ navigation }) {
                   {customers.map((item, idx) => {
                     const r = item.latestRepair;
                     const u = item.latestUsedMobile;
+                    const s = item.latestSale;
                     const isEven = idx % 2 === 0;
                     const isReturned = r?.status === 'Delivered';
-                    const displayModel = r?.mobileModel || u?.fullModel || '—';
-                    const displayProblem = r?.defectDescription || u?.defectDescription || '—';
-                    const displayDateGiven = r ? fmtDate(r.repairStartDate) : u ? fmtDate(u.createdAt) : '—';
-                    const displayStatus = r?.status || u?.status || null;
+                    const displayModel = r?.mobileModel || u?.fullModel || s?.itemsSummary || '—';
+                    const displayProblem =
+                      r?.defectDescription ||
+                      u?.defectDescription ||
+                      (s ? `Invoice / Sale (${s.saleId})` : '—');
+                    const displayDateGiven = r
+                      ? fmtDate(r.repairStartDate)
+                      : u
+                      ? fmtDate(u.createdAt)
+                      : s
+                      ? fmtDate(s.saleDate)
+                      : '—';
+                    const displayStatus = r?.status || u?.status || s?.paymentStatus || null;
+                    const typeLabel =
+                      r && u
+                        ? 'Repair + 2nd-Hand'
+                        : r
+                        ? 'Repair'
+                        : u
+                        ? '2nd-Hand Sale'
+                        : s
+                        ? 'Purchased'
+                        : '';
+                    const typeColor = r ? '#2563EB' : u ? '#7C3AED' : '#059669';
+                    const paidValue = r
+                      ? r.paidAmount || 0
+                      : s
+                      ? s.paidAmount || 0
+                      : item.totalRepairPaid || 0;
+                    const pendingValue = r ? r.pendingAmount || 0 : s ? s.pendingAmount || 0 : 0;
+
                     return (
                       <View
                         key={item._id}
@@ -523,9 +551,9 @@ export default function CustomersScreen({ navigation }) {
                           <Text style={{ fontSize: 12, fontWeight: '500', color: '#0F172A' }} numberOfLines={1}>
                             {displayModel}
                           </Text>
-                          {r || u ? (
-                            <Text style={{ fontSize: 9.5, fontWeight: '500', color: r ? '#2563EB' : '#7C3AED', marginTop: 1 }}>
-                              {r && u ? 'Repair + 2nd-Hand' : r ? 'Repair' : '2nd-Hand Sale'}
+                          {typeLabel ? (
+                            <Text style={{ fontSize: 9.5, fontWeight: '500', color: typeColor, marginTop: 1 }}>
+                              {typeLabel}
                             </Text>
                           ) : null}
                         </View>
@@ -543,7 +571,7 @@ export default function CustomersScreen({ navigation }) {
                             width: COL_W.dateReturned,
                             fontSize: 11.5,
                             fontWeight: '500',
-                            color: isReturned ? '#059669' : r ? '#D97706' : '#64748B',
+                            color: isReturned || s ? '#059669' : r ? '#D97706' : '#64748B',
                             paddingRight: 8,
                           }}
                         >
@@ -553,6 +581,8 @@ export default function CustomersScreen({ navigation }) {
                               : 'Not Returned'
                             : u
                             ? 'Resale Stock'
+                            : s
+                            ? 'Delivered'
                             : '—'}
                         </Text>
 
@@ -562,11 +592,11 @@ export default function CustomersScreen({ navigation }) {
 
                         <View style={{ width: COL_W.paid, paddingRight: 8 }}>
                           <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>
-                            ₹{r ? r.paidAmount || 0 : item.totalRepairPaid || 0}
+                            ₹{paidValue}
                           </Text>
-                          {r && r.pendingAmount > 0 ? (
+                          {pendingValue > 0 ? (
                             <Text style={{ fontSize: 10, color: '#E11D48', fontWeight: '500' }}>
-                              Due: ₹{r.pendingAmount}
+                              Due: ₹{pendingValue}
                             </Text>
                           ) : null}
                         </View>

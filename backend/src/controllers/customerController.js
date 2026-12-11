@@ -38,7 +38,7 @@ const getCustomers = async (req, res, next) => {
     ]);
 
     const customerIds = customers.map((c) => c._id);
-    const [repairs, usedMobiles] = await Promise.all([
+    const [repairs, usedMobiles, sales] = await Promise.all([
       RepairOrder.find({
         customer: { $in: customerIds },
         isCustomerOwned: true,
@@ -46,7 +46,34 @@ const getCustomers = async (req, res, next) => {
       UsedMobile.find({
         sellerCustomer: { $in: customerIds },
       }).sort({ createdAt: -1 }),
+      Sale.find({
+        customer: { $in: customerIds },
+        status: 'Completed',
+      }).sort({ saleDate: -1 }),
     ]);
+
+    const saleMap = {};
+    for (const s of sales) {
+      const cid = String(s.customer);
+      if (!saleMap[cid]) {
+        const firstItem = s.items?.[0];
+        const summary =
+          s.items?.length > 1
+            ? `${firstItem?.itemName || 'Item'} +${s.items.length - 1} more`
+            : firstItem?.itemName || 'POS Purchase';
+        saleMap[cid] = {
+          _id: s._id,
+          saleId: s.saleId,
+          saleDate: s.saleDate,
+          itemsSummary: summary,
+          imei: firstItem?.skuOrImei || '',
+          totalAmount: s.totalAmount || 0,
+          paidAmount: s.paidAmount || 0,
+          pendingAmount: s.pendingAmount || 0,
+          paymentStatus: s.paymentStatus || 'Paid',
+        };
+      }
+    }
 
     const usedMobileIds = usedMobiles.map((m) => m._id);
     const usedMobileRepairs = usedMobileIds.length
@@ -109,6 +136,7 @@ const getCustomers = async (req, res, next) => {
         ...c.toObject(),
         latestRepair: info.latestRepair,
         latestUsedMobile: usedMobileMap[String(c._id)] || null,
+        latestSale: saleMap[String(c._id)] || null,
         totalRepairPaid: info.totalPaid,
       };
     });
