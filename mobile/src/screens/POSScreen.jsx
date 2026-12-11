@@ -193,13 +193,13 @@ export default function POSScreen() {
 
   return (
     <ScreenWrapper>
-      <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>
         {(Platform.OS === 'web' || cart.length > 0) ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             {Platform.OS === 'web' ? (
-              <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }}>POS Billing</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A' }}>POS Billing</Text>
             ) : (
-              <Text style={{ fontSize: 12, fontWeight: '500', color: '#64748B' }}>
+              <Text style={{ fontSize: 11, fontWeight: '400', color: '#64748B' }}>
                 Tap items to add to bill
               </Text>
             )}
@@ -211,15 +211,15 @@ export default function POSScreen() {
                 }}
                 style={{
                   backgroundColor: '#059669',
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
-                  borderRadius: 9,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5.5,
+                  borderRadius: 8,
                   flexDirection: 'row',
                   alignItems: 'center',
                 }}
               >
-                <Ionicons name="cart-outline" size={15} color="#FFF" />
-                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 5 }}>
+                <Ionicons name="cart-outline" size={13} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
                   Checkout ({cart.length}) • ₹{totalAmount}
                 </Text>
               </TouchableOpacity>
@@ -229,22 +229,32 @@ export default function POSScreen() {
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search SKU, product, or IMEI..." />
 
-        <View className="flex-row bg-slate-200 p-1 rounded-xl mb-3">
+        <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', padding: 3, borderRadius: 10, marginBottom: 10 }}>
           <TouchableOpacity
             onPress={() => setItemTab('accessories')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              itemTab === 'accessories' ? 'bg-white' : ''
-            }`}
+            style={{
+              flex: 1,
+              paddingVertical: 6,
+              borderRadius: 8,
+              alignItems: 'center',
+              backgroundColor: itemTab === 'accessories' ? '#FFFFFF' : 'transparent',
+            }}
           >
-            <Text className="text-xs font-bold text-slate-800">Accessories ({products.length})</Text>
+            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }}>
+              Accessories ({products.length})
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setItemTab('mobiles')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              itemTab === 'mobiles' ? 'bg-white' : ''
-            }`}
+            style={{
+              flex: 1,
+              paddingVertical: 6,
+              borderRadius: 8,
+              alignItems: 'center',
+              backgroundColor: itemTab === 'mobiles' ? '#FFFFFF' : 'transparent',
+            }}
           >
-            <Text className="text-xs font-bold text-slate-800">
+            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }}>
               Ready Mobiles ({readyMobiles.length})
             </Text>
           </TouchableOpacity>
@@ -259,19 +269,19 @@ export default function POSScreen() {
                 <Card key={p._id} onPress={() => addProductToCart(p)}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     <View style={{ flex: 1, marginRight: 8 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>{p.name}</Text>
-                      <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
+                      <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>{p.name}</Text>
+                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
                         SKU: {p.sku} • Stock: {p.availableQuantity}
                       </Text>
                       {isAdmin && p.purchasePrice !== undefined ? (
-                        <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                        <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 1 }}>
                           Cost: ₹{p.purchasePrice}
                         </Text>
                       ) : null}
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#2563EB' }}>₹{p.sellingPrice}</Text>
-                      <Text style={{ fontSize: 10.5, color: '#059669', fontWeight: '500' }}>+ Add</Text>
+                      <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }}>₹{p.sellingPrice}</Text>
+                      <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
                     </View>
                   </View>
                 </Card>
@@ -287,24 +297,24 @@ export default function POSScreen() {
               <Card key={m._id} onPress={() => addMobileToCart(m)}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>
                       {m.brand} {m.model}
                     </Text>
-                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
                       IMEI: {m.imei}
                       {m.storage ? ` • ${m.storage}` : ''}
                     </Text>
                     {isAdmin && m.purchaseCost !== undefined ? (
-                      <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+                      <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }}>
                         Buy: ₹{m.purchaseCost} | Repair: ₹{m.repairExpenses || 0}
                       </Text>
                     ) : null}
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#2563EB' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }}>
                       ₹{m.expectedSellingPrice || 0}
                     </Text>
-                    <Text style={{ fontSize: 10.5, color: '#059669', fontWeight: '500' }}>+ Add</Text>
+                    <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
                   </View>
                 </View>
               </Card>
@@ -434,29 +444,32 @@ export default function POSScreen() {
                 keyboardType="numeric"
               />
 
-              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Payment Method</Text>
-              <View className="flex-row flex-wrap gap-1.5 mb-3">
+              <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#334155', marginBottom: 6 }}>Payment Method</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
                 {PAYMENT_METHODS.map((pm) => (
                   <TouchableOpacity
                     key={pm}
                     onPress={() => setPaymentMethod(pm)}
-                    className={`px-3 py-1.5 rounded-lg border ${
-                      paymentMethod === pm
-                        ? 'bg-blue-600 border-blue-600'
-                        : 'bg-white border-slate-200'
-                    }`}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 7,
+                      borderWidth: 1,
+                      backgroundColor: paymentMethod === pm ? '#2563EB' : '#FFFFFF',
+                      borderColor: paymentMethod === pm ? '#2563EB' : '#CBD5E1',
+                    }}
                   >
-                    <Text className={`text-xs ${paymentMethod === pm ? 'text-white font-semibold' : 'text-slate-700'}`}>
+                    <Text style={{ fontSize: 11, fontWeight: paymentMethod === pm ? '600' : '400', color: paymentMethod === pm ? '#FFFFFF' : '#334155' }}>
                       {pm}
                     </Text>
                   </TouchableOpacity>
                 ))}
               </View>
 
-              <View className="bg-slate-900 rounded-xl p-3.5 mb-4">
-                <View className="flex-row justify-between">
-                  <Text className="text-xs text-slate-300">Payable Total</Text>
-                  <Text className="text-base font-bold text-white">₹{totalAmount}</Text>
+              <View style={{ backgroundColor: '#0F172A', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={{ fontSize: 11.5, color: '#CBD5E1' }}>Payable Total</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>₹{totalAmount}</Text>
                 </View>
               </View>
 
@@ -465,7 +478,7 @@ export default function POSScreen() {
                 variant="success"
                 onPress={handleCheckout}
                 loading={submitting}
-                style={{ marginTop: 4 }}
+                style={{ paddingVertical: 10 }}
               />
       </AppModal>
     </ScreenWrapper>
