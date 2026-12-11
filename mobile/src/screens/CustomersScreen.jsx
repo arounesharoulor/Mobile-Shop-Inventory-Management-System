@@ -46,6 +46,7 @@ export default function CustomersScreen({ navigation }) {
   const [editingId, setEditingId] = useState(null);
   const [editingRepairId, setEditingRepairId] = useState(null);
   const [editingUsedMobileId, setEditingUsedMobileId] = useState(null);
+  const [editingSale, setEditingSale] = useState(null);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -101,6 +102,7 @@ export default function CustomersScreen({ navigation }) {
     setEditingId(null);
     setEditingRepairId(null);
     setEditingUsedMobileId(null);
+    setEditingSale(null);
     setForm({
       fullName: '',
       phone: '',
@@ -138,6 +140,7 @@ export default function CustomersScreen({ navigation }) {
     setEditingId(c._id);
     setEditingRepairId(r?._id || null);
     setEditingUsedMobileId(u?._id || null);
+    setEditingSale(c.latestSale || null);
     setForm({
       fullName: c.fullName || '',
       phone: c.phone || '',
@@ -670,6 +673,47 @@ export default function CustomersScreen({ navigation }) {
           onChangeText={(v) => setForm({ ...form, address: v })}
           placeholder="Optional address"
         />
+
+        {editingSale ? (
+          <View
+            style={{
+              backgroundColor: '#ECFDF5',
+              borderWidth: 1,
+              borderColor: '#A7F3D0',
+              borderRadius: 12,
+              padding: 11,
+              marginBottom: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#065F46' }}>
+                POS Purchase Details ({editingSale.saleId})
+              </Text>
+              <StatusBadge status={editingSale.paymentStatus} />
+            </View>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>
+              {editingSale.itemsSummary}
+            </Text>
+            {editingSale.imei ? (
+              <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                SKU / IMEI: {editingSale.imei}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 14, marginTop: 6, flexWrap: 'wrap' }}>
+              <Text style={{ fontSize: 11.5, color: '#334155' }}>
+                Total: <Text style={{ fontWeight: '700' }}>₹{editingSale.totalAmount}</Text>
+              </Text>
+              <Text style={{ fontSize: 11.5, color: '#059669' }}>
+                Paid: <Text style={{ fontWeight: '700' }}>₹{editingSale.paidAmount}</Text>
+              </Text>
+              {editingSale.pendingAmount > 0 ? (
+                <Text style={{ fontSize: 11.5, color: '#E11D48' }}>
+                  Due: <Text style={{ fontWeight: '700' }}>₹{editingSale.pendingAmount}</Text>
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
 
         <View
           style={{
