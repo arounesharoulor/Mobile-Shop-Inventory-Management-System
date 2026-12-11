@@ -95,10 +95,42 @@ const updateUsedMobile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Used mobile not found' });
     }
 
-    const allowedForAll = ['status', 'expectedSellingPrice', 'notes', 'physicalCondition', 'batteryCondition', 'displayCondition'];
+    const allowedForAll = ['status', 'notes', 'physicalCondition', 'batteryCondition', 'displayCondition', 'brand', 'model'];
     allowedForAll.forEach((f) => {
       if (req.body[f] !== undefined) mobile[f] = req.body[f];
     });
+
+    if (req.user.role === 'admin' && req.body.expectedSellingPrice !== undefined) {
+      mobile.expectedSellingPrice = Number(req.body.expectedSellingPrice) || 0;
+    }
+
+    if (req.user.role === 'admin' && req.body.purchaseCost !== undefined) {
+      mobile.purchaseCost = Number(req.body.purchaseCost) || 0;
+      if (mobile.purchaseRecord) {
+        await MobilePurchase.findByIdAndUpdate(mobile.purchaseRecord, {
+          purchaseAmount: mobile.purchaseCost,
+        });
+      }
+    }
+
+    if (req.body.brand !== undefined || req.body.model !== undefined) {
+      const fullModel = `${mobile.brand} ${mobile.model}`.trim();
+      if (mobile.purchaseRecord) {
+        await MobilePurchase.findByIdAndUpdate(mobile.purchaseRecord, {
+          brand: mobile.brand,
+          model: mobile.model,
+        });
+      }
+      await RepairOrder.updateMany({ usedMobile: mobile._id }, { mobileModel: fullModel });
+    }
+
+    if (req.body.defectDescription !== undefined) {
+      mobile.notes = req.body.defectDescription;
+      await RepairOrder.updateMany(
+        { usedMobile: mobile._id },
+        { defectDescription: req.body.defectDescription }
+      );
+    }
 
     if (req.body.imei && String(req.body.imei).trim() !== mobile.imei) {
       const nextImei = String(req.body.imei).trim();

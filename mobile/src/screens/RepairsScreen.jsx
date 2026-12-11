@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
 import {
   ScreenWrapper,
@@ -41,6 +42,7 @@ const REPAIR_STATUSES = [
 
 export default function RepairsScreen() {
   const { isAdmin } = useAuth();
+  const { showToast } = useToast();
   const [repairTab, setRepairTab] = useState('customer'); // 'customer' | 'used_mobile'
   const [repairs, setRepairs] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -130,11 +132,12 @@ export default function RepairsScreen() {
     try {
       await apiClient.put(`/repairs/${repairId}`, {
         status: newStatus,
-        ...(resalePriceInput ? { expectedSellingPrice: Number(resalePriceInput) } : {}),
+        ...(isAdmin && resalePriceInput ? { expectedSellingPrice: Number(resalePriceInput) } : {}),
       });
       setStatusModal(null);
       setResalePriceInput('');
       loadData();
+      showToast(`Repair status updated to ${newStatus}`, 'success', 'Repair Updated');
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     }
@@ -441,10 +444,12 @@ export default function RepairsScreen() {
           <Text style={{ fontSize: 11.5, color: '#2563EB', fontWeight: '600', marginTop: 6 }}>
             {statusModal?.isCustomerOwned
               ? 'Tip: Tap Completed when fixed, then Delivered when returned to the customer.'
-              : 'Tip: Set the Selling Price below and tap Completed — it will move to Ready for Sale in Inventory.'}
+              : isAdmin
+              ? 'Tip: Set the Selling Price below and tap Completed — it will move to Ready for Sale in Inventory.'
+              : 'Tip: Tap Completed when fixed — it moves to Ready for Sale so Admin can fix the resale price.'}
           </Text>
         </View>
-        {!statusModal?.isCustomerOwned ? (
+        {isAdmin && !statusModal?.isCustomerOwned ? (
           <InputField
             label="Set Resale Selling Price (₹)"
             value={resalePriceInput}

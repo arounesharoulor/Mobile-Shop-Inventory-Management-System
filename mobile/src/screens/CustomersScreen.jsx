@@ -11,6 +11,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
 import {
   ScreenWrapper,
@@ -35,6 +36,7 @@ const fmtDate = (d) => {
 
 export default function CustomersScreen({ navigation }) {
   const { isAdmin } = useAuth();
+  const { showToast } = useToast();
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -43,6 +45,7 @@ export default function CustomersScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editingRepairId, setEditingRepairId] = useState(null);
+  const [editingUsedMobileId, setEditingUsedMobileId] = useState(null);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -97,6 +100,7 @@ export default function CustomersScreen({ navigation }) {
   const openAdd = () => {
     setEditingId(null);
     setEditingRepairId(null);
+    setEditingUsedMobileId(null);
     setForm({
       fullName: '',
       phone: '',
@@ -126,10 +130,14 @@ export default function CustomersScreen({ navigation }) {
 
   const openEdit = (c) => {
     const r = c.latestRepair;
+    const u = c.latestUsedMobile;
     const isKnownModel = r?.mobileModel && MOBILE_MODELS.includes(r.mobileModel);
     const isKnownProblem = r?.defectDescription && MOBILE_PROBLEMS.includes(r.defectDescription);
+    const isKnownSaleModel = u?.fullModel && MOBILE_MODELS.includes(u.fullModel);
+    const isKnownSaleProblem = u?.defectDescription && MOBILE_PROBLEMS.includes(u.defectDescription);
     setEditingId(c._id);
     setEditingRepairId(r?._id || null);
+    setEditingUsedMobileId(u?._id || null);
     setForm({
       fullName: c.fullName || '',
       phone: c.phone || '',
@@ -146,13 +154,18 @@ export default function CustomersScreen({ navigation }) {
       customerServiceCharge: r ? String(r.customerServiceCharge || 0) : '',
       paidAmount: r ? String(r.paidAmount || 0) : '',
       repairStatus: r?.status || 'Pending',
-      includeUsedMobile: false,
-      saleMobileModel: '',
-      saleCustomModel: '',
-      saleImei: '',
-      saleProblem: '',
-      saleCustomProblem: '',
-      salePurchaseAmount: '',
+      includeUsedMobile: Boolean(u),
+      saleMobileModel: u ? (isKnownSaleModel ? u.fullModel : 'Other (Custom Model)') : '',
+      saleCustomModel: u && !isKnownSaleModel ? u.fullModel || '' : '',
+      saleImei: u?.imei || '',
+      saleProblem: u?.defectDescription
+        ? isKnownSaleProblem
+          ? u.defectDescription
+          : 'Other Problem'
+        : '',
+      saleCustomProblem:
+        u?.defectDescription && !isKnownSaleProblem ? u.defectDescription : '',
+      salePurchaseAmount: u?.purchaseCost !== undefined ? String(u.purchaseCost) : '',
     });
     setModalVisible(true);
   };
@@ -191,7 +204,7 @@ export default function CustomersScreen({ navigation }) {
       form.saleMobileModel === 'Other (Custom Model)'
         ? form.saleCustomModel.trim()
         : form.saleMobileModel;
-    if (form.includeUsedMobile && (!chosenSaleModel || !form.salePurchaseAmount)) {
+    if (form.includeUsedMobile && !editingUsedMobileId && (!chosenSaleModel || !form.salePurchaseAmount)) {
       Alert.alert(
         'Used Mobile Details Required',
         'Please select Mobile Model and enter Purchase Cost (or turn off Used Mobile for Resale).'
@@ -272,35 +285,47 @@ export default function CustomersScreen({ navigation }) {
         const model = parts.slice(1).join(' ') || chosenSaleModel;
         const chosenSaleProblem =
           form.saleProblem === 'Other Problem' ? form.saleCustomProblem.trim() : form.saleProblem;
-        const needsRepair = Boolean(chosenSaleProblem || form.saleProblem);
 
-        await apiClient.post('/mobile-purchases', {
-          sellerCustomer: targetCustomerId,
-          brand,
-          model,
-          imei: form.saleImei.trim(),
-          purchaseAmount: Number(form.salePurchaseAmount),
-          needsRepair,
-          defectDescription: chosenSaleProblem || 'Used mobile repair before resale',
-          ownershipChecklist: {
-            idProofVerified: true,
-            imeiMatchesBoxOrDevice: true,
-            notStolenOrBlacklisted: true,
-            noFindMyOrFrpLock: true,
-            sellerDeclarationSigned: true,
-          },
-        });
+        if (editingUsedMobileId) {
+          await apiClient.put(`/used-mobiles/${editingUsedMobileId}`, {
+            brand,
+            model,
+            ...(form.saleImei.trim() ? { imei: form.saleImei.trim() } : {}),
+            ...(chosenSaleProblem ? { defectDescription: chosenSaleProblem } : {}),
+            ...(isAdmin && form.salePurchaseAmount !== ''
+              ? { purchaseCost: Number(form.salePurchaseAmount) }
+              : {}),
+          });
+        } else {
+          const needsRepair = Boolean(chosenSaleProblem || form.saleProblem);
+          await apiClient.post('/mobile-purchases', {
+            sellerCustomer: targetCustomerId,
+            brand,
+            model,
+            imei: form.saleImei.trim(),
+            purchaseAmount: Number(form.salePurchaseAmount),
+            needsRepair,
+            defectDescription: chosenSaleProblem || 'Used mobile repair before resale',
+            ownershipChecklist: {
+              idProofVerified: true,
+              imeiMatchesBoxOrDevice: true,
+              notStolenOrBlacklisted: true,
+              noFindMyOrFrpLock: true,
+              sellerDeclarationSigned: true,
+            },
+          });
+        }
       }
 
       setModalVisible(false);
       fetchCustomers();
-      Alert.alert(
-        'Saved',
-        form.includeUsedMobile
-          ? 'Customer saved and second-hand mobile logged.'
-          : editingId
-          ? 'Customer & repair details updated.'
-          : 'Customer and mobile repair intake recorded.'
+      showToast(
+        editingId
+          ? 'Customer & mobile details updated.'
+          : form.includeUsedMobile
+          ? 'Customer & second-hand mobile saved.'
+          : 'Customer & repair intake recorded.',
+        'success'
       );
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -789,13 +814,15 @@ export default function CustomersScreen({ navigation }) {
                   required
                 />
               ) : null}
-              <InputField
-                label="Purchase Cost (₹)"
-                value={form.salePurchaseAmount}
-                onChangeText={(v) => setForm({ ...form, salePurchaseAmount: v })}
-                keyboardType="numeric"
-                required
-              />
+              {!editingUsedMobileId || isAdmin ? (
+                <InputField
+                  label="Purchase Cost (₹)"
+                  value={form.salePurchaseAmount}
+                  onChangeText={(v) => setForm({ ...form, salePurchaseAmount: v })}
+                  keyboardType="numeric"
+                  required={!editingUsedMobileId}
+                />
+              ) : null}
             </>
           ) : null}
         </View>

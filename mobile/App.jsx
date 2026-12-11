@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NativeWindStyleSheet } from 'nativewind';
 import { AuthProvider } from './src/context/AuthContext';
+import { ToastProvider } from './src/context/ToastContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { initWebAlertPolyfill } from './src/utils/platformAlert';
 
@@ -24,10 +25,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
-        <View style={{ flex: 1, minHeight: isWeb ? '100vh' : undefined, backgroundColor: '#F1F5F9' }}>
-          <AppNavigator />
-        </View>
+        <ToastProvider>
+          <StatusBar style="dark" />
+          <View style={{ flex: 1, minHeight: isWeb ? '100vh' : undefined, backgroundColor: '#F1F5F9' }}>
+            <AppNavigator />
+          </View>
+        </ToastProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

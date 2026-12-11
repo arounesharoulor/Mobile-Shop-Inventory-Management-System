@@ -72,6 +72,7 @@ const getCustomers = async (req, res, next) => {
           imei: m.imei,
           status: m.status,
           defectDescription: rep?.defectDescription || m.notes || '',
+          usedRepairId: rep?._id || null,
           createdAt: m.createdAt,
           ...(req.user.role === 'admin' ? { purchaseCost: m.purchaseCost } : {}),
         };

@@ -321,7 +321,11 @@ const updateRepair = async (req, res, next) => {
       await syncUsedMobileRepairCost(repair.usedMobile);
       const mobile = await UsedMobile.findById(repair.usedMobile);
       if (mobile) {
-        if (req.body.expectedSellingPrice !== undefined && Number(req.body.expectedSellingPrice) > 0) {
+        if (
+          req.user.role === 'admin' &&
+          req.body.expectedSellingPrice !== undefined &&
+          Number(req.body.expectedSellingPrice) > 0
+        ) {
           mobile.expectedSellingPrice = Number(req.body.expectedSellingPrice);
         }
         if (['Completed', 'Delivered'].includes(repair.status) && mobile.status === 'Under Repair') {

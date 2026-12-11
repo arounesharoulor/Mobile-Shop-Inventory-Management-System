@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import apiClient from '../api/client';
 import { LoadingView } from '../components/UI';
 
 import LoginScreen from '../screens/LoginScreen';
@@ -428,9 +430,44 @@ function WebSidebarShell({ currentRoute }) {
 
 export default function AppNavigator() {
   const { user, loading } = useAuth();
+  const { showToast } = useToast();
   const { width } = useWindowDimensions();
   const [currentRoute, setCurrentRoute] = useState('Dashboard');
+  const seenNotifIds = useRef(new Set());
+  const isInitialNotifLoad = useRef(true);
   const isWideWeb = Platform.OS === 'web' && width >= 860;
+
+  useEffect(() => {
+    if (!user) {
+      seenNotifIds.current.clear();
+      isInitialNotifLoad.current = true;
+      return;
+    }
+
+    const pollNotifications = async () => {
+      try {
+        const res = await apiClient.get('/notifications', { params: { limit: 5 } });
+        const list = res.data?.data || [];
+        if (isInitialNotifLoad.current) {
+          list.forEach((n) => seenNotifIds.current.add(n._id));
+          isInitialNotifLoad.current = false;
+          return;
+        }
+        for (const n of list) {
+          if (!seenNotifIds.current.has(n._id)) {
+            seenNotifIds.current.add(n._id);
+            showToast(n.message, 'info', n.title);
+          }
+        }
+      } catch {
+        // Silent background poll
+      }
+    };
+
+    pollNotifications();
+    const interval = setInterval(pollNotifications, 12000);
+    return () => clearInterval(interval);
+  }, [user, showToast]);
 
   if (loading) {
     return <LoadingView message="Starting Mobile Shop ERP..." />;
