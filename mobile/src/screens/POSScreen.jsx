@@ -11,6 +11,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
@@ -19,11 +21,14 @@ import {
   PrimaryButton,
   InputField,
   AppModal,
+  EmptyState,
 } from '../components/UI';
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 export default function POSScreen() {
+  const { isAdmin } = useAuth();
+  const { showToast } = useToast();
   const [products, setProducts] = useState([]);
   const [readyMobiles, setReadyMobiles] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -169,6 +174,7 @@ export default function POSScreen() {
       setDiscount('0');
       setPaidAmount('');
       loadPosData();
+      showToast(`Invoice ${invoice.invoiceNumber} created (₹${invoice.totalAmount})`, 'success', 'Bill Generated');
 
       Alert.alert(
         'Bill Generated',
@@ -244,44 +250,66 @@ export default function POSScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-          {itemTab === 'accessories'
-            ? products.map((p) => (
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+          {itemTab === 'accessories' ? (
+            products.length === 0 ? (
+              <EmptyState title="No accessories in stock" subtitle="Add accessories in Stock / Inventory to sell them here." />
+            ) : (
+              products.map((p) => (
                 <Card key={p._id} onPress={() => addProductToCart(p)}>
-                  <View className="flex-row justify-between items-center">
-                    <View className="flex-1">
-                      <Text className="text-sm font-bold text-slate-900">{p.name}</Text>
-                      <Text className="text-xs text-slate-500">
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flex: 1, marginRight: 8 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>{p.name}</Text>
+                      <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
                         SKU: {p.sku} • Stock: {p.availableQuantity}
                       </Text>
+                      {isAdmin && p.purchasePrice !== undefined ? (
+                        <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                          Cost: ₹{p.purchasePrice}
+                        </Text>
+                      ) : null}
                     </View>
-                    <View className="items-end">
-                      <Text className="text-sm font-bold text-blue-600">₹{p.sellingPrice}</Text>
-                      <Text className="text-[10px] text-emerald-600 font-semibold">+ Add</Text>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#2563EB' }}>₹{p.sellingPrice}</Text>
+                      <Text style={{ fontSize: 10.5, color: '#059669', fontWeight: '500' }}>+ Add</Text>
                     </View>
                   </View>
                 </Card>
               ))
-            : readyMobiles.map((m) => (
-                <Card key={m._id} onPress={() => addMobileToCart(m)}>
-                  <View className="flex-row justify-between items-center">
-                    <View className="flex-1">
-                      <Text className="text-sm font-bold text-slate-900">
-                        {m.brand} {m.model}
+            )
+          ) : readyMobiles.length === 0 ? (
+            <EmptyState
+              title="No mobiles ready for sale"
+              subtitle="Complete inspection or repair on a used mobile so it appears here."
+            />
+          ) : (
+            readyMobiles.map((m) => (
+              <Card key={m._id} onPress={() => addMobileToCart(m)}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>
+                      {m.brand} {m.model}
+                    </Text>
+                    <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 1 }}>
+                      IMEI: {m.imei}
+                      {m.storage ? ` • ${m.storage}` : ''}
+                    </Text>
+                    {isAdmin && m.purchaseCost !== undefined ? (
+                      <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+                        Buy: ₹{m.purchaseCost} | Repair: ₹{m.repairExpenses || 0}
                       </Text>
-                      <Text className="text-xs text-slate-500">
-                        IMEI: {m.imei} • {m.storage}
-                      </Text>
-                    </View>
-                    <View className="items-end">
-                      <Text className="text-sm font-bold text-blue-600">
-                        ₹{m.expectedSellingPrice || 0}
-                      </Text>
-                      <Text className="text-[10px] text-emerald-600 font-semibold">+ Add</Text>
-                    </View>
+                    ) : null}
                   </View>
-                </Card>
-              ))}
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#2563EB' }}>
+                      ₹{m.expectedSellingPrice || 0}
+                    </Text>
+                    <Text style={{ fontSize: 10.5, color: '#059669', fontWeight: '500' }}>+ Add</Text>
+                  </View>
+                </View>
+              </Card>
+            ))
+          )}
         </ScrollView>
       </View>
 
