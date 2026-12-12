@@ -8,11 +8,13 @@ import {
   ScrollView,
   Alert,
   Platform,
+  Image,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { pickAndUploadBillImage } from '../utils/imageUpload';
 import {
   ScreenWrapper,
   Card,
@@ -61,10 +63,13 @@ export default function InventoryScreen() {
     paymentMethod: 'Cash',
   });
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [form, setForm] = useState({
     name: '',
     category: 'Mobile cases',
+    customCategory: '',
+    compatibleModel: '',
     brand: '',
     sku: '',
     purchasePrice: '',
@@ -72,6 +77,8 @@ export default function InventoryScreen() {
     availableQuantity: '',
     minimumStockLevel: '5',
     supplier: '',
+    imageUrl: '',
+    imagePublicId: '',
   });
 
   const loadData = async () => {
@@ -107,24 +114,52 @@ export default function InventoryScreen() {
     }, [tab, search, selectedCategory, lowStockOnly])
   );
 
+  const handlePickAccessoryImage = async () => {
+    setUploadingImage(true);
+    try {
+      const uploaded = await pickAndUploadBillImage();
+      if (uploaded) {
+        setForm((prev) => ({
+          ...prev,
+          imageUrl: uploaded.url,
+          imagePublicId: uploaded.publicId || '',
+        }));
+      }
+    } catch (err) {
+      Alert.alert('Upload Failed', extractErrorMessage(err));
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleCreateProduct = async () => {
-    if (!form.name || !form.sku || !form.purchasePrice || !form.sellingPrice) {
-      Alert.alert('Validation', 'Name, SKU, purchase price, and selling price are required.');
+    const resolvedCategory =
+      form.category === 'Add New Type...' ? form.customCategory.trim() : form.category;
+    if (!form.name || !resolvedCategory || !form.sku || !form.purchasePrice || !form.sellingPrice) {
+      Alert.alert('Validation', 'Name, category, SKU, purchase price, and selling price are required.');
       return;
     }
     setSaving(true);
     try {
       await apiClient.post('/products', {
-        ...form,
+        name: form.name.trim(),
+        category: resolvedCategory,
+        compatibleModel: form.compatibleModel.trim(),
+        brand: form.brand.trim(),
+        sku: form.sku.trim(),
         purchasePrice: Number(form.purchasePrice),
         sellingPrice: Number(form.sellingPrice),
         availableQuantity: Number(form.availableQuantity) || 0,
         minimumStockLevel: Number(form.minimumStockLevel) || 5,
+        supplier: form.supplier.trim(),
+        image: form.imageUrl ? { url: form.imageUrl, publicId: form.imagePublicId } : undefined,
       });
       setAddModal(false);
       setForm({
         name: '',
         category: 'Mobile cases',
+        customCategory: '',
+        compatibleModel: '',
         brand: '',
         sku: '',
         purchasePrice: '',
@@ -132,6 +167,8 @@ export default function InventoryScreen() {
         availableQuantity: '',
         minimumStockLevel: '5',
         supplier: '',
+        imageUrl: '',
+        imagePublicId: '',
       });
       loadData();
     } catch (err) {
@@ -337,22 +374,56 @@ export default function InventoryScreen() {
             ListEmptyComponent={<EmptyState title="No accessories found" />}
             renderItem={({ item }) => {
               const isLow = item.availableQuantity <= item.minimumStockLevel;
+              const unitProfit =
+                item.purchasePrice !== undefined
+                  ? (item.sellingPrice || 0) - (item.purchasePrice || 0)
+                  : null;
               return (
                 <Card>
-                  <View className="flex-row justify-between items-start">
-                    <View className="flex-1 pr-2">
-                      <Text className="text-sm font-bold text-slate-900">{item.name}</Text>
-                      <Text className="text-xs text-slate-500 mt-0.5">
-                        {item.category} • SKU: {item.sku}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    {item.image?.url ? (
+                      <Image
+                        source={{ uri: item.image.url }}
+                        style={{ width: 52, height: 52, borderRadius: 10, marginRight: 10, borderWidth: 1, borderColor: '#E2E8F0' }}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          width: 52,
+                          height: 52,
+                          borderRadius: 10,
+                          marginRight: 10,
+                          backgroundColor: '#F1F5F9',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="cube-outline" size={22} color="#94A3B8" />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>{item.name}</Text>
+                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                        {item.category}
+                        {item.compatibleModel ? ` • Fits: ${item.compatibleModel}` : ''}
                       </Text>
-                      <View className="flex-row items-center gap-3 mt-1.5">
-                        <Text className="text-xs font-bold text-blue-600">
+                      <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                        SKU: {item.sku}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3, flexWrap: 'wrap' }}>
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#2563EB' }}>
                           Sell: ₹{item.sellingPrice}
                         </Text>
                         {isAdmin && item.purchasePrice !== undefined ? (
-                          <Text className="text-xs text-slate-500">
-                            Cost: ₹{item.purchasePrice}
-                          </Text>
+                          <>
+                            <Text style={{ fontSize: 11, color: '#64748B' }}>
+                              Buy: ₹{item.purchasePrice}
+                            </Text>
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: unitProfit >= 0 ? '#059669' : '#E11D48' }}>
+                              Profit: ₹{unitProfit}
+                            </Text>
+                          </>
                         ) : null}
                       </View>
                     </View>
@@ -529,7 +600,7 @@ export default function InventoryScreen() {
         />
         <Text className="text-xs font-semibold text-slate-700 mb-1.5">Category *</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-          {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+          {[...CATEGORIES.filter((c) => c !== 'All'), 'Add New Type...'].map((cat) => (
             <TouchableOpacity
               key={cat}
               onPress={() => setForm({ ...form, category: cat })}
@@ -545,6 +616,58 @@ export default function InventoryScreen() {
             </TouchableOpacity>
           ))}
         </ScrollView>
+        {form.category === 'Add New Type...' ? (
+          <InputField
+            label="New Accessory Type Name"
+            value={form.customCategory}
+            onChangeText={(v) => setForm({ ...form, customCategory: v })}
+            placeholder="e.g. Neckbands, Car Holders"
+            required
+          />
+        ) : null}
+        <InputField
+          label="Compatible Mobile Model (for Case / Glass Search)"
+          value={form.compatibleModel}
+          onChangeText={(v) => setForm({ ...form, compatibleModel: v })}
+          placeholder="e.g. iPhone 16 Plus, Vivo T3"
+        />
+        <TouchableOpacity
+          onPress={handlePickAccessoryImage}
+          disabled={uploadingImage}
+          style={{
+            borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: form.imageUrl ? '#10B981' : '#94A3B8',
+            backgroundColor: form.imageUrl ? '#ECFDF5' : '#FFFFFF',
+            borderRadius: 10,
+            padding: 10,
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: 7,
+            marginBottom: 10,
+          }}
+        >
+          <Ionicons
+            name={form.imageUrl ? 'checkmark-circle' : 'camera-outline'}
+            size={18}
+            color={form.imageUrl ? '#059669' : '#2563EB'}
+          />
+          <Text style={{ fontSize: 11.5, fontWeight: '600', color: form.imageUrl ? '#065F46' : '#1E293B' }}>
+            {uploadingImage
+              ? 'Uploading photo...'
+              : form.imageUrl
+              ? 'Photo Attached (Tap to change)'
+              : 'Upload Accessory Photo'}
+          </Text>
+        </TouchableOpacity>
+        {form.imageUrl ? (
+          <Image
+            source={{ uri: form.imageUrl }}
+            style={{ width: '100%', height: 110, borderRadius: 10, marginBottom: 10 }}
+            resizeMode="cover"
+          />
+        ) : null}
         <InputField
           label="SKU / Barcode"
           value={form.sku}

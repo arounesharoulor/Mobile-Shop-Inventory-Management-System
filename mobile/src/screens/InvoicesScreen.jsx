@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
@@ -13,14 +13,41 @@ import {
   LoadingView,
 } from '../components/UI';
 
+const DATE_FILTERS = [
+  ['today', 'Today'],
+  ['this_week', 'This Week'],
+  ['this_month', 'This Month'],
+  ['all', 'All Dates'],
+];
+
+const matchesDateFilter = (dateStr, filterKey) => {
+  if (filterKey === 'all' || !dateStr) return true;
+  const d = new Date(dateStr);
+  const now = new Date();
+  if (filterKey === 'today') {
+    return d.toDateString() === now.toDateString();
+  }
+  if (filterKey === 'this_week') {
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay());
+    startOfWeek.setHours(0, 0, 0, 0);
+    return d >= startOfWeek;
+  }
+  if (filterKey === 'this_month') {
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }
+  return true;
+};
+
 export default function InvoicesScreen() {
   const [invoices, setInvoices] = useState([]);
   const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
   const loadInvoices = async () => {
     try {
-      const res = await apiClient.get('/invoices', { params: { search, limit: 50 } });
+      const res = await apiClient.get('/invoices', { params: { search, limit: 100 } });
       setInvoices(res.data.data || []);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -45,69 +72,126 @@ export default function InvoicesScreen() {
       await apiClient.post('/payments/customer', {
         saleId: inv.sale,
         amount: inv.pendingAmount,
-        paymentMethod: 'UPI',
+        paymentMethod: 'Cash',
       });
-      Alert.alert('Paid', 'Pending customer balance cleared.');
+      Alert.alert('Success', 'Pending balance collected.');
       loadInvoices();
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     }
   };
 
+  const filtered = invoices.filter((inv) => matchesDateFilter(inv.invoiceDate, dateFilter));
+
   return (
     <ScreenWrapper>
-      <View className="px-4 pt-3 flex-1">
-        <Text className="text-lg font-bold text-slate-900 mb-3">Invoices</Text>
+      <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>
+        <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
+          Invoices & Dues
+        </Text>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search invoice # or customer..." />
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0 }}>
+          {DATE_FILTERS.map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              onPress={() => setDateFilter(key)}
+              style={{
+                marginRight: 8,
+                paddingHorizontal: 11,
+                paddingVertical: 6,
+                borderRadius: 8,
+                borderWidth: 1,
+                backgroundColor: dateFilter === key ? '#0F172A' : '#FFFFFF',
+                borderColor: dateFilter === key ? '#0F172A' : '#E2E8F0',
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: dateFilter === key ? '#FFFFFF' : '#475569' }}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
 
         {loading ? (
           <LoadingView />
         ) : (
           <FlatList
-            data={invoices}
+            data={filtered}
             keyExtractor={(item) => item._id}
-            ListEmptyComponent={<EmptyState title="No invoices found" />}
+            ListEmptyComponent={
+              <EmptyState title="No invoices found" subtitle="No invoices match the selected date or search." />
+            }
             renderItem={({ item }) => (
               <Card>
-                <View className="flex-row justify-between items-start">
-                  <View className="flex-1">
-                    <Text className="text-sm font-bold text-blue-600">{item.invoiceNumber}</Text>
-                    <Text className="text-xs font-semibold text-slate-900 mt-0.5">
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{item.invoiceNumber}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginTop: 2 }}>
                       {item.customerDetails?.name || 'Walk-in Customer'}
+                      {item.customerDetails?.phone ? ` (${item.customerDetails.phone})` : ''}
                     </Text>
-                    <Text className="text-[11px] text-slate-400 mt-0.5">
-                      {new Date(item.invoiceDate).toLocaleString()}
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                      {new Date(item.invoiceDate).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
                     </Text>
+                    {item.items?.length > 0 ? (
+                      <Text style={{ fontSize: 11, color: '#475569', marginTop: 3 }} numberOfLines={1}>
+                        {item.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                      </Text>
+                    ) : null}
                   </View>
                   <StatusBadge status={item.paymentStatus} />
                 </View>
 
-                <View className="mt-2 pt-2 border-t border-slate-100 flex-row justify-between items-center">
+                <View
+                  style={{
+                    marginTop: 8,
+                    paddingTop: 8,
+                    borderTopWidth: 1,
+                    borderTopColor: '#F1F5F9',
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
                   <View>
-                    <Text className="text-xs font-bold text-slate-900">
+                    <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
                       Total: ₹{item.totalAmount}
                     </Text>
                     {item.pendingAmount > 0 ? (
-                      <Text className="text-[11px] text-amber-700">
+                      <Text style={{ fontSize: 11, color: '#E11D48', fontWeight: '600' }}>
                         Pending: ₹{item.pendingAmount}
                       </Text>
                     ) : null}
                   </View>
-                  <View className="flex-row gap-2">
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
                     {item.pendingAmount > 0 ? (
                       <TouchableOpacity
                         onPress={() => handlePayDue(item)}
-                        className="bg-emerald-600 px-2.5 py-1.5 rounded-lg"
+                        style={{ backgroundColor: '#059669', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }}
                       >
-                        <Text className="text-[11px] font-semibold text-white">Collect Due</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF' }}>Collect Due</Text>
                       </TouchableOpacity>
                     ) : null}
                     <TouchableOpacity
                       onPress={() => printInvoice(item)}
-                      className="bg-slate-900 px-2.5 py-1.5 rounded-lg flex-row items-center"
+                      style={{
+                        backgroundColor: '#0F172A',
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: 8,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                      }}
                     >
                       <Ionicons name="print-outline" size={14} color="#FFF" />
-                      <Text className="text-[11px] font-semibold text-white ml-1">PDF</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginLeft: 4 }}>PDF</Text>
                     </TouchableOpacity>
                   </View>
                 </View>

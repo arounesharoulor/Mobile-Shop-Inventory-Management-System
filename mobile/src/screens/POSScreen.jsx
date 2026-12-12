@@ -7,6 +7,7 @@ import {
   Alert,
   Modal,
   Platform,
+  Image,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -265,7 +266,7 @@ export default function POSScreen() {
           </View>
         ) : null}
 
-        <SearchBar value={search} onChangeText={setSearch} placeholder="Search SKU, product, or IMEI..." />
+        <SearchBar value={search} onChangeText={setSearch} placeholder="Search mobile model, case, accessory, SKU, or IMEI..." />
 
         <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', padding: 3, borderRadius: 10, marginBottom: 10 }}>
           <TouchableOpacity
@@ -306,14 +307,35 @@ export default function POSScreen() {
               products.map((p) => (
                 <Card key={p._id} onPress={() => addProductToCart(p)}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    {p.image?.url ? (
+                      <Image
+                        source={{ uri: p.image.url }}
+                        style={{ width: 44, height: 44, borderRadius: 8, marginRight: 10, borderWidth: 1, borderColor: '#E2E8F0' }}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 8,
+                          marginRight: 10,
+                          backgroundColor: '#F1F5F9',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="cube-outline" size={18} color="#94A3B8" />
+                      </View>
+                    )}
                     <View style={{ flex: 1, marginRight: 8 }}>
                       <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>{p.name}</Text>
                       <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                        SKU: {p.sku} • Stock: {p.availableQuantity}
+                        {p.compatibleModel ? `Fits: ${p.compatibleModel} • ` : ''}SKU: {p.sku} • Stock: {p.availableQuantity}
                       </Text>
                       {isAdmin && p.purchasePrice !== undefined ? (
                         <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 1 }}>
-                          Cost: ₹{p.purchasePrice}
+                          Cost: ₹{p.purchasePrice} | Profit: ₹{(p.sellingPrice || 0) - (p.purchasePrice || 0)}
                         </Text>
                       ) : null}
                     </View>

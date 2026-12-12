@@ -193,8 +193,8 @@ const buildReportData = async (type, query) => {
       const repairDateFilter = getDateRangeFilter(query, 'repairStartDate');
 
       const [sales, repairs, expenses] = await Promise.all([
-        Sale.find({ status: 'Completed', ...saleDateFilter }),
-        RepairOrder.find({ status: { $ne: 'Cancelled' }, ...repairDateFilter }),
+        Sale.find({ status: 'Completed', ...saleDateFilter }).populate('customer', 'fullName phone'),
+        RepairOrder.find({ status: { $ne: 'Cancelled' }, ...repairDateFilter }).populate('customer', 'fullName phone'),
         Expense.find(expDateFilter),
       ]);
 
@@ -202,16 +202,65 @@ const buildReportData = async (type, query) => {
       let accCost = 0;
       let mobRev = 0;
       let mobCost = 0;
+      const accessoryProfits = [];
+      const usedMobileProfits = [];
+      const repairProfits = [];
 
       for (const s of sales) {
+        const custName = s.customer?.fullName || s.customerName || 'Walk-in Customer';
+        const custPhone = s.customer?.phone || '';
         for (const item of s.items) {
+          const itemRev = item.lineTotal || 0;
           if (item.itemType === 'product') {
-            accRev += item.lineTotal || 0;
-            accCost += (item.unitCostPrice || 0) * (item.quantity || 0);
+            const cost = (item.unitCostPrice || 0) * (item.quantity || 0);
+            accRev += itemRev;
+            accCost += cost;
+            accessoryProfits.push({
+              name: item.itemName,
+              skuOrImei: item.skuOrImei || '',
+              customerName: custName,
+              customerPhone: custPhone,
+              quantity: item.quantity || 1,
+              sellingPrice: itemRev,
+              costPrice: cost,
+              profit: itemRev - cost,
+              date: s.saleDate,
+              saleId: s.saleId,
+            });
           } else {
-            mobRev += item.lineTotal || 0;
-            mobCost += item.unitCostPrice || 0;
+            const cost = item.unitCostPrice || 0;
+            mobRev += itemRev;
+            mobCost += cost;
+            usedMobileProfits.push({
+              name: item.itemName,
+              skuOrImei: item.skuOrImei || '',
+              customerName: custName,
+              customerPhone: custPhone,
+              sellingPrice: itemRev,
+              costPrice: cost,
+              profit: itemRev - cost,
+              date: s.saleDate,
+              saleId: s.saleId,
+            });
           }
+        }
+      }
+
+      for (const r of repairs) {
+        if (r.isCustomerOwned) {
+          const rev = r.customerServiceCharge || 0;
+          const cost = r.totalRepairExpense || 0;
+          repairProfits.push({
+            name: r.mobileModel,
+            repairId: r.repairId,
+            customerName: r.customer?.fullName || 'Customer',
+            customerPhone: r.customer?.phone || '',
+            sellingPrice: rev,
+            costPrice: cost,
+            profit: rev - cost,
+            status: r.status,
+            date: r.repairStartDate,
+          });
         }
       }
 
@@ -244,6 +293,11 @@ const buildReportData = async (type, query) => {
           { metric: 'Operating & Salary Expenses', amount: operatingExp },
           { metric: 'Net Profit', amount: netProfit },
         ],
+        breakdown: {
+          accessoryProfits,
+          usedMobileProfits,
+          repairProfits,
+        },
       };
     }
 

@@ -216,70 +216,185 @@ export default function FinanceReportsScreen() {
             {loading ? (
               <LoadingView />
             ) : (
-              <Card>
-                <Text className="text-base font-bold text-slate-900 mb-3">
-                  {reportData?.title}
-                </Text>
-                {(reportData?.rows || []).length === 0 ? (
-                  <Text className="text-xs text-slate-400">No records for selected period.</Text>
-                ) : (
-                  reportData.rows.map((row, idx) => {
-                    const entries = Object.entries(row);
-                    if (entries.length === 2 && entries[0][0] === 'metric') {
-                      const val = Number(entries[1][1] || 0);
-                      const isTotal = String(entries[0][1]).toLowerCase().includes('total') || String(entries[0][1]).toLowerCase().includes('profit');
+              <>
+                {selectedReport === 'profit-loss' && reportData?.rows ? (
+                  <View
+                    style={{
+                      backgroundColor: '#0F172A',
+                      borderRadius: 14,
+                      padding: 14,
+                      marginBottom: 10,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#94A3B8', textTransform: 'uppercase' }}>
+                      Net Profit ({range ? range.replace('_', ' ') : 'All Time'})
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 22,
+                        fontWeight: '800',
+                        color:
+                          Number(reportData.rows.find((r) => r.metric === 'Net Profit')?.amount || 0) >= 0
+                            ? '#34D399'
+                            : '#FB7185',
+                        marginTop: 2,
+                      }}
+                    >
+                      ₹
+                      {Number(
+                        reportData.rows.find((r) => r.metric === 'Net Profit')?.amount || 0
+                      ).toLocaleString('en-IN')}
+                    </Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B' }}>
+                      <View>
+                        <Text style={{ fontSize: 10, color: '#94A3B8' }}>Total Revenue</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Total Revenue')?.amount || 0).toLocaleString('en-IN')}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={{ fontSize: 10, color: '#94A3B8' }}>Gross Profit</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#60A5FA' }}>
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Gross Profit')?.amount || 0).toLocaleString('en-IN')}
+                        </Text>
+                      </View>
+                      <View>
+                        <Text style={{ fontSize: 10, color: '#94A3B8' }}>Expenses</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#FBBF24' }}>
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Operating & Salary Expenses')?.amount || 0).toLocaleString('en-IN')}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+
+                <Card>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
+                    {reportData?.title}
+                  </Text>
+                  {(reportData?.rows || []).length === 0 ? (
+                    <Text style={{ fontSize: 12, color: '#94A3B8' }}>No records for selected period.</Text>
+                  ) : (
+                    reportData.rows.map((row, idx) => {
+                      const entries = Object.entries(row);
+                      if (entries.length === 2 && entries[0][0] === 'metric') {
+                        const val = Number(entries[1][1] || 0);
+                        const isTotal =
+                          String(entries[0][1]).toLowerCase().includes('total') ||
+                          String(entries[0][1]).toLowerCase().includes('profit');
+                        return (
+                          <View
+                            key={idx}
+                            style={{
+                              flexDirection: 'row',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              paddingVertical: 8,
+                              borderBottomWidth: 1,
+                              borderBottomColor: '#F1F5F9',
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 12,
+                                fontWeight: isTotal ? '700' : '500',
+                                color: isTotal ? '#0F172A' : '#475569',
+                                flex: 1,
+                                paddingRight: 8,
+                              }}
+                            >
+                              {entries[0][1]}
+                            </Text>
+                            <Text
+                              style={{
+                                fontSize: 12.5,
+                                fontWeight: '700',
+                                color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
+                              }}
+                            >
+                              ₹{val.toLocaleString('en-IN')}
+                            </Text>
+                          </View>
+                        );
+                      }
                       return (
-                        <View
-                          key={idx}
-                          style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            paddingVertical: 10,
-                            borderBottomWidth: 1,
-                            borderBottomColor: '#F1F5F9',
-                          }}
-                        >
-                          <Text
-                            maxFontSizeMultiplier={1.15}
-                            style={{
-                              fontSize: 12.5,
-                              fontWeight: isTotal ? '700' : '500',
-                              color: isTotal ? '#0F172A' : '#475569',
-                              flex: 1,
-                              paddingRight: 8,
-                            }}
-                          >
-                            {entries[0][1]}
-                          </Text>
-                          <Text
-                            maxFontSizeMultiplier={1.15}
-                            style={{
-                              fontSize: 13,
-                              fontWeight: '700',
-                              color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
-                            }}
-                          >
-                            ₹{val.toLocaleString('en-IN')}
-                          </Text>
+                        <View key={idx} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                            {entries.map(([k, v]) => (
+                              <Text key={k} style={{ fontSize: 11.5, color: '#334155' }}>
+                                <Text style={{ fontWeight: '600', color: '#0F172A', textTransform: 'capitalize' }}>{k}: </Text>
+                                {String(v)}
+                              </Text>
+                            ))}
+                          </View>
                         </View>
                       );
-                    }
-                    return (
-                      <View key={idx} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                          {entries.map(([k, v]) => (
-                            <Text key={k} maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, color: '#334155' }}>
-                              <Text style={{ fontWeight: '700', color: '#0F172A', textTransform: 'capitalize' }}>{k}: </Text>
-                              {String(v)}
-                            </Text>
-                          ))}
-                        </View>
-                      </View>
-                    );
-                  })
-                )}
-              </Card>
+                    })
+                  )}
+                </Card>
+
+                {selectedReport === 'profit-loss' && reportData?.breakdown ? (
+                  <>
+                    {[
+                      ['Accessories Profit Breakdown', reportData.breakdown.accessoryProfits || [], '#2563EB'],
+                      ['Used Mobile Profit Breakdown', reportData.breakdown.usedMobileProfits || [], '#7C3AED'],
+                      ['Customer Repair Profit Breakdown', reportData.breakdown.repairProfits || [], '#059669'],
+                    ].map(([sectionTitle, list, accent]) => (
+                      <Card key={sectionTitle}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: accent, marginBottom: 8 }}>
+                          {sectionTitle} ({list.length})
+                        </Text>
+                        {list.length === 0 ? (
+                          <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>No transactions in this period.</Text>
+                        ) : (
+                          list.map((item, idx) => (
+                            <View
+                              key={idx}
+                              style={{
+                                paddingVertical: 8,
+                                borderBottomWidth: idx < list.length - 1 ? 1 : 0,
+                                borderBottomColor: '#F1F5F9',
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <View style={{ flex: 1, marginRight: 8 }}>
+                                  <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>
+                                    {item.name}
+                                    {item.quantity > 1 ? ` (×${item.quantity})` : ''}
+                                  </Text>
+                                  <Text style={{ fontSize: 11, color: '#475569', marginTop: 1 }}>
+                                    Customer: {item.customerName}
+                                    {item.customerPhone ? ` • ${item.customerPhone}` : ''}
+                                  </Text>
+                                  <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
+                                    {item.date ? new Date(item.date).toLocaleDateString('en-IN') : ''}
+                                    {item.skuOrImei ? ` • ${item.skuOrImei}` : ''}
+                                    {item.repairId ? ` • ${item.repairId}` : ''}
+                                  </Text>
+                                </View>
+                                <View style={{ alignItems: 'flex-end' }}>
+                                  <Text
+                                    style={{
+                                      fontSize: 12.5,
+                                      fontWeight: '700',
+                                      color: item.profit >= 0 ? '#059669' : '#E11D48',
+                                    }}
+                                  >
+                                    {item.profit >= 0 ? '+' : ''}₹{Number(item.profit || 0).toLocaleString('en-IN')}
+                                  </Text>
+                                  <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+                                    Sell: ₹{item.sellingPrice} | Cost: ₹{item.costPrice}
+                                  </Text>
+                                </View>
+                              </View>
+                            </View>
+                          ))
+                        )}
+                      </Card>
+                    ))}
+                  </>
+                ) : null}
+              </>
             )}
           </ScrollView>
         ) : loading ? (

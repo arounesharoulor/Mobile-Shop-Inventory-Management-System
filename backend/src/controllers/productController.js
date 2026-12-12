@@ -25,6 +25,8 @@ const getProducts = async (req, res, next) => {
         { name: { $regex: search, $options: 'i' } },
         { brand: { $regex: search, $options: 'i' } },
         { sku: { $regex: search, $options: 'i' } },
+        { category: { $regex: search, $options: 'i' } },
+        { compatibleModel: { $regex: search, $options: 'i' } },
         { productId: { $regex: search, $options: 'i' } },
       ];
     }
@@ -57,6 +59,7 @@ const createProduct = async (req, res, next) => {
     const {
       name,
       category,
+      compatibleModel,
       brand,
       sku,
       purchasePrice,
@@ -77,7 +80,8 @@ const createProduct = async (req, res, next) => {
 
     const product = await Product.create({
       name,
-      category,
+      category: String(category).trim(),
+      compatibleModel: compatibleModel ? String(compatibleModel).trim() : '',
       brand,
       sku: sku.toUpperCase().trim(),
       purchasePrice: Number(purchasePrice),

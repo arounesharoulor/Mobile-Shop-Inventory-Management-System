@@ -29,8 +29,13 @@ const productSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: PRODUCT_CATEGORIES,
+      trim: true,
       required: [true, 'Product category is required'],
+    },
+    compatibleModel: {
+      type: String,
+      trim: true,
+      default: '',
     },
     brand: {
       type: String,
