@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import apiClient, { extractErrorMessage } from '../api/client';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import apiClient, { API_BASE_URL, extractErrorMessage } from '../api/client';
 import {
   ScreenWrapper,
   Card,
@@ -54,6 +55,7 @@ export default function FinanceReportsScreen() {
   const [loading, setLoading] = useState(true);
   const [expModal, setExpModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [expForm, setExpForm] = useState({
     category: 'shop_operating',
     title: '',
@@ -109,6 +111,32 @@ export default function FinanceReportsScreen() {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (Platform.OS !== 'web') return;
+    setExporting(true);
+    try {
+      const token = await AsyncStorage.getItem('erp_token');
+      const qs = range ? `?range=${encodeURIComponent(range)}` : '';
+      const resp = await fetch(`${API_BASE_URL}/reports/${selectedReport}/export/excel${qs}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) throw new Error('Export failed');
+      const blob = await resp.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${selectedReport}-report.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      Alert.alert('Export Error', err.message || 'Could not export report.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -217,7 +245,7 @@ export default function FinanceReportsScreen() {
               <LoadingView />
             ) : (
               <>
-                {selectedReport === 'profit-loss' && reportData?.rows ? (
+                {(selectedReport === 'profit-loss' || selectedReport === 'revenue') && reportData?.rows ? (
                   <View
                     style={{
                       backgroundColor: '#0F172A',
@@ -227,14 +255,16 @@ export default function FinanceReportsScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#94A3B8', textTransform: 'uppercase' }}>
-                      Net Profit ({range ? range.replace('_', ' ') : 'All Time'})
+                      {selectedReport === 'revenue' ? 'Total Revenue' : 'Net Profit'} ({range ? range.replace('_', ' ') : 'All Time'})
                     </Text>
                     <Text
                       style={{
                         fontSize: 22,
                         fontWeight: '800',
                         color:
-                          Number(reportData.rows.find((r) => r.metric === 'Net Profit')?.amount || 0) >= 0
+                          selectedReport === 'revenue'
+                            ? '#60A5FA'
+                            : Number(reportData.rows.find((r) => r.metric === 'Net Profit')?.amount || 0) >= 0
                             ? '#34D399'
                             : '#FB7185',
                         marginTop: 2,
@@ -242,7 +272,9 @@ export default function FinanceReportsScreen() {
                     >
                       ₹
                       {Number(
-                        reportData.rows.find((r) => r.metric === 'Net Profit')?.amount || 0
+                        reportData.rows.find(
+                          (r) => r.metric === (selectedReport === 'revenue' ? 'Total Revenue' : 'Net Profit')
+                        )?.amount || 0
                       ).toLocaleString('en-IN')}
                     </Text>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#1E293B' }}>
@@ -269,71 +301,186 @@ export default function FinanceReportsScreen() {
                 ) : null}
 
                 <Card>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
-                    {reportData?.title}
-                  </Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <View>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>
+                        {reportData?.title}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                        {(reportData?.rows || []).length} record(s)
+                      </Text>
+                    </View>
+                    {Platform.OS === 'web' ? (
+                      <TouchableOpacity
+                        onPress={handleExportExcel}
+                        disabled={exporting}
+                        style={{
+                          backgroundColor: '#059669',
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Ionicons name="download-outline" size={14} color="#FFF" />
+                        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600', marginLeft: 4 }}>
+                          {exporting ? 'Exporting...' : 'Excel (.xlsx)'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+
                   {(reportData?.rows || []).length === 0 ? (
-                    <Text style={{ fontSize: 12, color: '#94A3B8' }}>No records for selected period.</Text>
-                  ) : (
+                    <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 12 }}>
+                      No records for selected period.
+                    </Text>
+                  ) : reportData.rows[0]?.metric !== undefined ? (
                     reportData.rows.map((row, idx) => {
-                      const entries = Object.entries(row);
-                      if (entries.length === 2 && entries[0][0] === 'metric') {
-                        const val = Number(entries[1][1] || 0);
-                        const isTotal =
-                          String(entries[0][1]).toLowerCase().includes('total') ||
-                          String(entries[0][1]).toLowerCase().includes('profit');
-                        return (
-                          <View
-                            key={idx}
+                      const val = Number(row.amount || 0);
+                      const isTotal =
+                        String(row.metric).toLowerCase().includes('total') ||
+                        String(row.metric).toLowerCase().includes('profit');
+                      return (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingVertical: 8,
+                            borderBottomWidth: 1,
+                            borderBottomColor: '#F1F5F9',
+                          }}
+                        >
+                          <Text
                             style={{
-                              flexDirection: 'row',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              paddingVertical: 8,
-                              borderBottomWidth: 1,
-                              borderBottomColor: '#F1F5F9',
+                              fontSize: 12,
+                              fontWeight: isTotal ? '700' : '500',
+                              color: isTotal ? '#0F172A' : '#475569',
+                              flex: 1,
+                              paddingRight: 8,
                             }}
                           >
-                            <Text
-                              style={{
-                                fontSize: 12,
-                                fontWeight: isTotal ? '700' : '500',
-                                color: isTotal ? '#0F172A' : '#475569',
-                                flex: 1,
-                                paddingRight: 8,
-                              }}
-                            >
-                              {entries[0][1]}
-                            </Text>
-                            <Text
-                              style={{
-                                fontSize: 12.5,
-                                fontWeight: '700',
-                                color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
-                              }}
-                            >
-                              ₹{val.toLocaleString('en-IN')}
-                            </Text>
-                          </View>
-                        );
-                      }
-                      return (
-                        <View key={idx} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
-                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                            {entries.map(([k, v]) => (
-                              <Text key={k} style={{ fontSize: 11.5, color: '#334155' }}>
-                                <Text style={{ fontWeight: '600', color: '#0F172A', textTransform: 'capitalize' }}>{k}: </Text>
-                                {String(v)}
-                              </Text>
-                            ))}
-                          </View>
+                            {row.metric}
+                          </Text>
+                          <Text
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: '700',
+                              color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
+                            }}
+                          >
+                            ₹{val.toLocaleString('en-IN')}
+                          </Text>
                         </View>
                       );
                     })
+                  ) : (
+                    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ flexGrow: 1 }}>
+                      <View style={{ minWidth: '100%', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, overflow: 'hidden' }}>
+                        {/* Dark Table Header */}
+                        <View style={{ flexDirection: 'row', backgroundColor: '#0F172A', paddingVertical: 9, paddingHorizontal: 10 }}>
+                          {(reportData?.columns || Object.keys(reportData.rows[0] || {})).map((col) => (
+                            <Text
+                              key={col}
+                              style={{
+                                width: col.toLowerCase().includes('description') || col.toLowerCase().includes('name') || col.toLowerCase().includes('device') ? 175 : 108,
+                                fontSize: 10.5,
+                                fontWeight: '600',
+                                color: '#E2E8F0',
+                                paddingRight: 8,
+                              }}
+                              numberOfLines={1}
+                            >
+                              {col}
+                            </Text>
+                          ))}
+                        </View>
+
+                        {/* Table Rows */}
+                        {reportData.rows.map((row, rIdx) => {
+                          const keys = Object.keys(row);
+                          const cols = reportData?.columns || keys;
+                          return (
+                            <View
+                              key={rIdx}
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                paddingVertical: 8,
+                                paddingHorizontal: 10,
+                                backgroundColor: rIdx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                                borderTopWidth: 1,
+                                borderTopColor: '#E2E8F0',
+                              }}
+                            >
+                              {keys.map((k, cIdx) => {
+                                const colLabel = cols[cIdx] || k;
+                                const rawVal = row[k];
+                                const isMoney = [
+                                  'total',
+                                  'paid',
+                                  'pending',
+                                  'amount',
+                                  'cost',
+                                  'sellingPrice',
+                                  'stockValue',
+                                  'purchaseCost',
+                                  'repairExpenses',
+                                  'profit',
+                                  'partsCost',
+                                  'labour',
+                                  'totalExpense',
+                                ].includes(k);
+                                const isStatus = k === 'status';
+                                const w =
+                                  colLabel.toLowerCase().includes('description') ||
+                                  colLabel.toLowerCase().includes('name') ||
+                                  colLabel.toLowerCase().includes('device')
+                                    ? 175
+                                    : 108;
+
+                                if (isStatus) {
+                                  return (
+                                    <View key={k} style={{ width: w, paddingRight: 8 }}>
+                                      <StatusBadge status={String(rawVal || '-')} />
+                                    </View>
+                                  );
+                                }
+
+                                return (
+                                  <Text
+                                    key={k}
+                                    style={{
+                                      width: w,
+                                      fontSize: 11.5,
+                                      fontWeight: isMoney ? '600' : '400',
+                                      color:
+                                        k === 'profit' && Number(rawVal) < 0
+                                          ? '#E11D48'
+                                          : k === 'profit'
+                                          ? '#059669'
+                                          : k === 'pending' && Number(rawVal) > 0
+                                          ? '#D97706'
+                                          : '#0F172A',
+                                      paddingRight: 8,
+                                    }}
+                                    numberOfLines={2}
+                                  >
+                                    {isMoney ? `₹${Number(rawVal || 0).toLocaleString('en-IN')}` : String(rawVal ?? '-')}
+                                  </Text>
+                                );
+                              })}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
                   )}
                 </Card>
 
-                {selectedReport === 'profit-loss' && reportData?.breakdown ? (
+                {(selectedReport === 'profit-loss' || selectedReport === 'revenue') && reportData?.breakdown ? (
                   <>
                     {[
                       ['Accessories Profit Breakdown', reportData.breakdown.accessoryProfits || [], '#2563EB'],

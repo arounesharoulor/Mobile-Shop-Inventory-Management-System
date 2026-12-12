@@ -39,15 +39,16 @@ const buildReportData = async (type, query) => {
       const dateFilter = getDateRangeFilter(query, 'purchaseDate');
       const rows = await MobilePurchase.find(dateFilter)
         .populate('vendor', 'fullName phone')
+        .populate('sellerCustomer', 'fullName phone')
         .populate('registeredBy', 'name')
         .sort({ purchaseDate: -1 });
       return {
         title: 'Used Mobile Purchase Report',
-        columns: ['Purchase ID', 'Date', 'Vendor', 'Device', 'IMEI', 'Amount', 'Paid', 'Pending', 'Status'],
+        columns: ['Purchase ID', 'Date', 'Seller', 'Device', 'IMEI', 'Amount', 'Paid', 'Pending', 'Status'],
         rows: rows.map((p) => ({
           id: p.purchaseId,
           date: new Date(p.purchaseDate).toLocaleDateString(),
-          vendor: p.vendor?.fullName || '-',
+          vendor: p.vendor?.fullName || p.sellerCustomer?.fullName || '-',
           device: `${p.brand} ${p.model}`,
           imei: p.imei,
           amount: p.purchaseAmount,
