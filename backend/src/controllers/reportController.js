@@ -395,7 +395,11 @@ const exportReport = async (req, res, next) => {
 
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet(report.title.slice(0, 30));
-    sheet.addRow(report.columns);
+    sheet.columns = report.columns.map((h) => ({
+      header: h,
+      width: Math.max(14, String(h).length + 6),
+    }));
+    sheet.getRow(1).font = { bold: true };
     report.rows.forEach((r) => {
       sheet.addRow(Object.values(r));
     });

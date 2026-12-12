@@ -56,6 +56,7 @@ export default function FinanceReportsScreen() {
   const [expModal, setExpModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [excelModalVisible, setExcelModalVisible] = useState(false);
   const [expForm, setExpForm] = useState({
     category: 'shop_operating',
     title: '',
@@ -119,10 +120,13 @@ export default function FinanceReportsScreen() {
     setExporting(true);
     try {
       const token = await AsyncStorage.getItem('erp_token');
-      const qs = range ? `?range=${encodeURIComponent(range)}` : '';
-      const resp = await fetch(`${API_BASE_URL}/reports/${selectedReport}/export/excel${qs}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const qs = range ? `&range=${encodeURIComponent(range)}` : '';
+      const resp = await fetch(
+        `${API_BASE_URL}/reports/${selectedReport}/export?format=excel${qs}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
       if (!resp.ok) throw new Error('Export failed');
       const blob = await resp.blob();
       const url = window.URL.createObjectURL(blob);
@@ -311,23 +315,41 @@ export default function FinanceReportsScreen() {
                       </Text>
                     </View>
                     {Platform.OS === 'web' ? (
-                      <TouchableOpacity
-                        onPress={handleExportExcel}
-                        disabled={exporting}
-                        style={{
-                          backgroundColor: '#059669',
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          borderRadius: 8,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Ionicons name="download-outline" size={14} color="#FFF" />
-                        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600', marginLeft: 4 }}>
-                          {exporting ? 'Exporting...' : 'Excel (.xlsx)'}
-                        </Text>
-                      </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', gap: 6 }}>
+                        <TouchableOpacity
+                          onPress={() => setExcelModalVisible(true)}
+                          style={{
+                            backgroundColor: '#2563EB',
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Ionicons name="grid-outline" size={14} color="#FFF" />
+                          <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600', marginLeft: 4 }}>
+                            View Excel
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={handleExportExcel}
+                          disabled={exporting}
+                          style={{
+                            backgroundColor: '#059669',
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: 8,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <Ionicons name="download-outline" size={14} color="#FFF" />
+                          <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '600', marginLeft: 4 }}>
+                            {exporting ? 'Exporting...' : 'Download .xlsx'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     ) : null}
                   </View>
 
@@ -673,6 +695,99 @@ export default function FinanceReportsScreen() {
         />
         <PrimaryButton title="Save Expense" onPress={handleCreateExpense} loading={saving} />
       </AppModal>
+
+      {Platform.OS === 'web' ? (
+        <AppModal
+          visible={excelModalVisible}
+          onClose={() => setExcelModalVisible(false)}
+          title={`${reportData?.title || 'Report'} — Excel View`}
+          icon="grid-outline"
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <Text style={{ fontSize: 12, color: '#475569' }}>
+              {(reportData?.rows || []).length} row(s)
+            </Text>
+            <TouchableOpacity
+              onPress={handleExportExcel}
+              disabled={exporting}
+              style={{
+                backgroundColor: '#059669',
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 8,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <Ionicons name="download-outline" size={15} color="#FFF" />
+              <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 12, marginLeft: 5 }}>
+                {exporting ? 'Exporting...' : 'Download .xlsx'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {(reportData?.rows || []).length === 0 ? (
+            <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 16 }}>
+              No rows to display in Excel sheet.
+            </Text>
+          ) : (
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, overflow: 'hidden' }}>
+                <View style={{ flexDirection: 'row', backgroundColor: '#0F172A', paddingVertical: 8, paddingHorizontal: 10 }}>
+                  <Text style={{ width: 42, color: '#94A3B8', fontSize: 11, fontWeight: '700' }}>#</Text>
+                  {(reportData?.columns || Object.keys(reportData.rows[0] || {})).map((col) => (
+                    <Text
+                      key={col}
+                      style={{
+                        width: col.toLowerCase().includes('description') || col.toLowerCase().includes('name') || col.toLowerCase().includes('device') ? 180 : 115,
+                        color: '#FFF',
+                        fontSize: 11,
+                        fontWeight: '700',
+                        paddingRight: 8,
+                      }}
+                    >
+                      {col}
+                    </Text>
+                  ))}
+                </View>
+                {reportData.rows.map((r, rIdx) => {
+                  const vals = Object.values(r);
+                  const cols = reportData?.columns || Object.keys(r);
+                  return (
+                    <View
+                      key={rIdx}
+                      style={{
+                        flexDirection: 'row',
+                        paddingVertical: 7,
+                        paddingHorizontal: 10,
+                        backgroundColor: rIdx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                        borderTopWidth: 1,
+                        borderTopColor: '#E2E8F0',
+                      }}
+                    >
+                      <Text style={{ width: 42, fontSize: 11, color: '#64748B' }}>{rIdx + 1}</Text>
+                      {vals.map((val, cIdx) => {
+                        const col = cols[cIdx] || '';
+                        const w =
+                          col.toLowerCase().includes('description') ||
+                          col.toLowerCase().includes('name') ||
+                          col.toLowerCase().includes('device')
+                            ? 180
+                            : 115;
+                        return (
+                          <Text key={cIdx} style={{ width: w, fontSize: 11, color: '#0F172A', paddingRight: 8 }} numberOfLines={2}>
+                            {String(val ?? '-')}
+                          </Text>
+                        );
+                      })}
+                    </View>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          )}
+        </AppModal>
+      ) : null}
     </ScreenWrapper>
   );
 }
