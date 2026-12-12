@@ -42,6 +42,7 @@ export default function POSScreen() {
   const [taxRate, setTaxRate] = useState('0');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paidAmount, setPaidAmount] = useState('');
+  const [paidManuallyEdited, setPaidManuallyEdited] = useState(false);
   const [checkoutModal, setCheckoutModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -160,6 +161,12 @@ export default function POSScreen() {
   const taxNum = Number(((Math.max(0, subtotal - discNum) * (Number(taxRate) || 0)) / 100).toFixed(2));
   const totalAmount = Math.max(0, subtotal - discNum + taxNum);
 
+  React.useEffect(() => {
+    if (checkoutModal && !paidManuallyEdited) {
+      setPaidAmount(String(totalAmount));
+    }
+  }, [checkoutModal, totalAmount, paidManuallyEdited]);
+
   const printInvoiceHtml = async (invoice) => {
     await printFormattedInvoice(invoice);
   };
@@ -236,6 +243,7 @@ export default function POSScreen() {
             {cart.length > 0 ? (
               <TouchableOpacity
                 onPress={() => {
+                  setPaidManuallyEdited(false);
                   setPaidAmount(String(totalAmount));
                   setCheckoutModal(true);
                 }}
@@ -467,10 +475,29 @@ export default function POSScreen() {
                 </View>
               </View>
 
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <Text style={{ fontSize: 11, fontWeight: '500', color: '#475569' }}>
+                  Paid Amount (₹)
+                </Text>
+                {Number(paidAmount) !== totalAmount ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setPaidManuallyEdited(false);
+                      setPaidAmount(String(totalAmount));
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#2563EB' }}>
+                      Match Total (₹{totalAmount})
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
               <InputField
-                label="Paid Amount (₹)"
                 value={paidAmount}
-                onChangeText={setPaidAmount}
+                onChangeText={(v) => {
+                  setPaidManuallyEdited(true);
+                  setPaidAmount(v);
+                }}
                 keyboardType="numeric"
               />
 

@@ -61,7 +61,7 @@ export function buildInvoiceHtml(invoice) {
   <title>Invoice ${escapeHtml(invoice.invoiceNumber)}</title>
   <style>
     @page { size: A4; margin: 18mm; }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       color: #0F172A;
