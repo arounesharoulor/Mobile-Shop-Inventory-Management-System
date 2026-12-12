@@ -86,6 +86,8 @@ export default function InspectionScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
+      const timer = setInterval(loadData, 10000);
+      return () => clearInterval(timer);
     }, [])
   );
 

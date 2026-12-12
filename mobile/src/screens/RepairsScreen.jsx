@@ -108,6 +108,8 @@ export default function RepairsScreen() {
   useFocusEffect(
     useCallback(() => {
       loadData();
+      const timer = setInterval(loadData, 10000);
+      return () => clearInterval(timer);
     }, [search, repairTab])
   );
 

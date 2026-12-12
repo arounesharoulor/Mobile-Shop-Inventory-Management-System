@@ -95,6 +95,7 @@ const updateUsedMobile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Used mobile not found' });
     }
 
+    const prevPrice = mobile.expectedSellingPrice || 0;
     const allowedForAll = ['status', 'notes', 'physicalCondition', 'batteryCondition', 'displayCondition', 'brand', 'model'];
     allowedForAll.forEach((f) => {
       if (req.body[f] !== undefined) mobile[f] = req.body[f];
@@ -162,6 +163,15 @@ const updateUsedMobile = async (req, res, next) => {
         message: `${mobile.brand} ${mobile.model} (IMEI: ${mobile.imei}) is now Ready for Sale.`,
         type: 'mobile_ready_for_resale',
         targetRole: 'all',
+        relatedModel: 'UsedMobile',
+        relatedId: mobile._id,
+      });
+    } else if (req.user.role === 'admin' && mobile.expectedSellingPrice !== prevPrice) {
+      await createNotification({
+        title: 'Resale Price Updated',
+        message: `${mobile.brand} ${mobile.model} selling price set to ₹${mobile.expectedSellingPrice}.`,
+        type: 'mobile_ready_for_resale',
+        targetRole: 'employee',
         relatedModel: 'UsedMobile',
         relatedId: mobile._id,
       });

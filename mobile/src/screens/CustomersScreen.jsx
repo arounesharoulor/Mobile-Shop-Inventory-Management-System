@@ -95,6 +95,8 @@ export default function CustomersScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       fetchCustomers();
+      const timer = setInterval(() => fetchCustomers(), 10000);
+      return () => clearInterval(timer);
     }, [search])
   );
 

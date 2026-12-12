@@ -52,17 +52,34 @@ export default function POSScreen() {
         apiClient.get('/used-mobiles', { params: { readyForSale: 'true', search, limit: 50 } }),
         apiClient.get('/customers', { params: { limit: 100 } }),
       ]);
-      setProducts((pRes.data.data || []).filter((p) => p.availableQuantity > 0));
-      setReadyMobiles(mRes.data.data || []);
+      const fetchedProducts = (pRes.data.data || []).filter((p) => p.availableQuantity > 0);
+      const fetchedMobiles = mRes.data.data || [];
+      setProducts(fetchedProducts);
+      setReadyMobiles(fetchedMobiles);
       setCustomers(cRes.data.data || []);
-    } catch (err) {
-      Alert.alert('Error', extractErrorMessage(err));
+
+      // Keep cart prices synced if Admin updated selling prices in the background
+      setCart((prevCart) =>
+        prevCart.map((item) => {
+          if (item.itemType === 'used_mobile') {
+            const fresh = fetchedMobiles.find((m) => m._id === item.usedMobile);
+            if (fresh && fresh.expectedSellingPrice > 0 && item.unitSellingPrice === 0) {
+              return { ...item, unitSellingPrice: fresh.expectedSellingPrice };
+            }
+          }
+          return item;
+        })
+      );
+    } catch {
+      // Silent background refresh
     }
   };
 
   useFocusEffect(
     useCallback(() => {
       loadPosData();
+      const timer = setInterval(loadPosData, 10000);
+      return () => clearInterval(timer);
     }, [search])
   );
 
@@ -122,7 +139,20 @@ export default function POSScreen() {
 
   const updateCartItemPrice = (key, priceStr) => {
     const val = Math.max(0, Number(priceStr) || 0);
-    setCart((prev) => prev.map((i) => (i.key === key ? { ...i, unitSellingPrice: val } : i)));
+    setCart((prev) => {
+      const next = prev.map((i) => (i.key === key ? { ...i, unitSellingPrice: val } : i));
+      const nextSub = next.reduce((sum, i) => sum + i.unitSellingPrice * i.quantity, 0);
+      const nextTotal = Math.max(
+        0,
+        nextSub -
+          discNum +
+          Number(((Math.max(0, nextSub - discNum) * (Number(taxRate) || 0)) / 100).toFixed(2))
+      );
+      if (paidAmount === '' || paidAmount === '0' || Number(paidAmount) === totalAmount) {
+        setPaidAmount(String(nextTotal));
+      }
+      return next;
+    });
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.unitSellingPrice * i.quantity, 0);
