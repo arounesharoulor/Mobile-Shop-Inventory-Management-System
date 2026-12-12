@@ -38,6 +38,8 @@ export default function CustomersScreen({ navigation }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
   const [customers, setCustomers] = useState([]);
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'dues'
+  const [dueDateFilter, setDueDateFilter] = useState('all'); // 'all' | 'today' | 'this_week' | 'this_month'
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -379,6 +381,64 @@ export default function CustomersScreen({ navigation }) {
     ]);
   };
 
+  const handleCollectSaleDue = async (saleObj) => {
+    if (!saleObj?._id || !saleObj.pendingAmount) return;
+    try {
+      await apiClient.post('/payments/customer', {
+        saleId: saleObj._id,
+        amount: saleObj.pendingAmount,
+        paymentMethod: 'Cash',
+      });
+      showToast(`Collected ₹${saleObj.pendingAmount} due`, 'success', 'Due Collected');
+      fetchCustomers();
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    }
+  };
+
+  const matchesDueDate = (dateStr) => {
+    if (dueDateFilter === 'all' || !dateStr) return true;
+    const d = new Date(dateStr);
+    const now = new Date();
+    if (dueDateFilter === 'today') return d.toDateString() === now.toDateString();
+    if (dueDateFilter === 'this_week') {
+      const start = new Date(now);
+      start.setDate(now.getDate() - now.getDay());
+      start.setHours(0, 0, 0, 0);
+      return d >= start;
+    }
+    if (dueDateFilter === 'this_month') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  };
+
+  const dueCustomers = customers
+    .filter((c) => {
+      const due =
+        c.totalDueAmount ??
+        ((c.latestRepair?.pendingAmount || 0) + (c.latestSale?.pendingAmount || 0));
+      return due > 0 && matchesDueDate(c.dueDate || c.createdAt);
+    })
+    .sort((a, b) => {
+      const dueA =
+        a.totalDueAmount ??
+        ((a.latestRepair?.pendingAmount || 0) + (a.latestSale?.pendingAmount || 0));
+      const dueB =
+        b.totalDueAmount ??
+        ((b.latestRepair?.pendingAmount || 0) + (b.latestSale?.pendingAmount || 0));
+      if (dueB !== dueA) return dueB - dueA; // Highest due = highest priority
+      return new Date(a.dueDate || a.createdAt) - new Date(b.dueDate || b.createdAt);
+    });
+
+  const totalPendingDues = dueCustomers.reduce(
+    (sum, c) =>
+      sum +
+      (c.totalDueAmount ??
+        ((c.latestRepair?.pendingAmount || 0) + (c.latestSale?.pendingAmount || 0))),
+    0
+  );
+
   const COL_W = {
     customer: 150,
     phone: 110,
@@ -427,7 +487,178 @@ export default function CustomersScreen({ navigation }) {
           placeholder="Search customer name, phone, or ID..."
         />
 
-        {loading ? (
+        {/* Segregate All Customers vs Dues & Pending */}
+        <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', padding: 3, borderRadius: 10, marginBottom: 10 }}>
+          <TouchableOpacity
+            onPress={() => setActiveTab('all')}
+            style={{
+              flex: 1,
+              paddingVertical: 6.5,
+              borderRadius: 8,
+              alignItems: 'center',
+              backgroundColor: activeTab === 'all' ? '#FFFFFF' : 'transparent',
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>
+              All Customers ({customers.length})
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setActiveTab('dues')}
+            style={{
+              flex: 1,
+              paddingVertical: 6.5,
+              borderRadius: 8,
+              alignItems: 'center',
+              backgroundColor: activeTab === 'dues' ? '#FFFFFF' : 'transparent',
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '600', color: dueCustomers.length > 0 ? '#E11D48' : '#0F172A' }}>
+              Dues & Pending ({dueCustomers.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {activeTab === 'dues' ? (
+          <View style={{ flex: 1 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8, flexGrow: 0 }}>
+              {[
+                ['all', 'All Dates'],
+                ['today', 'Today'],
+                ['this_week', 'This Week'],
+                ['this_month', 'This Month'],
+              ].map(([k, lbl]) => (
+                <TouchableOpacity
+                  key={k}
+                  onPress={() => setDueDateFilter(k)}
+                  style={{
+                    marginRight: 8,
+                    paddingHorizontal: 11,
+                    paddingVertical: 5.5,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    backgroundColor: dueDateFilter === k ? '#0F172A' : '#FFFFFF',
+                    borderColor: dueDateFilter === k ? '#0F172A' : '#E2E8F0',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: dueDateFilter === k ? '#FFFFFF' : '#475569' }}>
+                    {lbl}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <View
+              style={{
+                backgroundColor: '#FFF1F2',
+                borderWidth: 1,
+                borderColor: '#FECDD3',
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                marginBottom: 10,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <View>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#9F1239' }}>
+                  Total Customer Dues (Sorted by Highest Due Priority)
+                </Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#E11D48', marginTop: 1 }}>
+                  ₹{totalPendingDues.toLocaleString('en-IN')}
+                </Text>
+              </View>
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#9F1239' }}>
+                {dueCustomers.length} customer(s)
+              </Text>
+            </View>
+
+            {dueCustomers.length === 0 ? (
+              <EmptyState
+                title="No pending dues"
+                subtitle="All customers are settled for the selected date range."
+              />
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {dueCustomers.map((c, idx) => {
+                  const dueAmt =
+                    c.totalDueAmount ??
+                    ((c.latestRepair?.pendingAmount || 0) + (c.latestSale?.pendingAmount || 0));
+                  const priority =
+                    dueAmt >= 5000
+                      ? { label: 'High Priority', bg: '#FFE4E6', fg: '#9F1239' }
+                      : dueAmt >= 1000
+                      ? { label: 'Medium Priority', bg: '#FEF3C7', fg: '#92400E' }
+                      : { label: 'Normal', bg: '#DBEAFE', fg: '#1E40AF' };
+                  const hasRepairDue = (c.latestRepair?.pendingAmount || 0) > 0;
+                  const hasSaleDue = (c.latestSale?.pendingAmount || 0) > 0;
+                  return (
+                    <View
+                      key={c._id}
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: '#E2E8F0',
+                        borderRadius: 12,
+                        padding: 12,
+                        marginBottom: 8,
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <TouchableOpacity
+                        onPress={() => navigation.navigate('CustomerDetail', { id: c._id })}
+                        style={{ flex: 1, marginRight: 10 }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                            #{idx + 1} {c.fullName}
+                          </Text>
+                          <View style={{ backgroundColor: priority.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                            <Text style={{ fontSize: 10, fontWeight: '600', color: priority.fg }}>
+                              {priority.label}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                          {c.phone} • Date: {fmtDate(c.dueDate || c.createdAt)}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                          {hasRepairDue ? `Repair: ${c.latestRepair.mobileModel}` : ''}
+                          {hasRepairDue && hasSaleDue ? ' | ' : ''}
+                          {hasSaleDue ? `POS: ${c.latestSale.itemsSummary}` : ''}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#E11D48' }}>
+                          Due: ₹{dueAmt.toLocaleString('en-IN')}
+                        </Text>
+                        {hasRepairDue ? (
+                          <TouchableOpacity
+                            onPress={() => openReturnModal(c)}
+                            style={{ backgroundColor: '#059669', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 }}
+                          >
+                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#FFF' }}>Pay Repair</Text>
+                          </TouchableOpacity>
+                        ) : isAdmin && hasSaleDue ? (
+                          <TouchableOpacity
+                            onPress={() => handleCollectSaleDue(c.latestSale)}
+                            style={{ backgroundColor: '#059669', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 }}
+                          >
+                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#FFF' }}>Collect Due</Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        ) : loading ? (
           <LoadingView />
         ) : customers.length === 0 ? (
           <EmptyState

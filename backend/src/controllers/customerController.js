@@ -71,8 +71,10 @@ const getCustomers = async (req, res, next) => {
           paidAmount: s.paidAmount || 0,
           pendingAmount: s.pendingAmount || 0,
           paymentStatus: s.paymentStatus || 'Paid',
+          totalSalePending: 0,
         };
       }
+      saleMap[cid].totalSalePending += s.pendingAmount || 0;
     }
 
     const usedMobileIds = usedMobiles.map((m) => m._id);
@@ -125,19 +127,33 @@ const getCustomers = async (req, res, next) => {
             paymentStatus: r.paymentStatus,
           },
           totalPaid: 0,
+          totalPending: 0,
         };
       }
       repairMap[cid].totalPaid += r.paidAmount || 0;
+      if (r.status !== 'Cancelled') {
+        repairMap[cid].totalPending += r.pendingAmount || 0;
+      }
     }
 
     const enriched = customers.map((c) => {
-      const info = repairMap[String(c._id)] || { latestRepair: null, totalPaid: 0 };
+      const info = repairMap[String(c._id)] || { latestRepair: null, totalPaid: 0, totalPending: 0 };
+      const saleInfo = saleMap[String(c._id)] || null;
+      const totalDueAmount = (info.totalPending || 0) + (saleInfo?.totalSalePending || 0);
+      const dueDate =
+        (info.latestRepair?.pendingAmount > 0 && info.latestRepair?.repairStartDate) ||
+        (saleInfo?.pendingAmount > 0 && saleInfo?.saleDate) ||
+        info.latestRepair?.repairStartDate ||
+        saleInfo?.saleDate ||
+        c.createdAt;
       return {
         ...c.toObject(),
         latestRepair: info.latestRepair,
         latestUsedMobile: usedMobileMap[String(c._id)] || null,
-        latestSale: saleMap[String(c._id)] || null,
+        latestSale: saleInfo,
         totalRepairPaid: info.totalPaid,
+        totalDueAmount,
+        dueDate,
       };
     });
 
