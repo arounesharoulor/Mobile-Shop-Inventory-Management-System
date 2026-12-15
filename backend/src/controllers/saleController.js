@@ -317,13 +317,52 @@ const createSale = async (req, res, next) => {
     if (pending > 0) {
       await createNotification({
         title: 'Pending Customer Payment',
-        message: `Invoice ${invoice.invoiceNumber} for ${sale.customerName} has pending balance of ${pending}.`,
+        message: `Invoice ${invoice.invoiceNumber} for ${sale.customerName} has pending balance of ₹${pending.toLocaleString('en-IN')}.`,
         type: 'pending_customer_payment',
         targetRole: 'all',
         relatedModel: 'Invoice',
         relatedId: invoice._id,
       });
     }
+
+    const totalItemDiscounts = resolvedItems.reduce((sum, i) => sum + (i.discount || 0), 0);
+    const totalDiscountGiven = Number((billDiscount + totalItemDiscounts).toFixed(2));
+    const saleDateLabel = new Date(sale.saleDate).toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const itemSummary = resolvedItems
+      .map(
+        (i) =>
+          `${i.name}${i.skuOrImei ? ` (${i.skuOrImei})` : ''} x${i.quantity} @ ₹${Number(
+            i.unitSellingPrice || 0
+          ).toLocaleString('en-IN')} = ₹${Number(i.lineTotal || 0).toLocaleString('en-IN')}`
+      )
+      .join(', ');
+    const saleLabel =
+      saleType === 'used_mobile'
+        ? 'Used Mobile Sold'
+        : saleType === 'mixed'
+        ? 'Mobile & Accessories Sold'
+        : 'Accessories Sold';
+
+    await createNotification({
+      title: `${saleLabel} • ${invoice.invoiceNumber}`,
+      message: `By ${req.user.name} (${req.user.role}) on ${saleDateLabel} | Customer: ${sale.customerName} | Items: ${itemSummary} | Discount: ₹${totalDiscountGiven.toLocaleString(
+        'en-IN'
+      )} | Tax (${effectiveTaxRate}%): ₹${taxAmount.toLocaleString('en-IN')} | Total: ₹${totalAmount.toLocaleString(
+        'en-IN'
+      )} | Paid: ₹${paid.toLocaleString('en-IN')}${
+        pending > 0 ? ` | Due: ₹${pending.toLocaleString('en-IN')}` : ''
+      }`,
+      type: 'sale_invoice_generated',
+      targetRole: 'admin',
+      relatedModel: 'Invoice',
+      relatedId: invoice._id,
+    });
 
     await logActivity({
       action: 'CREATE_SALE',

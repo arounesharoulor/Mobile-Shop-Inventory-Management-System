@@ -4,9 +4,12 @@ const Customer = require('../models/Customer');
 const SparePart = require('../models/SparePart');
 const StockMovement = require('../models/StockMovement');
 const Payment = require('../models/Payment');
+const Invoice = require('../models/Invoice');
+const ShopSettings = require('../models/ShopSettings');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 const { getPagination, getDateRangeFilter } = require('../utils/pagination');
 const { sanitizeRepairForRole } = require('../utils/sanitizer');
+const { generateCode } = require('../utils/idGenerator');
 
 const syncUsedMobileRepairCost = async (usedMobileId) => {
   if (!usedMobileId) return;
@@ -328,6 +331,109 @@ const updateRepair = async (req, res, next) => {
 
     await repair.save();
 
+    let repairInvoice = null;
+    if (
+      repair.isCustomerOwned &&
+      (['Completed', 'Delivered'].includes(repair.status) ||
+        (repair.paidAmount || 0) > 0 ||
+        req.body.generateInvoice)
+    ) {
+      const settings = (await ShopSettings.findOne()) || {
+        shopName: 'SmartMobile Hub & Repair ERP',
+        address: '123 Tech Plaza, Main Market Road',
+        phone: '+91 9876543210',
+        gstNumber: '',
+        defaultTaxRate: 0,
+        invoicePrefix: 'INV',
+      };
+      const customerDoc = repair.customer ? await Customer.findById(repair.customer) : null;
+      const subtotal = Number(repair.customerServiceCharge || 0);
+      const discount = Math.max(0, Number(req.body.discount) || 0);
+      const effectiveTaxRate =
+        req.body.taxRate !== undefined ? Number(req.body.taxRate) : settings.defaultTaxRate || 0;
+      const taxable = Math.max(0, subtotal - discount);
+      const taxAmount = Number(((taxable * effectiveTaxRate) / 100).toFixed(2));
+      const totalAmount = Number((taxable + taxAmount).toFixed(2));
+      const paid = Math.min(totalAmount, Math.max(0, Number(repair.paidAmount) || 0));
+      const pending = Number(Math.max(0, totalAmount - paid).toFixed(2));
+      const invPayStatus =
+        pending === 0 && totalAmount > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Pending';
+      const method = req.body.paymentMethod || 'Cash';
+
+      const invPayload = {
+        invoiceDate: new Date(),
+        repairOrder: repair._id,
+        customer: customerDoc ? customerDoc._id : repair.customer || undefined,
+        shopDetails: {
+          shopName: settings.shopName,
+          address: settings.address,
+          phone: settings.phone,
+          gstNumber: settings.gstNumber || '',
+        },
+        customerDetails: {
+          name: customerDoc?.fullName || 'Customer',
+          phone: customerDoc?.phone || '',
+          address: customerDoc?.address || '',
+        },
+        items: [
+          {
+            name: `${repair.mobileModel} — Repair (${repair.repairId})`,
+            skuOrImei: repair.imei || repair.repairId,
+            quantity: 1,
+            unitPrice: subtotal,
+            discount,
+            total: Math.max(0, subtotal - discount),
+          },
+        ],
+        subtotal,
+        discount,
+        taxRate: effectiveTaxRate,
+        taxAmount,
+        totalAmount,
+        paidAmount: paid,
+        pendingAmount: pending,
+        paymentMethod: method,
+        paymentStatus: invPayStatus,
+      };
+
+      repairInvoice = await Invoice.findOne({ repairOrder: repair._id });
+      const isNewInvoice = !repairInvoice;
+      if (repairInvoice) {
+        Object.assign(repairInvoice, invPayload);
+        await repairInvoice.save();
+      } else {
+        repairInvoice = await Invoice.create({
+          ...invPayload,
+          invoiceNumber: generateCode(settings.invoicePrefix || 'INV'),
+          createdBy: req.user._id,
+        });
+      }
+
+      if (isNewInvoice || (req.body.status && req.body.status !== prevStatus) || req.body.paidAmount !== undefined) {
+        const repairDateLabel = new Date(repairInvoice.invoiceDate).toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        await createNotification({
+          title: `Repair Invoice • ${repairInvoice.invoiceNumber}`,
+          message: `By ${req.user.name} (${req.user.role}) on ${repairDateLabel} | Customer: ${invPayload.customerDetails.name} | Device: ${repair.mobileModel} (${repair.repairId}) | Charge: ₹${subtotal.toLocaleString(
+            'en-IN'
+          )} | Discount: ₹${discount.toLocaleString('en-IN')} | Tax (${effectiveTaxRate}%): ₹${taxAmount.toLocaleString(
+            'en-IN'
+          )} | Total: ₹${totalAmount.toLocaleString('en-IN')} | Paid: ₹${paid.toLocaleString(
+            'en-IN'
+          )}${pending > 0 ? ` | Due: ₹${pending.toLocaleString('en-IN')}` : ''}`,
+          type: 'repair_invoice_generated',
+          targetRole: 'admin',
+          relatedModel: 'Invoice',
+          relatedId: repairInvoice._id,
+        });
+      }
+    }
+
     if (!repair.isCustomerOwned && repair.usedMobile) {
       await syncUsedMobileRepairCost(repair.usedMobile);
       const mobile = await UsedMobile.findById(repair.usedMobile);
@@ -382,6 +488,7 @@ const updateRepair = async (req, res, next) => {
     res.json({
       success: true,
       data: sanitizeRepairForRole(repair, req.user.role),
+      invoice: repairInvoice || undefined,
     });
   } catch (err) {
     next(err);
@@ -406,6 +513,7 @@ const getRepairById = async (req, res, next) => {
     res.json({
       success: true,
       data: sanitizeRepairForRole(repair, req.user.role),
+      invoice: repairInvoice || undefined,
     });
   } catch (err) {
     next(err);

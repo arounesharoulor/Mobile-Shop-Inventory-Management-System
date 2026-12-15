@@ -45,24 +45,38 @@ export default function NotificationsScreen() {
             data={items}
             keyExtractor={(i) => i._id}
             ListEmptyComponent={<EmptyState title="All caught up!" subtitle="No new alerts." />}
-            renderItem={({ item }) => (
-              <Card
-                onPress={() => markRead(item._id)}
-                style={
-                  item.isRead
-                    ? { opacity: 0.7 }
-                    : { borderColor: '#93C5FD', backgroundColor: '#EFF6FF' }
-                }
-              >
-                <View className="flex-row justify-between items-center mb-1">
-                  <Text className="text-xs font-bold text-blue-700">{item.title}</Text>
-                  <Text className="text-[10px] text-slate-400">
-                    {new Date(item.createdAt).toLocaleDateString()}
-                  </Text>
-                </View>
-                <Text className="text-xs text-slate-800">{item.message}</Text>
-              </Card>
-            )}
+            renderItem={({ item }) => {
+              const isInvoiceAlert =
+                item.type === 'sale_invoice_generated' || item.type === 'repair_invoice_generated';
+              const accentBg = isInvoiceAlert ? '#ECFDF5' : '#EFF6FF';
+              const accentBorder = isInvoiceAlert ? '#6EE7B7' : '#93C5FD';
+              const titleColor = isInvoiceAlert ? '#047857' : '#1D4ED8';
+              return (
+                <Card
+                  onPress={() => markRead(item._id)}
+                  style={
+                    item.isRead
+                      ? { opacity: 0.72 }
+                      : { borderColor: accentBorder, backgroundColor: accentBg }
+                  }
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: titleColor, flex: 1, marginRight: 8 }} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: '#64748B' }}>
+                      {new Date(item.createdAt).toLocaleString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 12, color: '#1E293B', lineHeight: 17 }}>{item.message}</Text>
+                </Card>
+              );
+            }}
           />
         )}
       </View>

@@ -10,6 +10,8 @@ const NOTIFICATION_TYPES = [
   'new_mobile_purchase',
   'mobile_ready_for_resale',
   'daily_sales_summary',
+  'sale_invoice_generated',
+  'repair_invoice_generated',
 ];
 
 const notificationSchema = new mongoose.Schema(
