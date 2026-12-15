@@ -136,6 +136,91 @@ const createProduct = async (req, res, next) => {
   }
 };
 
+// @desc    Bulk create accessory product variants (e.g. same case for multiple mobile models)
+// @route   POST /api/products/bulk
+// @access  Admin
+const createProductsBulk = async (req, res, next) => {
+  try {
+    const { baseName = '', category, brand = '', supplier = '', variants = [] } = req.body;
+    if (!category || !Array.isArray(variants) || variants.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category and at least one product variant are required',
+      });
+    }
+
+    const created = [];
+    for (let idx = 0; idx < variants.length; idx++) {
+      const v = variants[idx];
+      const modelLabel = (v.compatibleModel || '').trim();
+      const resolvedName = (
+        v.name ||
+        (baseName && modelLabel ? `${baseName} - ${modelLabel}` : baseName || modelLabel)
+      ).trim();
+
+      if (!resolvedName || v.purchasePrice === undefined || v.sellingPrice === undefined) {
+        return res.status(400).json({
+          success: false,
+          message: `Variant #${idx + 1} requires a name/model, purchase price, and selling price`,
+        });
+      }
+
+      const rawSku = (v.sku || '').trim();
+      const resolvedSku = rawSku
+        ? rawSku.toUpperCase()
+        : `ACC-${Date.now().toString().slice(-5)}-${idx + 1}-${Math.random()
+            .toString(36)
+            .slice(2, 5)
+            .toUpperCase()}`;
+
+      const product = await Product.create({
+        name: resolvedName,
+        category: String(category).trim(),
+        compatibleModel: modelLabel,
+        brand: (v.brand || brand || '').trim(),
+        sku: resolvedSku,
+        purchasePrice: Number(v.purchasePrice),
+        sellingPrice: Number(v.sellingPrice),
+        availableQuantity: Number(v.availableQuantity) || 0,
+        minimumStockLevel: Number(v.minimumStockLevel) || 5,
+        supplier: (v.supplier || supplier || '').trim(),
+        image: v.image?.url ? v.image : undefined,
+        createdBy: req.user._id,
+      });
+
+      if (product.availableQuantity > 0) {
+        await StockMovement.create({
+          itemType: 'product',
+          product: product._id,
+          movementType: 'purchase',
+          quantityChange: product.availableQuantity,
+          previousStock: 0,
+          newStock: product.availableQuantity,
+          referenceType: 'initial_stock',
+          referenceId: product._id,
+          notes: 'Initial bulk variant stock',
+          performedBy: req.user._id,
+        });
+      }
+
+      created.push(product);
+    }
+
+    await logActivity({
+      action: 'BULK_CREATE_PRODUCT',
+      module: 'Products',
+      entityType: 'Product',
+      description: `Added ${created.length} ${category} variant(s)${baseName ? ` (${baseName})` : ''}`,
+      user: req.user,
+      ipAddress: req.ip,
+    });
+
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // @desc    Get single product with stock movement & sales history
 // @route   GET /api/products/:id
 // @access  Employee / Admin
@@ -246,6 +331,7 @@ const deleteProduct = async (req, res, next) => {
 module.exports = {
   getProducts,
   createProduct,
+  createProductsBulk,
   getProductById,
   updateProduct,
   deleteProduct,

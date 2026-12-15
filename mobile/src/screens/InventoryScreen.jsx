@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { pickAndUploadBillImage } from '../utils/imageUpload';
+import { MOBILE_MODELS } from '../constants/mobileCatalog';
 import {
   ScreenWrapper,
   Card,
@@ -25,6 +26,7 @@ import {
   EmptyState,
   LoadingView,
   AppModal,
+  DropdownSelect,
 } from '../components/UI';
 
 const CATEGORIES = [
@@ -63,22 +65,27 @@ export default function InventoryScreen() {
     paymentMethod: 'Cash',
   });
   const [saving, setSaving] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingIdx, setUploadingIdx] = useState(null);
+
+  const createEmptyVariant = (prev = null) => ({
+    compatibleModel: '',
+    customModel: '',
+    sku: '',
+    purchasePrice: prev?.purchasePrice || '',
+    sellingPrice: prev?.sellingPrice || '',
+    availableQuantity: prev?.availableQuantity || '1',
+    minimumStockLevel: prev?.minimumStockLevel || '5',
+    imageUrl: '',
+    imagePublicId: '',
+  });
 
   const [form, setForm] = useState({
     name: '',
     category: 'Mobile cases',
     customCategory: '',
-    compatibleModel: '',
     brand: '',
-    sku: '',
-    purchasePrice: '',
-    sellingPrice: '',
-    availableQuantity: '',
-    minimumStockLevel: '5',
     supplier: '',
-    imageUrl: '',
-    imagePublicId: '',
+    variants: [createEmptyVariant()],
   });
 
   const loadData = async () => {
@@ -114,63 +121,94 @@ export default function InventoryScreen() {
     }, [tab, search, selectedCategory, lowStockOnly])
   );
 
-  const handlePickAccessoryImage = async () => {
-    setUploadingImage(true);
+  const updateVariant = (idx, patch) => {
+    setForm((prev) => ({
+      ...prev,
+      variants: prev.variants.map((v, i) => (i === idx ? { ...v, ...patch } : v)),
+    }));
+  };
+
+  const addVariantRow = () => {
+    setForm((prev) => ({
+      ...prev,
+      variants: [...prev.variants, createEmptyVariant(prev.variants[prev.variants.length - 1])],
+    }));
+  };
+
+  const removeVariantRow = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      variants: prev.variants.length > 1 ? prev.variants.filter((_, i) => i !== idx) : prev.variants,
+    }));
+  };
+
+  const handlePickVariantImage = async (idx) => {
+    setUploadingIdx(idx);
     try {
       const uploaded = await pickAndUploadBillImage();
       if (uploaded) {
-        setForm((prev) => ({
-          ...prev,
+        updateVariant(idx, {
           imageUrl: uploaded.url,
           imagePublicId: uploaded.publicId || '',
-        }));
+        });
       }
     } catch (err) {
       Alert.alert('Upload Failed', extractErrorMessage(err));
     } finally {
-      setUploadingImage(false);
+      setUploadingIdx(null);
     }
   };
 
   const handleCreateProduct = async () => {
     const resolvedCategory =
       form.category === 'Add New Type...' ? form.customCategory.trim() : form.category;
-    if (!form.name || !resolvedCategory || !form.sku || !form.purchasePrice || !form.sellingPrice) {
-      Alert.alert('Validation', 'Name, category, SKU, purchase price, and selling price are required.');
+    if (!form.name.trim() || !resolvedCategory) {
+      Alert.alert('Validation', 'Product name and category are required.');
       return;
     }
+
+    for (let i = 0; i < form.variants.length; i++) {
+      const v = form.variants[i];
+      if (!v.purchasePrice || !v.sellingPrice) {
+        Alert.alert('Validation', `Variant #${i + 1}: Purchase Price and Selling Price are required.`);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
-      await apiClient.post('/products', {
-        name: form.name.trim(),
+      await apiClient.post('/products/bulk', {
+        baseName: form.name.trim(),
         category: resolvedCategory,
-        compatibleModel: form.compatibleModel.trim(),
         brand: form.brand.trim(),
-        sku: form.sku.trim(),
-        purchasePrice: Number(form.purchasePrice),
-        sellingPrice: Number(form.sellingPrice),
-        availableQuantity: Number(form.availableQuantity) || 0,
-        minimumStockLevel: Number(form.minimumStockLevel) || 5,
         supplier: form.supplier.trim(),
-        image: form.imageUrl ? { url: form.imageUrl, publicId: form.imagePublicId } : undefined,
+        variants: form.variants.map((v) => {
+          const modelStr =
+            v.compatibleModel === 'Other (Custom Model)'
+              ? v.customModel.trim()
+              : v.compatibleModel.trim();
+          return {
+            compatibleModel: modelStr,
+            sku: v.sku.trim(),
+            purchasePrice: Number(v.purchasePrice),
+            sellingPrice: Number(v.sellingPrice),
+            availableQuantity: Number(v.availableQuantity) || 0,
+            minimumStockLevel: Number(v.minimumStockLevel) || 5,
+            image: v.imageUrl ? { url: v.imageUrl, publicId: v.imagePublicId } : undefined,
+          };
+        }),
       });
       setAddModal(false);
       setForm({
         name: '',
         category: 'Mobile cases',
         customCategory: '',
-        compatibleModel: '',
         brand: '',
-        sku: '',
-        purchasePrice: '',
-        sellingPrice: '',
-        availableQuantity: '',
-        minimumStockLevel: '5',
         supplier: '',
-        imageUrl: '',
-        imagePublicId: '',
+        variants: [createEmptyVariant()],
       });
       loadData();
+      Alert.alert('Saved', `${form.variants.length} accessory variant(s) added to inventory.`);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -591,11 +629,12 @@ export default function InventoryScreen() {
       </View>
 
       {/* Admin Add Product Modal */}
-      <AppModal visible={addModal} onClose={() => setAddModal(false)} title="Add Accessory Product">
+      <AppModal visible={addModal} onClose={() => setAddModal(false)} title="Add Accessory & Model Variants">
         <InputField
-          label="Product Name"
+          label="Base Product Name"
           value={form.name}
           onChangeText={(v) => setForm({ ...form, name: v })}
+          placeholder="e.g. Silicone MagSafe Case, 20W Charger"
           required
         />
         <Text className="text-xs font-semibold text-slate-700 mb-1.5">Category *</Text>
@@ -625,94 +664,153 @@ export default function InventoryScreen() {
             required
           />
         ) : null}
-        <InputField
-          label="Compatible Mobile Model (for Case / Glass Search)"
-          value={form.compatibleModel}
-          onChangeText={(v) => setForm({ ...form, compatibleModel: v })}
-          placeholder="e.g. iPhone 16 Plus, Vivo T3"
-        />
-        <TouchableOpacity
-          onPress={handlePickAccessoryImage}
-          disabled={uploadingImage}
-          style={{
-            borderWidth: 1.5,
-            borderStyle: 'dashed',
-            borderColor: form.imageUrl ? '#10B981' : '#94A3B8',
-            backgroundColor: form.imageUrl ? '#ECFDF5' : '#FFFFFF',
-            borderRadius: 10,
-            padding: 10,
-            alignItems: 'center',
-            flexDirection: 'row',
-            justifyContent: 'center',
-            gap: 7,
-            marginBottom: 10,
-          }}
-        >
-          <Ionicons
-            name={form.imageUrl ? 'checkmark-circle' : 'camera-outline'}
-            size={18}
-            color={form.imageUrl ? '#059669' : '#2563EB'}
-          />
-          <Text style={{ fontSize: 11.5, fontWeight: '600', color: form.imageUrl ? '#065F46' : '#1E293B' }}>
-            {uploadingImage
-              ? 'Uploading photo...'
-              : form.imageUrl
-              ? 'Photo Attached (Tap to change)'
-              : 'Upload Accessory Photo'}
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, marginTop: 4 }}>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+            Model Variants ({form.variants.length})
           </Text>
-        </TouchableOpacity>
-        {form.imageUrl ? (
-          <Image
-            source={{ uri: form.imageUrl }}
-            style={{ width: '100%', height: 110, borderRadius: 10, marginBottom: 10 }}
-            resizeMode="cover"
-          />
-        ) : null}
-        <InputField
-          label="SKU / Barcode"
-          value={form.sku}
-          onChangeText={(v) => setForm({ ...form, sku: v })}
-          required
+          <TouchableOpacity
+            onPress={addVariantRow}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#EFF6FF',
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 8,
+            }}
+          >
+            <Ionicons name="add-circle-outline" size={14} color="#2563EB" />
+            <Text style={{ fontSize: 11, fontWeight: '600', color: '#2563EB', marginLeft: 4 }}>
+              Add Another Model
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {form.variants.map((v, idx) => (
+          <View
+            key={idx}
+            style={{
+              backgroundColor: '#F8FAFC',
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              borderRadius: 12,
+              padding: 10,
+              marginBottom: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#475569' }}>
+                Variant #{idx + 1}
+              </Text>
+              {form.variants.length > 1 ? (
+                <TouchableOpacity onPress={() => removeVariantRow(idx)}>
+                  <Ionicons name="close-circle-outline" size={18} color="#E11D48" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <DropdownSelect
+              label="Mobile Model / Variant (Optional)"
+              value={v.compatibleModel}
+              options={MOBILE_MODELS}
+              onSelect={(val) => updateVariant(idx, { compatibleModel: val })}
+              placeholder="Select phone model (e.g. iPhone 16 Plus)"
+            />
+            {v.compatibleModel === 'Other (Custom Model)' ? (
+              <InputField
+                label="Custom Model / Variant Name"
+                value={v.customModel}
+                onChangeText={(val) => updateVariant(idx, { customModel: val })}
+                placeholder="e.g. Universal, 1m Type-C, Red"
+              />
+            ) : null}
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="Purchase Price (₹)"
+                  value={v.purchasePrice}
+                  onChangeText={(val) => updateVariant(idx, { purchasePrice: val })}
+                  keyboardType="numeric"
+                  required
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="Selling Price (₹)"
+                  value={v.sellingPrice}
+                  onChangeText={(val) => updateVariant(idx, { sellingPrice: val })}
+                  keyboardType="numeric"
+                  required
+                />
+              </View>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="Initial Stock"
+                  value={v.availableQuantity}
+                  onChangeText={(val) => updateVariant(idx, { availableQuantity: val })}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  label="SKU (Optional)"
+                  value={v.sku}
+                  onChangeText={(val) => updateVariant(idx, { sku: val })}
+                  placeholder="Auto if blank"
+                />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => handlePickVariantImage(idx)}
+              disabled={uploadingIdx === idx}
+              style={{
+                borderWidth: 1.5,
+                borderStyle: 'dashed',
+                borderColor: v.imageUrl ? '#10B981' : '#94A3B8',
+                backgroundColor: v.imageUrl ? '#ECFDF5' : '#FFFFFF',
+                borderRadius: 9,
+                padding: 8,
+                alignItems: 'center',
+                flexDirection: 'row',
+                justifyContent: 'center',
+                gap: 6,
+              }}
+            >
+              <Ionicons
+                name={v.imageUrl ? 'checkmark-circle' : 'camera-outline'}
+                size={16}
+                color={v.imageUrl ? '#059669' : '#2563EB'}
+              />
+              <Text style={{ fontSize: 11, fontWeight: '600', color: v.imageUrl ? '#065F46' : '#1E293B' }}>
+                {uploadingIdx === idx
+                  ? 'Uploading photo...'
+                  : v.imageUrl
+                  ? 'Model Photo Attached (Tap to change)'
+                  : 'Upload Model Photo'}
+              </Text>
+            </TouchableOpacity>
+            {v.imageUrl ? (
+              <Image
+                source={{ uri: v.imageUrl }}
+                style={{ width: '100%', height: 95, borderRadius: 8, marginTop: 6 }}
+                resizeMode="cover"
+              />
+            ) : null}
+          </View>
+        ))}
+
+        <PrimaryButton
+          title={`Save ${form.variants.length > 1 ? `All ${form.variants.length} Variants` : 'Product'}`}
+          onPress={handleCreateProduct}
+          loading={saving}
+          style={{ marginTop: 4 }}
         />
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <InputField
-              label="Purchase Price (₹)"
-              value={form.purchasePrice}
-              onChangeText={(v) => setForm({ ...form, purchasePrice: v })}
-              keyboardType="numeric"
-              required
-            />
-          </View>
-          <View className="flex-1">
-            <InputField
-              label="Selling Price (₹)"
-              value={form.sellingPrice}
-              onChangeText={(v) => setForm({ ...form, sellingPrice: v })}
-              keyboardType="numeric"
-              required
-            />
-          </View>
-        </View>
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <InputField
-              label="Initial Stock"
-              value={form.availableQuantity}
-              onChangeText={(v) => setForm({ ...form, availableQuantity: v })}
-              keyboardType="numeric"
-            />
-          </View>
-          <View className="flex-1">
-            <InputField
-              label="Min Stock Alert"
-              value={form.minimumStockLevel}
-              onChangeText={(v) => setForm({ ...form, minimumStockLevel: v })}
-              keyboardType="numeric"
-            />
-          </View>
-        </View>
-        <PrimaryButton title="Save Product" onPress={handleCreateProduct} loading={saving} style={{ marginTop: 4 }} />
       </AppModal>
 
       {/* Sell Used Mobile to Customer Modal */}

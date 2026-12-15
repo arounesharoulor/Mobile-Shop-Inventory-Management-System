@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   getProducts,
   createProduct,
+  createProductsBulk,
   getProductById,
   updateProduct,
   deleteProduct,
@@ -11,6 +12,7 @@ const { protect, adminOnly, employeeOrAdmin } = require('../middleware/authMiddl
 
 router.use(protect);
 
+router.post('/bulk', adminOnly, createProductsBulk);
 router.route('/').get(employeeOrAdmin, getProducts).post(adminOnly, createProduct);
 router
   .route('/:id')
