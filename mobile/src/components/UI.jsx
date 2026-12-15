@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-native-svg';
 
 export const ScreenWrapper = ({ children, scrollable = false }) => {
   if (scrollable) {
@@ -475,11 +476,14 @@ export const LineGraphChart = ({
   data = [],
   currency = '₹',
   lineColor = '#2563EB',
-  fillColor = 'rgba(37, 99, 235, 0.10)',
   badge = 'GRAPH',
 }) => {
   const [plotWidth, setPlotWidth] = React.useState(0);
+  const [selectedIndex, setSelectedIndex] = React.useState(null);
+  const rawId = React.useId ? React.useId() : Math.random().toString(36).slice(2);
+  const gradId = `areaGrad_${String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   const isWeb = Platform.OS === 'web';
+
   const formatCompact = (v) => {
     const num = Number(v || 0);
     const abs = Math.abs(num);
@@ -489,12 +493,17 @@ export const LineGraphChart = ({
     return `${sign}${currency}${Math.round(abs)}`;
   };
 
-  const maxVal = Math.max(1, ...data.map((d) => Number(d.value || 0)));
+  const formatFull = (v) => `${currency}${Number(v || 0).toLocaleString('en-IN')}`;
+
+  const totalValue = data.reduce((sum, d) => sum + Number(d.value || 0), 0);
+  const rawMax = Math.max(0, ...data.map((d) => Number(d.value || 0)));
+  const maxVal = rawMax > 0 ? Math.ceil(rawMax * 1.12) : 1000;
   const minVal = Math.min(0, ...data.map((d) => Number(d.value || 0)));
   const range = maxVal - minVal || 1;
-  const plotHeight = 132;
-  const topPad = 22;
-  const bottomPad = 10;
+
+  const plotHeight = 148;
+  const topPad = 14;
+  const bottomPad = 12;
   const usableHeight = plotHeight - topPad - bottomPad;
   const baselineY = topPad + (1 - (0 - minVal) / range) * usableHeight;
 
@@ -504,162 +513,266 @@ export const LineGraphChart = ({
           const x =
             data.length === 1
               ? plotWidth / 2
-              : 18 + (idx / (data.length - 1)) * Math.max(1, plotWidth - 36);
+              : 14 + (idx / (data.length - 1)) * Math.max(1, plotWidth - 28);
           const val = Number(item.value || 0);
           const y = topPad + (1 - (val - minVal) / range) * usableHeight;
           return { x, y, val, label: item.label };
         })
       : [];
 
-  const gridTicks = [maxVal, minVal + range / 2, minVal];
+  // Smooth horizontal-tangent cubic Bezier curve (zero overshoot below 0)
+  const buildSmoothLinePath = (pts) => {
+    if (pts.length === 0) return '';
+    if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      const cpOffset = (p1.x - p0.x) * 0.42;
+      d += ` C ${p0.x + cpOffset} ${p0.y}, ${p1.x - cpOffset} ${p1.y}, ${p1.x} ${p1.y}`;
+    }
+    return d;
+  };
+
+  const linePath = buildSmoothLinePath(points);
+  const areaPath =
+    points.length > 0
+      ? `${linePath} L ${points[points.length - 1].x} ${baselineY} L ${points[0].x} ${baselineY} Z`
+      : '';
+
+  // Default active index: latest point (or highest non-zero if latest is 0)
+  const defaultIdx = React.useMemo(() => {
+    if (!data.length) return 0;
+    const lastIdx = data.length - 1;
+    if (Number(data[lastIdx]?.value || 0) > 0) return lastIdx;
+    let bestIdx = lastIdx;
+    let bestVal = -Infinity;
+    data.forEach((d, i) => {
+      if (Number(d.value || 0) > bestVal) {
+        bestVal = Number(d.value || 0);
+        bestIdx = i;
+      }
+    });
+    return bestIdx;
+  }, [data]);
+
+  const activeIdx =
+    selectedIndex !== null && selectedIndex < data.length ? selectedIndex : defaultIdx;
+  const activePoint = points[activeIdx];
+  const activeDatum = data[activeIdx];
+
+  const gridRatios = [0, 0.333, 0.666, 1];
 
   return (
     <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+      {/* Header Row */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
         <View style={{ flex: 1, marginRight: 8 }}>
-          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
-            {title}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
+              {title}
+            </Text>
+            <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+              <Text style={{ fontSize: 9, fontWeight: isWeb ? '700' : '600', color: lineColor }}>{badge}</Text>
+            </View>
+          </View>
           {subtitle ? (
-            <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
+            <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
         </View>
-        <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: lineColor }}>{badge}</Text>
+
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontSize: 9.5, color: '#64748B', fontWeight: '500' }}>TOTAL</Text>
+          <Text maxFontSizeMultiplier={1.1} style={{ fontSize: isWeb ? 15 : 13.5, fontWeight: isWeb ? '800' : '600', color: '#0F172A' }}>
+            {formatFull(totalValue)}
+          </Text>
         </View>
       </View>
 
+      {/* Active Point Readout Pill */}
+      {activeDatum ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#F8FAFC',
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            borderRadius: 9,
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            marginBottom: 8,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: lineColor }} />
+            <Text style={{ fontSize: 11, color: '#475569', fontWeight: '500' }}>
+              {activeDatum.label}
+            </Text>
+          </View>
+          <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: lineColor }}>
+            {formatFull(activeDatum.value)}
+          </Text>
+        </View>
+      ) : null}
+
       {data.length === 0 ? (
-        <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 16 }}>No graph data available</Text>
+        <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 20, textAlign: 'center' }}>
+          No graph data available
+        </Text>
       ) : (
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
-            {/* Y-axis scale */}
-            <View style={{ width: 44, height: plotHeight, justifyContent: 'space-between', paddingTop: topPad - 6, paddingBottom: bottomPad - 6, paddingRight: 6 }}>
-              {gridTicks.map((tick, idx) => (
-                <Text key={idx} style={{ fontSize: 9.5, color: '#94A3B8', textAlign: 'right' }} numberOfLines={1}>
-                  {formatCompact(tick)}
-                </Text>
-              ))}
+            {/* Y-axis Scale */}
+            <View
+              style={{
+                width: 44,
+                height: plotHeight,
+                justifyContent: 'space-between',
+                paddingTop: topPad - 6,
+                paddingBottom: bottomPad - 6,
+                paddingRight: 6,
+              }}
+            >
+              {gridRatios.map((r, idx) => {
+                const tickVal = maxVal - r * range;
+                return (
+                  <Text key={idx} style={{ fontSize: 9.5, color: '#94A3B8', textAlign: 'right' }} numberOfLines={1}>
+                    {formatCompact(tickVal)}
+                  </Text>
+                );
+              })}
             </View>
 
-            {/* Plot canvas */}
+            {/* SVG Plot Canvas */}
             <View
               onLayout={(e) => setPlotWidth(e.nativeEvent.layout.width)}
               style={{ flex: 1, height: plotHeight, position: 'relative' }}
             >
-              {/* Horizontal Gridlines */}
-              {[0, 0.5, 1].map((ratio, idx) => (
-                <View
-                  key={idx}
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: topPad + ratio * usableHeight,
-                    height: 1,
-                    backgroundColor: ratio === 1 ? '#CBD5E1' : '#F1F5F9',
-                  }}
-                />
-              ))}
+              {plotWidth > 0 ? (
+                <Svg width={plotWidth} height={plotHeight}>
+                  <Defs>
+                    <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0%" stopColor={lineColor} stopOpacity="0.24" />
+                      <Stop offset="100%" stopColor={lineColor} stopOpacity="0.01" />
+                    </LinearGradient>
+                  </Defs>
 
-              {/* Subtle vertical area columns */}
-              {points.map((pt, idx) => {
-                const colHeight = Math.max(0, baselineY - pt.y);
-                return (
-                  <View
-                    key={`area-${idx}`}
-                    style={{
-                      position: 'absolute',
-                      left: pt.x - (isWeb ? 10 : 7),
-                      top: pt.y,
-                      width: isWeb ? 20 : 14,
-                      height: colHeight,
-                      backgroundColor: fillColor,
-                      borderTopLeftRadius: 6,
-                      borderTopRightRadius: 6,
-                    }}
-                  />
-                );
-              })}
+                  {/* Dashed Horizontal Gridlines */}
+                  {gridRatios.map((r, idx) => {
+                    const y = topPad + r * usableHeight;
+                    const isBase = r === 1;
+                    return (
+                      <Line
+                        key={`grid-${idx}`}
+                        x1={0}
+                        y1={y}
+                        x2={plotWidth}
+                        y2={y}
+                        stroke={isBase ? '#CBD5E1' : '#E2E8F0'}
+                        strokeWidth={1}
+                        strokeDasharray={isBase ? undefined : '4,4'}
+                      />
+                    );
+                  })}
 
-              {/* Connected Line Segments */}
-              {points.slice(0, -1).map((p1, idx) => {
-                const p2 = points[idx + 1];
-                const dx = p2.x - p1.x;
-                const dy = p2.y - p1.y;
-                const len = Math.sqrt(dx * dx + dy * dy);
-                const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-                const midX = (p1.x + p2.x) / 2;
-                const midY = (p1.y + p2.y) / 2;
-                return (
-                  <View
-                    key={`seg-${idx}`}
-                    style={{
-                      position: 'absolute',
-                      left: midX - len / 2,
-                      top: midY - 1.25,
-                      width: len,
-                      height: 2.5,
-                      borderRadius: 2,
-                      backgroundColor: lineColor,
-                      transform: [{ rotate: `${angle}deg` }],
-                    }}
-                  />
-                );
-              })}
+                  {/* Gradient Area Fill */}
+                  {areaPath ? <Path d={areaPath} fill={`url(#${gradId})`} /> : null}
 
-              {/* Data Nodes & Value Labels */}
-              {points.map((pt, idx) => (
-                <React.Fragment key={`pt-${idx}`}>
-                  <Text
-                    maxFontSizeMultiplier={1.1}
-                    style={{
-                      position: 'absolute',
-                      left: pt.x - 22,
-                      top: Math.max(0, pt.y - 18),
-                      width: 44,
-                      textAlign: 'center',
-                      fontSize: 9.5,
-                      fontWeight: isWeb ? '600' : '500',
-                      color: pt.val < 0 ? '#E11D48' : '#334155',
-                    }}
-                    numberOfLines={1}
-                  >
-                    {formatCompact(pt.val)}
-                  </Text>
-                  <View
-                    style={{
-                      position: 'absolute',
-                      left: pt.x - 4.5,
-                      top: pt.y - 4.5,
-                      width: 9,
-                      height: 9,
-                      borderRadius: 5,
-                      backgroundColor: '#FFFFFF',
-                      borderWidth: 2.5,
-                      borderColor: pt.val < 0 ? '#E11D48' : lineColor,
-                    }}
-                  />
-                </React.Fragment>
-              ))}
+                  {/* Smooth Curve Stroke */}
+                  {linePath ? (
+                    <Path
+                      d={linePath}
+                      fill="none"
+                      stroke={lineColor}
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : null}
+
+                  {/* Active Vertical Crosshair */}
+                  {activePoint ? (
+                    <Line
+                      x1={activePoint.x}
+                      y1={topPad}
+                      x2={activePoint.x}
+                      y2={baselineY}
+                      stroke={lineColor}
+                      strokeOpacity={0.35}
+                      strokeWidth={1.2}
+                      strokeDasharray="3,3"
+                    />
+                  ) : null}
+
+                  {/* Data Nodes */}
+                  {points.map((pt, idx) => {
+                    const isActive = idx === activeIdx;
+                    return (
+                      <React.Fragment key={`node-${idx}`}>
+                        {isActive ? (
+                          <Circle
+                            cx={pt.x}
+                            cy={pt.y}
+                            r={8}
+                            fill={lineColor}
+                            fillOpacity={0.18}
+                          />
+                        ) : null}
+                        <Circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={isActive ? 4.5 : 2.8}
+                          fill="#FFFFFF"
+                          stroke={pt.val < 0 ? '#E11D48' : lineColor}
+                          strokeWidth={isActive ? 2.5 : 1.8}
+                        />
+                      </React.Fragment>
+                    );
+                  })}
+                </Svg>
+              ) : null}
+
+              {/* Interactive Touch / Click Columns */}
+              {points.length > 0 ? (
+                <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
+                  {points.map((_, idx) => (
+                    <TouchableOpacity
+                      key={`hit-${idx}`}
+                      activeOpacity={1}
+                      onPress={() => setSelectedIndex(idx)}
+                      style={{ flex: 1, height: '100%' }}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </View>
           </View>
 
           {/* X-axis Labels */}
           <View style={{ flexDirection: 'row', marginLeft: 44, justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 4 }}>
-            {data.map((item, idx) => (
-              <Text
-                key={idx}
-                maxFontSizeMultiplier={1.1}
-                style={{ fontSize: 10, color: '#64748B', fontWeight: isWeb ? '600' : '400', textAlign: 'center', flex: 1 }}
-                numberOfLines={1}
-              >
-                {item.label}
-              </Text>
-            ))}
+            {data.map((item, idx) => {
+              const isActive = idx === activeIdx;
+              return (
+                <TouchableOpacity key={idx} onPress={() => setSelectedIndex(idx)} style={{ flex: 1 }}>
+                  <Text
+                    maxFontSizeMultiplier={1.1}
+                    style={{
+                      fontSize: 10,
+                      color: isActive ? lineColor : '#64748B',
+                      fontWeight: isActive ? '700' : '400',
+                      textAlign: 'center',
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       )}
