@@ -469,6 +469,204 @@ export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = 
   );
 };
 
+export const LineGraphChart = ({
+  title,
+  subtitle,
+  data = [],
+  currency = '₹',
+  lineColor = '#2563EB',
+  fillColor = 'rgba(37, 99, 235, 0.10)',
+  badge = 'GRAPH',
+}) => {
+  const [plotWidth, setPlotWidth] = React.useState(0);
+  const isWeb = Platform.OS === 'web';
+  const formatCompact = (v) => {
+    const num = Number(v || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? '-' : '';
+    if (abs >= 100000) return `${sign}${currency}${(abs / 100000).toFixed(1)}L`;
+    if (abs >= 1000) return `${sign}${currency}${(abs / 1000).toFixed(1)}k`;
+    return `${sign}${currency}${Math.round(abs)}`;
+  };
+
+  const maxVal = Math.max(1, ...data.map((d) => Number(d.value || 0)));
+  const minVal = Math.min(0, ...data.map((d) => Number(d.value || 0)));
+  const range = maxVal - minVal || 1;
+  const plotHeight = 132;
+  const topPad = 22;
+  const bottomPad = 10;
+  const usableHeight = plotHeight - topPad - bottomPad;
+  const baselineY = topPad + (1 - (0 - minVal) / range) * usableHeight;
+
+  const points =
+    plotWidth > 0 && data.length > 0
+      ? data.map((item, idx) => {
+          const x =
+            data.length === 1
+              ? plotWidth / 2
+              : 18 + (idx / (data.length - 1)) * Math.max(1, plotWidth - 36);
+          const val = Number(item.value || 0);
+          const y = topPad + (1 - (val - minVal) / range) * usableHeight;
+          return { x, y, val, label: item.label };
+        })
+      : [];
+
+  const gridTicks = [maxVal, minVal + range / 2, minVal];
+
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <View style={{ flex: 1, marginRight: 8 }}>
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: lineColor }}>{badge}</Text>
+        </View>
+      </View>
+
+      {data.length === 0 ? (
+        <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 16 }}>No graph data available</Text>
+      ) : (
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
+            {/* Y-axis scale */}
+            <View style={{ width: 44, height: plotHeight, justifyContent: 'space-between', paddingTop: topPad - 6, paddingBottom: bottomPad - 6, paddingRight: 6 }}>
+              {gridTicks.map((tick, idx) => (
+                <Text key={idx} style={{ fontSize: 9.5, color: '#94A3B8', textAlign: 'right' }} numberOfLines={1}>
+                  {formatCompact(tick)}
+                </Text>
+              ))}
+            </View>
+
+            {/* Plot canvas */}
+            <View
+              onLayout={(e) => setPlotWidth(e.nativeEvent.layout.width)}
+              style={{ flex: 1, height: plotHeight, position: 'relative' }}
+            >
+              {/* Horizontal Gridlines */}
+              {[0, 0.5, 1].map((ratio, idx) => (
+                <View
+                  key={idx}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: topPad + ratio * usableHeight,
+                    height: 1,
+                    backgroundColor: ratio === 1 ? '#CBD5E1' : '#F1F5F9',
+                  }}
+                />
+              ))}
+
+              {/* Subtle vertical area columns */}
+              {points.map((pt, idx) => {
+                const colHeight = Math.max(0, baselineY - pt.y);
+                return (
+                  <View
+                    key={`area-${idx}`}
+                    style={{
+                      position: 'absolute',
+                      left: pt.x - (isWeb ? 10 : 7),
+                      top: pt.y,
+                      width: isWeb ? 20 : 14,
+                      height: colHeight,
+                      backgroundColor: fillColor,
+                      borderTopLeftRadius: 6,
+                      borderTopRightRadius: 6,
+                    }}
+                  />
+                );
+              })}
+
+              {/* Connected Line Segments */}
+              {points.slice(0, -1).map((p1, idx) => {
+                const p2 = points[idx + 1];
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+                return (
+                  <View
+                    key={`seg-${idx}`}
+                    style={{
+                      position: 'absolute',
+                      left: midX - len / 2,
+                      top: midY - 1.25,
+                      width: len,
+                      height: 2.5,
+                      borderRadius: 2,
+                      backgroundColor: lineColor,
+                      transform: [{ rotate: `${angle}deg` }],
+                    }}
+                  />
+                );
+              })}
+
+              {/* Data Nodes & Value Labels */}
+              {points.map((pt, idx) => (
+                <React.Fragment key={`pt-${idx}`}>
+                  <Text
+                    maxFontSizeMultiplier={1.1}
+                    style={{
+                      position: 'absolute',
+                      left: pt.x - 22,
+                      top: Math.max(0, pt.y - 18),
+                      width: 44,
+                      textAlign: 'center',
+                      fontSize: 9.5,
+                      fontWeight: isWeb ? '600' : '500',
+                      color: pt.val < 0 ? '#E11D48' : '#334155',
+                    }}
+                    numberOfLines={1}
+                  >
+                    {formatCompact(pt.val)}
+                  </Text>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: pt.x - 4.5,
+                      top: pt.y - 4.5,
+                      width: 9,
+                      height: 9,
+                      borderRadius: 5,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 2.5,
+                      borderColor: pt.val < 0 ? '#E11D48' : lineColor,
+                    }}
+                  />
+                </React.Fragment>
+              ))}
+            </View>
+          </View>
+
+          {/* X-axis Labels */}
+          <View style={{ flexDirection: 'row', marginLeft: 44, justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 4 }}>
+            {data.map((item, idx) => (
+              <Text
+                key={idx}
+                maxFontSizeMultiplier={1.1}
+                style={{ fontSize: 10, color: '#64748B', fontWeight: isWeb ? '600' : '400', textAlign: 'center', flex: 1 }}
+                numberOfLines={1}
+              >
+                {item.label}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+    </Card>
+  );
+};
+
 export const AppModal = ({ visible, onClose, title, icon = 'layers-outline', children }) => {
   const isWeb = Platform.OS === 'web';
   return (

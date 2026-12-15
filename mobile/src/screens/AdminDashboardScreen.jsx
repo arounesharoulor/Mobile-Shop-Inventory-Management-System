@@ -16,7 +16,7 @@ import {
   Card,
   StatCard,
   LoadingView,
-  SimpleBarChart,
+  LineGraphChart,
   SectionHeader,
 } from '../components/UI';
 
@@ -66,7 +66,10 @@ export default function AdminDashboardScreen({ navigation }) {
   });
 
   const profitStreams = charts.profitAnalysis || [];
-  const maxStream = Math.max(1, ...profitStreams.map((p) => Math.abs(p.value || 0)));
+  const totalPositiveProfit = Math.max(
+    1,
+    profitStreams.reduce((sum, p) => sum + Math.max(0, p.value || 0), 0)
+  );
 
   return (
     <ScrollView
@@ -369,43 +372,149 @@ export default function AdminDashboardScreen({ navigation }) {
       <SectionHeader title="Revenue & Profit Analytics" />
       <View style={isWeb ? { flexDirection: 'row', gap: 12 } : {}}>
         <View style={isWeb ? { flex: 1 } : {}}>
-          <SimpleBarChart title="Daily Sales (Last 7 Days)" data={charts.dailySalesChart || []} barColor="#2563EB" />
+          <LineGraphChart
+            title="Daily Sales (Last 7 Days)"
+            subtitle="Live POS & repair collections"
+            data={charts.dailySalesChart || []}
+            lineColor="#2563EB"
+            fillColor="rgba(37, 99, 235, 0.10)"
+            badge="7D GRAPH"
+          />
         </View>
         <View style={isWeb ? { flex: 1 } : {}}>
-          <SimpleBarChart title="Monthly Revenue (6 Months)" data={charts.monthlyRevenueChart || []} barColor="#4F46E5" />
+          <LineGraphChart
+            title="Monthly Revenue (6 Months)"
+            subtitle="6-month revenue trajectory"
+            data={charts.monthlyRevenueChart || []}
+            lineColor="#4F46E5"
+            fillColor="rgba(79, 70, 229, 0.10)"
+            badge="6M TREND"
+          />
         </View>
       </View>
 
-      {/* Profit Breakdown Card with Visual Bars */}
+      {/* Profit Breakdown by Stream — Segmented Share + Stream Tiles */}
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13.5, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
-            Profit Breakdown by Stream
-          </Text>
+          <View style={{ flex: 1, marginRight: 8 }}>
+            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
+              Profit Breakdown by Stream
+            </Text>
+            <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
+              Share of gross profit across shop verticals
+            </Text>
+          </View>
           <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-            <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>MARGIN</Text>
+            <Text style={{ fontSize: 10, fontWeight: isWeb ? '700' : '500', color: '#059669' }}>STREAMS</Text>
           </View>
         </View>
-        {profitStreams.map((stream, idx) => {
-          const pct = Math.max(4, Math.round((Math.abs(stream.value || 0) / maxStream) * 100));
-          const colors = ['#2563EB', '#4F46E5', '#059669'];
-          const barCol = stream.value < 0 ? '#E11D48' : colors[idx % colors.length];
-          return (
-            <View key={stream.label} style={{ marginBottom: 10 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12, fontWeight: isWeb ? '600' : '400', color: '#334155' }}>
+
+        {/* Segmented Composition Bar */}
+        <View style={{ flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: '#F1F5F9', marginBottom: 14, gap: 2 }}>
+          {profitStreams.map((stream, idx) => {
+            const palette = ['#2563EB', '#7C3AED', '#059669'];
+            const posVal = Math.max(0, stream.value || 0);
+            const sharePct = (posVal / totalPositiveProfit) * 100;
+            if (sharePct <= 0) return null;
+            return (
+              <View
+                key={`seg-${stream.label}`}
+                style={{
+                  flex: Math.max(1, Math.round(sharePct)),
+                  backgroundColor: palette[idx % palette.length],
+                }}
+              />
+            );
+          })}
+        </View>
+
+        {/* Stream Tiles */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {profitStreams.map((stream, idx) => {
+            const meta = [
+              { color: '#2563EB', bg: '#EFF6FF', icon: 'headset-outline' },
+              { color: '#7C3AED', bg: '#F5F3FF', icon: 'phone-portrait-outline' },
+              { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
+            ][idx % 3];
+            const val = Number(stream.value || 0);
+            const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
+            const isLoss = val < 0;
+            return (
+              <View
+                key={stream.label}
+                style={{
+                  flex: 1,
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: isLoss ? '#FECDD3' : '#E2E8F0',
+                  borderRadius: 12,
+                  padding: isWeb ? 12 : 9,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 8,
+                      backgroundColor: isLoss ? '#FFE4E6' : meta.bg,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name={meta.icon} size={14} color={isLoss ? '#E11D48' : meta.color} />
+                  </View>
+                  <View style={{ backgroundColor: isLoss ? '#FFE4E6' : meta.bg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: isLoss ? '#E11D48' : meta.color }}>
+                      {share}%
+                    </Text>
+                  </View>
+                </View>
+                <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 10.5, color: '#64748B', fontWeight: '400' }} numberOfLines={1}>
                   {stream.label}
                 </Text>
-                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '500', color: stream.value < 0 ? '#E11D48' : '#0F172A' }}>
-                  {fmt(stream.value)}
+                <Text
+                  maxFontSizeMultiplier={1.1}
+                  style={{
+                    fontSize: isWeb ? 14 : 12.5,
+                    fontWeight: isWeb ? '700' : '600',
+                    color: isLoss ? '#E11D48' : '#0F172A',
+                    marginTop: 2,
+                  }}
+                  numberOfLines={1}
+                >
+                  {fmt(val)}
                 </Text>
               </View>
-              <View style={{ height: 7, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden' }}>
-                <View style={{ width: `${pct}%`, height: '100%', backgroundColor: barCol, borderRadius: 4 }} />
-              </View>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
+
+        {/* Gross vs Net Summary Footer */}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 12,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: '#F1F5F9',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontSize: 11, color: '#64748B' }}>Gross Profit:</Text>
+            <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: '#059669' }}>
+              {fmt(kpis.grossProfit)}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontSize: 11, color: '#64748B' }}>Net Profit:</Text>
+            <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: (kpis.netProfit || 0) >= 0 ? '#2563EB' : '#E11D48' }}>
+              {fmt(kpis.netProfit)}
+            </Text>
+          </View>
+        </View>
       </Card>
 
       {/* Live Staff Revenue & Activity Tracking */}
