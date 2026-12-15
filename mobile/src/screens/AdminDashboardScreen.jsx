@@ -70,7 +70,7 @@ export default function AdminDashboardScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#F1F5F9', paddingHorizontal: isWeb ? 24 : 14, paddingTop: 14 }}
+      style={{ flex: 1, backgroundColor: '#F1F5F9', paddingHorizontal: isWeb ? 24 : 16, paddingTop: isWeb ? 14 : 12 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -87,8 +87,8 @@ export default function AdminDashboardScreen({ navigation }) {
         style={{
           backgroundColor: '#0F172A',
           borderRadius: isWeb ? 22 : 16,
-          padding: isWeb ? 24 : 14,
-          marginBottom: isWeb ? 18 : 12,
+          padding: isWeb ? 24 : 16,
+          marginBottom: isWeb ? 18 : 16,
           borderWidth: 1,
           borderColor: '#1E293B',
           shadowColor: '#0F172A',
@@ -119,11 +119,11 @@ export default function AdminDashboardScreen({ navigation }) {
                 {todayLabel}
               </Text>
             </View>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 23 : 17, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
+            <Text style={{ fontSize: isWeb ? 23 : 16, fontWeight: isWeb ? '800' : '600', color: '#FFFFFF' }} numberOfLines={1}>
               Welcome, {user?.name}
             </Text>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 12.5 : 10.5, color: '#94A3B8', marginTop: 2 }}>
-              Live shop revenue, profit margins & staff activity
+            <Text style={{ fontSize: isWeb ? 12.5 : 11, color: '#94A3B8', marginTop: 2 }}>
+              Live shop revenue, profit & staff activity
             </Text>
           </View>
 
@@ -205,39 +205,75 @@ export default function AdminDashboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Quick Action Pills */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: isWeb ? 14 : 10 }}>
-          {[
-            { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
-            { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
-            { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
-            { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
-            { label: 'Staff Logins', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
-            { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
-          ].map((btn) => (
-            <TouchableOpacity
-              key={btn.label}
-              onPress={btn.onPress}
-              style={{
-                backgroundColor: btn.bg,
-                paddingHorizontal: isWeb ? 13 : 9,
-                paddingVertical: isWeb ? 8 : 6,
-                borderRadius: 9,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons name={btn.icon} size={isWeb ? 14 : 12.5} color="#FFFFFF" />
-              <Text maxFontSizeMultiplier={1.15} style={{ color: '#FFFFFF', fontSize: isWeb ? 12 : 11, fontWeight: isWeb ? '700' : '500', marginLeft: 5 }}>
-                {btn.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* Quick Action Pills — horizontal scroll on mobile so hero stays uncluttered */}
+        {isWeb ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+            {[
+              { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
+              { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
+              { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
+              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
+              { label: 'Staff Logins', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
+              { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
+            ].map((btn) => (
+              <TouchableOpacity
+                key={btn.label}
+                onPress={btn.onPress}
+                style={{
+                  backgroundColor: btn.bg,
+                  paddingHorizontal: 13,
+                  paddingVertical: 8,
+                  borderRadius: 9,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name={btn.icon} size={14} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
+                  {btn.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginTop: 12 }}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {[
+              { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
+              { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
+              { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
+              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
+              { label: 'Staff', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
+              { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
+            ].map((btn) => (
+              <TouchableOpacity
+                key={btn.label}
+                onPress={btn.onPress}
+                style={{
+                  backgroundColor: btn.bg,
+                  paddingHorizontal: 11,
+                  paddingVertical: 7,
+                  borderRadius: 9,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name={btn.icon} size={13} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '500', marginLeft: 5 }}>
+                  {btn.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
       </View>
 
       <SectionHeader title="Financial & Sales KPIs" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: isWeb ? 6 : 4 }}>
         <StatCard
           title="Sales This Month"
           value={fmt(kpis.totalSalesThisMonth)}
@@ -265,33 +301,70 @@ export default function AdminDashboardScreen({ navigation }) {
           color="amber"
           onPress={() => goToModule('Invoices')}
         />
-        <StatCard
-          title="Vendor Dues"
-          value={fmt(kpis.vendorOutstandingPayments)}
-          icon="business-outline"
-          color="amber"
-          onPress={() => goToModule('Vendors')}
-        />
-        <StatCard
-          title="Accessories Sold"
-          value={String(kpis.totalAccessoriesSold || 0)}
-          icon="headset-outline"
-          color="blue"
-        />
-        <StatCard
-          title="Mobiles (Buy / Sell)"
-          value={`${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`}
-          icon="phone-portrait-outline"
-          color="emerald"
-        />
-        <StatCard
-          title="Repairs (Open / All)"
-          value={`${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`}
-          icon="construct-outline"
-          color="rose"
-          onPress={() => navigation.navigate('Repairs')}
-        />
       </View>
+
+      {isWeb ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 8 }}>
+          <StatCard
+            title="Vendor Dues"
+            value={fmt(kpis.vendorOutstandingPayments)}
+            icon="business-outline"
+            color="amber"
+            onPress={() => goToModule('Vendors')}
+          />
+          <StatCard
+            title="Accessories Sold"
+            value={String(kpis.totalAccessoriesSold || 0)}
+            icon="headset-outline"
+            color="blue"
+          />
+          <StatCard
+            title="Mobiles (Buy / Sell)"
+            value={`${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`}
+            icon="phone-portrait-outline"
+            color="emerald"
+          />
+          <StatCard
+            title="Repairs (Open / All)"
+            value={`${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`}
+            icon="construct-outline"
+            color="rose"
+            onPress={() => navigation.navigate('Repairs')}
+          />
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginBottom: 14 }}
+          contentContainerStyle={{ gap: 10 }}
+        >
+          {[
+            { title: 'Vendor Dues', value: fmt(kpis.vendorOutstandingPayments), color: '#D97706', onPress: () => goToModule('Vendors') },
+            { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#2563EB' },
+            { title: 'Mobiles (Buy/Sell)', value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`, color: '#059669' },
+            { title: 'Repairs (Open/All)', value: `${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`, color: '#E11D48', onPress: () => navigation.navigate('Repairs') },
+          ].map((item) => (
+            <TouchableOpacity
+              key={item.title}
+              activeOpacity={item.onPress ? 0.8 : 1}
+              onPress={item.onPress}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+                borderRadius: 12,
+                paddingHorizontal: 14,
+                paddingVertical: 10,
+                minWidth: 132,
+              }}
+            >
+              <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '400' }}>{item.title}</Text>
+              <Text style={{ fontSize: 13.5, fontWeight: '600', color: item.color, marginTop: 2 }}>{item.value}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
 
       <SectionHeader title="Revenue & Profit Analytics" />
       <View style={isWeb ? { flexDirection: 'row', gap: 12 } : {}}>
