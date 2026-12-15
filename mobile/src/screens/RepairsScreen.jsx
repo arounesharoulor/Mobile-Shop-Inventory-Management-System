@@ -16,6 +16,7 @@ import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
+import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
   Card,
@@ -153,13 +154,28 @@ export default function RepairsScreen() {
           payload.paymentMethod = paymentMethodInput;
         }
       }
-      await apiClient.put(`/repairs/${statusModal._id}`, payload);
+      const res = await apiClient.put(`/repairs/${statusModal._id}`, payload);
+      const generatedInvoice = res.data?.invoice;
       setStatusModal(null);
       setResalePriceInput('');
       setServiceChargeInput('');
       setPaidAmountInput('');
       loadData();
       showToast(`Repair status updated to ${selectedStatus}`, 'success', 'Repair Updated');
+      if (generatedInvoice && selectedStatus === 'Delivered') {
+        Alert.alert(
+          'Repair Delivered & Invoice Ready',
+          `Invoice ${generatedInvoice.invoiceNumber} generated.\nTotal: ₹${Number(
+            generatedInvoice.totalAmount || 0
+          ).toLocaleString('en-IN')} | Paid: ₹${Number(
+            generatedInvoice.paidAmount || 0
+          ).toLocaleString('en-IN')}`,
+          [
+            { text: 'Print / Save Invoice', onPress: () => printFormattedInvoice(generatedInvoice) },
+            { text: 'Done', style: 'cancel' },
+          ]
+        );
+      }
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -449,9 +465,10 @@ export default function RepairsScreen() {
               ) : null}
               {form.isCustomerOwned ? (
                 <InputField
-                  label="Customer Service Charge (₹)"
+                  label="Estimated Charge (₹)"
                   value={form.customerServiceCharge}
                   onChangeText={(v) => setForm({ ...form, customerServiceCharge: v })}
+                  placeholder="Initial estimate before repair"
                   keyboardType="numeric"
                 />
               ) : null}
@@ -491,31 +508,43 @@ export default function RepairsScreen() {
           />
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-          {REPAIR_STATUSES.map((st) => (
-            <TouchableOpacity
-              key={st}
-              onPress={() => setSelectedStatus(st)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 9,
-                borderWidth: 1,
-                backgroundColor: selectedStatus === st ? '#2563EB' : '#F8FAFC',
-                borderColor: selectedStatus === st ? '#2563EB' : '#CBD5E1',
-              }}
-            >
-              <Text
+          {REPAIR_STATUSES.map((st) => {
+            const canDeliver =
+              statusModal?.status === 'Completed' || statusModal?.status === 'Delivered';
+            const disabled = st === 'Delivered' && !canDeliver;
+            return (
+              <TouchableOpacity
+                key={st}
+                disabled={disabled}
+                onPress={() => setSelectedStatus(st)}
                 style={{
-                  fontSize: 12,
-                  fontWeight: '600',
-                  color: selectedStatus === st ? '#FFFFFF' : '#334155',
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 9,
+                  borderWidth: 1,
+                  opacity: disabled ? 0.45 : 1,
+                  backgroundColor: selectedStatus === st ? '#2563EB' : '#F8FAFC',
+                  borderColor: selectedStatus === st ? '#2563EB' : '#CBD5E1',
                 }}
               >
-                {st}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '600',
+                    color: selectedStatus === st ? '#FFFFFF' : '#334155',
+                  }}
+                >
+                  {st}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
+        {statusModal?.status !== 'Completed' && statusModal?.status !== 'Delivered' ? (
+          <Text style={{ fontSize: 11, color: '#D97706', marginBottom: 10 }}>
+            Mark as Completed first before changing status to Delivered.
+          </Text>
+        ) : null}
 
         {statusModal?.isCustomerOwned ? (
           ['Completed', 'Delivered'].includes(selectedStatus) ? (

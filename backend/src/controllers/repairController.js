@@ -265,6 +265,16 @@ const updateRepair = async (req, res, next) => {
     }
 
     const prevStatus = repair.status;
+    if (
+      req.body.status === 'Delivered' &&
+      prevStatus !== 'Completed' &&
+      prevStatus !== 'Delivered'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Repair must be marked 'Completed' first before it can be changed to 'Delivered'.",
+      });
+    }
     const allowedAll = ['status', 'technician', 'technicianName', 'expectedDeliveryDate', 'repairCompletionDate', 'notes', 'defectDescription', 'mobileModel', 'imei'];
     allowedAll.forEach((f) => {
       if (req.body[f] !== undefined) repair[f] = req.body[f];

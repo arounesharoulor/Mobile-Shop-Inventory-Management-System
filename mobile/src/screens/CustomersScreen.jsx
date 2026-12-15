@@ -13,6 +13,7 @@ import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
+import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
   SearchBar,
@@ -180,6 +181,13 @@ export default function CustomersScreen({ navigation }) {
   const openReturnModal = (customer) => {
     const r = customer.latestRepair;
     if (!r) return;
+    if (r.status !== 'Completed' && r.status !== 'Delivered') {
+      Alert.alert(
+        'Complete Repair First',
+        "This phone's repair must be marked 'Completed' first before it can be delivered and billed."
+      );
+      return;
+    }
     setReturnModal({ customer, repair: r });
     setReturnForm({
       customerServiceCharge: String(r.customerServiceCharge || ''),
@@ -345,7 +353,7 @@ export default function CustomersScreen({ navigation }) {
     if (!returnModal?.repair?._id) return;
     setSaving(true);
     try {
-      await apiClient.put(`/repairs/${returnModal.repair._id}`, {
+      const res = await apiClient.put(`/repairs/${returnModal.repair._id}`, {
         status: returnForm.status,
         repairCompletionDate: new Date().toISOString(),
         customerServiceCharge: Number(returnForm.customerServiceCharge) || 0,
@@ -353,9 +361,25 @@ export default function CustomersScreen({ navigation }) {
         paymentMethod: returnForm.paymentMethod,
         notes: returnForm.notes || undefined,
       });
+      const generatedInvoice = res.data?.invoice;
       setReturnModal(null);
       fetchCustomers();
-      Alert.alert('Updated', 'Mobile return date and payment recorded.');
+      if (generatedInvoice) {
+        Alert.alert(
+          'Delivered & Invoice Ready',
+          `Invoice ${generatedInvoice.invoiceNumber} generated.\nTotal: ₹${Number(
+            generatedInvoice.totalAmount || 0
+          ).toLocaleString('en-IN')} | Paid: ₹${Number(
+            generatedInvoice.paidAmount || 0
+          ).toLocaleString('en-IN')}`,
+          [
+            { text: 'Print / Save Invoice', onPress: () => printFormattedInvoice(generatedInvoice) },
+            { text: 'Done', style: 'cancel' },
+          ]
+        );
+      } else {
+        Alert.alert('Updated', 'Mobile return date and payment recorded.');
+      }
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
