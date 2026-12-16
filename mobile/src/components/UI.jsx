@@ -480,6 +480,7 @@ export const LineGraphChart = ({
 }) => {
   const [plotWidth, setPlotWidth] = React.useState(0);
   const [selectedIndex, setSelectedIndex] = React.useState(null);
+  const [isHovered, setIsHovered] = React.useState(false);
   const rawId = React.useId ? React.useId() : Math.random().toString(36).slice(2);
   const gradId = `areaGrad_${String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   const isWeb = Platform.OS === 'web';
@@ -609,13 +610,26 @@ export const LineGraphChart = ({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: lineColor }} />
-            <Text style={{ fontSize: 11, color: '#475569', fontWeight: '500' }}>
-              {activeDatum.label}
+            <Text style={{ fontSize: 11, color: '#475569', fontWeight: '600' }}>
+              {activeDatum.fullLabel || activeDatum.label}
             </Text>
           </View>
-          <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: lineColor }}>
-            {formatFull(activeDatum.value)}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={{ fontSize: 11.5, fontWeight: isWeb ? '700' : '600', color: lineColor }}>
+              Sales: {formatFull(activeDatum.value)}
+            </Text>
+            {activeDatum.profit !== undefined ? (
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: isWeb ? '700' : '600',
+                  color: activeDatum.profit >= 0 ? '#059669' : '#E11D48',
+                }}
+              >
+                Profit: {formatFull(activeDatum.profit)}
+              </Text>
+            ) : null}
+          </View>
         </View>
       ) : null}
 
@@ -650,6 +664,7 @@ export const LineGraphChart = ({
             {/* SVG Plot Canvas */}
             <View
               onLayout={(e) => setPlotWidth(e.nativeEvent.layout.width)}
+              {...(isWeb ? { onMouseLeave: () => setIsHovered(false) } : {})}
               style={{ flex: 1, height: plotHeight, position: 'relative' }}
             >
               {plotWidth > 0 ? (
@@ -736,17 +751,84 @@ export const LineGraphChart = ({
                 </Svg>
               ) : null}
 
-              {/* Interactive Touch / Click Columns */}
+              {/* Interactive Touch / Hover Columns */}
               {points.length > 0 ? (
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
                   {points.map((_, idx) => (
                     <TouchableOpacity
                       key={`hit-${idx}`}
                       activeOpacity={1}
-                      onPress={() => setSelectedIndex(idx)}
+                      onPress={() => {
+                        setSelectedIndex(idx);
+                        setIsHovered(true);
+                      }}
+                      {...(isWeb
+                        ? {
+                            onMouseEnter: () => {
+                              setSelectedIndex(idx);
+                              setIsHovered(true);
+                            },
+                          }
+                        : {})}
                       style={{ flex: 1, height: '100%' }}
                     />
                   ))}
+                </View>
+              ) : null}
+
+              {/* Floating Premium Hover / Tap Tooltip */}
+              {(isHovered || selectedIndex !== null) && activePoint && activeDatum && plotWidth > 0 ? (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: Math.min(Math.max(4, activePoint.x - 84), Math.max(4, plotWidth - 172)),
+                    top: activePoint.y > 76 ? activePoint.y - 76 : Math.min(plotHeight - 72, activePoint.y + 12),
+                    width: 168,
+                    backgroundColor: '#0F172A',
+                    borderRadius: 10,
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                    borderWidth: 1,
+                    borderColor: '#334155',
+                    shadowColor: '#0F172A',
+                    shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: 0.25,
+                    shadowRadius: 12,
+                    elevation: 6,
+                    zIndex: 20,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '700', color: '#E2E8F0' }} numberOfLines={1}>
+                      {activeDatum.fullLabel || activeDatum.label}
+                    </Text>
+                    {activeDatum.ordersCount !== undefined ? (
+                      <Text style={{ fontSize: 9, color: '#94A3B8' }}>
+                        {activeDatum.ordersCount} {activeDatum.ordersCount === 1 ? 'order' : 'orders'}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 10, color: '#94A3B8' }}>Revenue</Text>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>
+                      {formatFull(activeDatum.value)}
+                    </Text>
+                  </View>
+                  {activeDatum.profit !== undefined ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
+                      <Text style={{ fontSize: 10, color: '#94A3B8' }}>Profit</Text>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: activeDatum.profit >= 0 ? '#34D399' : '#FB7185',
+                        }}
+                      >
+                        {formatFull(activeDatum.profit)}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
             </View>

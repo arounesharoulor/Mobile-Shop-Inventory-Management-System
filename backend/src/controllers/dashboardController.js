@@ -134,6 +134,43 @@ const getAdminDashboard = async (req, res, next) => {
     // Low stock
     const lowStockProducts = products.filter((p) => p.availableQuantity <= p.minimumStockLevel);
 
+    const calcWindowMetrics = (startDate, endDate) => {
+      const winSales = completedSales.filter((s) => {
+        const sd = new Date(s.saleDate);
+        return sd >= startDate && sd < endDate;
+      });
+      const winRepairs = customerRepairs.filter((r) => {
+        const rd = new Date(r.repairStartDate);
+        return rd >= startDate && rd < endDate;
+      });
+
+      const posRevenue = winSales.reduce((sum, s) => sum + (s.totalAmount || 0), 0);
+      const posProfit = winSales.reduce((sum, s) => {
+        const cost = (s.items || []).reduce(
+          (c, item) => c + (item.unitCostPrice || 0) * (item.quantity || 1),
+          0
+        );
+        const netRev = (s.subtotal || 0) - (s.discount || 0);
+        return sum + (netRev - cost);
+      }, 0);
+
+      const repairRevenue = winRepairs.reduce(
+        (sum, r) => sum + (r.paidAmount || r.customerServiceCharge || 0),
+        0
+      );
+      const repairProfit = winRepairs.reduce(
+        (sum, r) =>
+          sum + ((r.paidAmount || r.customerServiceCharge || 0) - (r.totalRepairExpense || 0)),
+        0
+      );
+
+      return {
+        revenue: Number((posRevenue + repairRevenue).toFixed(2)),
+        profit: Number((posProfit + repairProfit).toFixed(2)),
+        ordersCount: winSales.length + winRepairs.length,
+      };
+    };
+
     // Daily sales chart (last 7 days)
     const dailySalesChart = [];
     for (let i = 6; i >= 0; i--) {
@@ -142,26 +179,15 @@ const getAdminDashboard = async (req, res, next) => {
       const nextD = new Date(d);
       nextD.setDate(nextD.getDate() + 1);
 
-      const daySalesTotal = completedSales
-        .filter((s) => {
-          const sd = new Date(s.saleDate);
-          return sd >= d && sd < nextD;
-        })
-        .reduce((sum, s) => sum + (s.totalAmount || 0), 0);
-
-      const dayRepairTotal = customerRepairs
-        .filter((r) => {
-          const rd = new Date(r.repairStartDate);
-          return rd >= d && rd < nextD;
-        })
-        .reduce((sum, r) => sum + (r.paidAmount || r.customerServiceCharge || 0), 0);
-
-      const dayTotal = daySalesTotal + dayRepairTotal;
+      const metrics = calcWindowMetrics(d, nextD);
 
       dailySalesChart.push({
         label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+        fullLabel: d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }),
         date: d.toISOString().slice(0, 10),
-        value: Number(dayTotal.toFixed(2)),
+        value: metrics.revenue,
+        profit: metrics.profit,
+        ordersCount: metrics.ordersCount,
       });
     }
 
@@ -173,21 +199,7 @@ const getAdminDashboard = async (req, res, next) => {
       const mEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 1, 0, 0, 0, 0);
       const label = mStart.toLocaleDateString('en-US', { month: 'short' });
 
-      const monthPosSales = completedSales
-        .filter((s) => {
-          const sd = new Date(s.saleDate);
-          return sd >= mStart && sd < mEnd;
-        })
-        .reduce((sum, s) => sum + (s.totalAmount || 0), 0);
-
-      const monthRepairSales = customerRepairs
-        .filter((r) => {
-          const rd = new Date(r.repairStartDate);
-          return rd >= mStart && rd < mEnd;
-        })
-        .reduce((sum, r) => sum + (r.paidAmount || r.customerServiceCharge || 0), 0);
-
-      const monthSales = monthPosSales + monthRepairSales;
+      const metrics = calcWindowMetrics(mStart, mEnd);
 
       const monthPurchases = purchases
         .filter((p) => {
@@ -196,11 +208,17 @@ const getAdminDashboard = async (req, res, next) => {
         })
         .reduce((sum, p) => sum + (p.purchaseAmount || 0), 0);
 
-      monthlyRevenueChart.push({ label, value: Number(monthSales.toFixed(2)) });
+      monthlyRevenueChart.push({
+        label,
+        fullLabel: mStart.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
+        value: metrics.revenue,
+        profit: metrics.profit,
+        ordersCount: metrics.ordersCount,
+      });
       purchaseVsSalesChart.push({
         label,
         purchases: Number(monthPurchases.toFixed(2)),
-        sales: Number(monthSales.toFixed(2)),
+        sales: metrics.revenue,
       });
     }
 
