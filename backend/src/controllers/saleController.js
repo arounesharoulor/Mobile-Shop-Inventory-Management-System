@@ -97,7 +97,7 @@ const createSale = async (req, res, next) => {
     }
 
     const settings = (await ShopSettings.findOne()) || {
-      shopName: 'SmartMobile Hub & Repair ERP',
+      shopName: 'A2S Communications',
       address: '123 Tech Plaza, Main Market Road',
       phone: '+91 9876543210',
       gstNumber: '',

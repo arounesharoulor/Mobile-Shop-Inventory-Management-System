@@ -4,7 +4,7 @@ const shopSettingsSchema = new mongoose.Schema(
   {
     shopName: {
       type: String,
-      default: 'SmartMobile Hub & Repair ERP',
+      default: 'A2S Communications',
       trim: true,
     },
     address: {

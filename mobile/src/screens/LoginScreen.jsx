@@ -197,7 +197,7 @@ export default function LoginScreen() {
                 </View>
                 <View>
                   <Text style={{ fontSize: isWideWeb ? 22 : 18, fontWeight: '800', color: '#FFFFFF' }}>
-                    Mobile Shop ERP
+                    A2S Communications
                   </Text>
                   <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>
                     Billing • Used Mobiles • Repairs • Inventory

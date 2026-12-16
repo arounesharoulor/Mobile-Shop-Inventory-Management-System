@@ -8,7 +8,7 @@ const escapeHtml = (val) =>
     .replace(/>/g, '&gt;');
 
 export function buildInvoiceHtml(invoice) {
-  const shopName = escapeHtml(invoice.shopDetails?.shopName || 'Mobile Shop ERP');
+  const shopName = escapeHtml(invoice.shopDetails?.shopName || 'A2S Communications');
   const shopAddress = escapeHtml(invoice.shopDetails?.address || '');
   const shopPhone = escapeHtml(invoice.shopDetails?.phone || '');
   const invDate = invoice.invoiceDate

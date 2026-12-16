@@ -233,7 +233,7 @@ function WebSidebarShell({ currentRoute }) {
             </View>
             <View>
               <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
-                Mobile Shop ERP
+                A2S Communications
               </Text>
               <Text style={{ fontSize: 10, fontWeight: '600', color: '#60A5FA', textTransform: 'uppercase' }}>
                 {isAdmin ? 'Admin Console' : 'Employee Portal'}
@@ -357,7 +357,7 @@ function WebSidebarShell({ currentRoute }) {
               </TouchableOpacity>
             ) : null}
             <Text style={{ fontSize: 17, fontWeight: '700', color: '#0F172A' }}>
-              {ROUTE_TITLES[currentRoute] || 'Mobile Shop ERP'}
+              {ROUTE_TITLES[currentRoute] || 'A2S Communications'}
             </Text>
           </View>
 
@@ -470,7 +470,7 @@ export default function AppNavigator() {
   }, [user, showToast]);
 
   if (loading) {
-    return <LoadingView message="Starting Mobile Shop ERP..." />;
+    return <LoadingView message="Starting A2S Communications..." />;
   }
 
   return (

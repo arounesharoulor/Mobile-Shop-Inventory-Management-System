@@ -26,7 +26,7 @@ const invoiceSchema = new mongoose.Schema(
       ref: 'Customer',
     },
     shopDetails: {
-      shopName: { type: String, default: 'Mobile Shop ERP' },
+      shopName: { type: String, default: 'A2S Communications' },
       address: { type: String, default: '' },
       phone: { type: String, default: '' },
       gstNumber: { type: String, default: '' },

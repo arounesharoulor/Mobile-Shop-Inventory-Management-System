@@ -65,7 +65,7 @@ const seed = async () => {
   });
 
   await ShopSettings.create({
-    shopName: 'SmartMobile Hub & Repair ERP',
+    shopName: 'A2S Communications',
     address: '42 Tech Plaza, MG Road, Bengaluru 560001',
     phone: '+91 9876543210',
     email: 'support@smartmobilehub.com',

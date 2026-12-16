@@ -82,7 +82,7 @@ const getInvoicePdf = async (req, res, next) => {
     doc.pipe(res);
 
     // Header
-    doc.fontSize(20).font('Helvetica-Bold').text(invoice.shopDetails?.shopName || 'Mobile Shop ERP');
+    doc.fontSize(20).font('Helvetica-Bold').text(invoice.shopDetails?.shopName || 'A2S Communications');
     doc.fontSize(10).font('Helvetica').text(invoice.shopDetails?.address || '');
     doc.text(`Phone: ${invoice.shopDetails?.phone || ''}`);
     if (invoice.shopDetails?.gstNumber) {
