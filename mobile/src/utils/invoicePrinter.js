@@ -49,12 +49,26 @@ function numberToIndianWords(amount) {
 }
 
 export function buildInvoiceHtml(invoice) {
-  const shopName = escapeHtml(invoice.shopDetails?.shopName || 'A2S COMMUNICATION');
+  const rawName = invoice.shopDetails?.shopName || '';
+  const isLegacyName =
+    !rawName ||
+    /smartmobile|mobile shop erp/i.test(rawName);
+  const rawAddr = invoice.shopDetails?.address || '';
+  const isLegacyAddr =
+    !rawAddr ||
+    /123 tech plaza/i.test(rawAddr);
+  const rawPhone = invoice.shopDetails?.phone || '';
+  const isLegacyPhone =
+    !rawPhone ||
+    /9876543210/.test(rawPhone);
+
+  const shopName = escapeHtml(isLegacyName ? 'A2S COMMUNICATION' : rawName);
   const shopAddress = escapeHtml(
-    invoice.shopDetails?.address ||
-      'No 165, Chinnasubrayapillai Street, Lobourte Street Corner, (Near Balaji Bookstall), Puducherry - 605 001'
+    isLegacyAddr
+      ? 'No 165, Chinnasubrayapillai Street, Lobourte Street Corner, (Near Balaji Bookstall), Puducherry - 605 001'
+      : rawAddr
   );
-  const shopPhone = escapeHtml(invoice.shopDetails?.phone || '76677 27873');
+  const shopPhone = escapeHtml(isLegacyPhone ? '76677 27873' : rawPhone);
   const gstNumber = escapeHtml(invoice.shopDetails?.gstNumber || '34AVPPV4994C2ZX');
 
   const d = invoice.invoiceDate ? new Date(invoice.invoiceDate) : new Date();

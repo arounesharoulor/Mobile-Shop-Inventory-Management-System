@@ -27,11 +27,11 @@ const getAdminDashboard = async (req, res, next) => {
       repairs,
       expenses,
     ] = await Promise.all([
-      Sale.find({ status: 'Completed' }).populate('items.product', 'category').populate('soldBy', 'name employeeId'),
+      Sale.find({ status: 'Completed' }).populate('items.product', 'category').populate('soldBy', 'name employeeId role'),
       Product.find({ isActive: true }),
       UsedMobile.find({}),
       MobilePurchase.find({}),
-      RepairOrder.find({}).populate('createdBy', 'name employeeId'),
+      RepairOrder.find({}).populate('createdBy', 'name employeeId role'),
       Expense.find({}),
     ]);
 
@@ -231,7 +231,7 @@ const getAdminDashboard = async (req, res, next) => {
     // Live per-employee revenue & activity tracking
     const empMap = {};
     const ensureEmp = (userObj) => {
-      if (!userObj || !userObj._id) return null;
+      if (!userObj || !userObj._id || userObj.role !== 'employee') return null;
       const id = String(userObj._id);
       if (!empMap[id]) {
         empMap[id] = {

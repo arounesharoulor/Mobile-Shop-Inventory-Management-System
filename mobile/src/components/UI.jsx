@@ -589,25 +589,25 @@ export const LineGraphChart = ({
   return (
     <Card>
       {/* Header Row */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-        <View style={{ flex: 1, marginRight: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
-              {title}
-            </Text>
-            <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10, gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 14 : 13, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }} numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
+            <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 5 }}>
               <Text style={{ fontSize: 9, fontWeight: isWeb ? '700' : '600', color: lineColor }}>{badge}</Text>
             </View>
+            {subtitle ? (
+              <Text style={{ fontSize: 10, color: '#64748B', flexShrink: 1 }} numberOfLines={1}>
+                {subtitle}
+              </Text>
+            ) : null}
           </View>
-          {subtitle ? (
-            <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
         </View>
 
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 9.5, color: '#64748B', fontWeight: '500' }}>TOTAL</Text>
+        <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
+          <Text style={{ fontSize: 9, color: '#64748B', fontWeight: '500' }}>TOTAL</Text>
           <Text maxFontSizeMultiplier={1.1} style={{ fontSize: isWeb ? 15 : 13.5, fontWeight: isWeb ? '800' : '600', color: '#0F172A' }}>
             {formatFull(totalValue)}
           </Text>
@@ -619,6 +619,7 @@ export const LineGraphChart = ({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
             backgroundColor: '#F8FAFC',
@@ -626,24 +627,25 @@ export const LineGraphChart = ({
             borderColor: '#E2E8F0',
             borderRadius: 9,
             paddingHorizontal: 10,
-            paddingVertical: 5,
+            paddingVertical: 6,
+            gap: 6,
             marginBottom: 8,
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: lineColor }} />
-            <Text style={{ fontSize: 11, color: '#475569', fontWeight: '600' }}>
+            <Text style={{ fontSize: 11, color: '#475569', fontWeight: '600' }} numberOfLines={1}>
               {activeDatum.fullLabel || activeDatum.label}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Text style={{ fontSize: 11.5, fontWeight: isWeb ? '700' : '600', color: lineColor }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <Text style={{ fontSize: 11, fontWeight: isWeb ? '700' : '600', color: lineColor }}>
               Sales: {formatFull(activeDatum.value)}
             </Text>
             {activeDatum.profit !== undefined ? (
               <Text
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: isWeb ? '700' : '600',
                   color: activeDatum.profit >= 0 ? '#059669' : '#E11D48',
                 }}
