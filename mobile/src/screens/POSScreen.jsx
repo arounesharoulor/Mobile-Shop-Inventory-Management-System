@@ -27,7 +27,7 @@ import {
 
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
-export default function POSScreen() {
+export default function POSScreen({ route, navigation }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
   const [products, setProducts] = useState([]);
@@ -86,6 +86,69 @@ export default function POSScreen() {
       return () => clearInterval(timer);
     }, [search])
   );
+
+  React.useEffect(() => {
+    const p = route?.params?.prefillProduct;
+    const m = route?.params?.prefillMobile;
+    const shouldOpen = route?.params?.openCheckout;
+    if (!p && !m) return;
+
+    if (p) {
+      setItemTab('accessories');
+      setCart((prev) => {
+        const existing = prev.find((i) => i.itemType === 'product' && i.product === p._id);
+        if (existing) return prev;
+        return [
+          ...prev,
+          {
+            key: `prod-${p._id}`,
+            itemType: 'product',
+            product: p._id,
+            name: p.name,
+            skuOrImei: p.sku,
+            quantity: 1,
+            maxQty: p.availableQuantity,
+            unitSellingPrice: p.sellingPrice,
+          },
+        ];
+      });
+      if (shouldOpen) {
+        setPaidManuallyEdited(false);
+        setPaidAmount(String(p.sellingPrice || 0));
+        setCheckoutModal(true);
+      }
+    } else if (m) {
+      setItemTab('mobiles');
+      setCart((prev) => {
+        const existing = prev.find((i) => i.itemType === 'used_mobile' && i.usedMobile === m._id);
+        if (existing) return prev;
+        return [
+          ...prev,
+          {
+            key: `mob-${m._id}`,
+            itemType: 'used_mobile',
+            usedMobile: m._id,
+            name: `${m.brand} ${m.model}`,
+            skuOrImei: m.imei,
+            quantity: 1,
+            maxQty: 1,
+            unitSellingPrice: m.expectedSellingPrice || 0,
+          },
+        ];
+      });
+      if (shouldOpen) {
+        setPaidManuallyEdited(false);
+        setPaidAmount(String(m.expectedSellingPrice || 0));
+        setCheckoutModal(true);
+      }
+    }
+
+    navigation?.setParams?.({
+      prefillProduct: undefined,
+      prefillMobile: undefined,
+      openCheckout: undefined,
+    });
+  }, [route?.params?.prefillProduct, route?.params?.prefillMobile, route?.params?.openCheckout]);
 
   const addProductToCart = (product) => {
     setCart((prev) => {

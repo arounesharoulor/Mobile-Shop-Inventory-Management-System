@@ -44,7 +44,7 @@ const CATEGORIES = [
   'Other accessories',
 ];
 
-export default function InventoryScreen() {
+export default function InventoryScreen({ navigation }) {
   const { isAdmin } = useAuth();
   const [tab, setTab] = useState('accessories'); // 'accessories' | 'mobiles'
   const [products, setProducts] = useState([]);
@@ -417,7 +417,13 @@ export default function InventoryScreen() {
                   ? (item.sellingPrice || 0) - (item.purchasePrice || 0)
                   : null;
               return (
-                <Card>
+                <Card
+                  onPress={
+                    item.availableQuantity > 0
+                      ? () => navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
+                      : undefined
+                  }
+                >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     {item.image?.url ? (
                       <Image
@@ -480,6 +486,26 @@ export default function InventoryScreen() {
                         </Text>
                       </View>
                       <View className="flex-row gap-1.5 mt-2">
+                        {item.availableQuantity > 0 ? (
+                          <TouchableOpacity
+                            onPress={() =>
+                              navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
+                            }
+                            style={{
+                              backgroundColor: '#059669',
+                              paddingHorizontal: 10,
+                              paddingVertical: 6,
+                              borderRadius: 8,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                            }}
+                          >
+                            <Ionicons name="cart-outline" size={12} color="#FFF" />
+                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
+                              Sell / Bill
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
                         {isAdmin ? (
                           <>
                             <TouchableOpacity
