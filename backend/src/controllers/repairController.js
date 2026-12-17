@@ -349,10 +349,10 @@ const updateRepair = async (req, res, next) => {
         req.body.generateInvoice)
     ) {
       const settings = (await ShopSettings.findOne()) || {
-        shopName: 'A2S Communications',
-        address: '123 Tech Plaza, Main Market Road',
-        phone: '+91 9876543210',
-        gstNumber: '',
+        shopName: 'A2S COMMUNICATION',
+        address: 'No 165, Chinnasubrayapillai Street, Lobourte Street Corner, (Near Balaji Bookstall), Puducherry - 605 001',
+        phone: '76677 27873',
+        gstNumber: '34AVPPV4994C2ZX',
         defaultTaxRate: 0,
         invoicePrefix: 'INV',
       };

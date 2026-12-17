@@ -7,7 +7,7 @@ const saleItemSchema = new mongoose.Schema(
   {
     itemType: {
       type: String,
-      enum: ['product', 'used_mobile'],
+      enum: ['product', 'used_mobile', 'manual'],
       required: true,
     },
     product: {
@@ -23,6 +23,10 @@ const saleItemSchema = new mongoose.Schema(
       required: true,
     },
     skuOrImei: {
+      type: String,
+      default: '',
+    },
+    hsnSac: {
       type: String,
       default: '',
     },

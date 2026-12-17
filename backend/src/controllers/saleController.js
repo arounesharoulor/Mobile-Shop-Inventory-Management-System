@@ -97,10 +97,10 @@ const createSale = async (req, res, next) => {
     }
 
     const settings = (await ShopSettings.findOne()) || {
-      shopName: 'A2S Communications',
-      address: '123 Tech Plaza, Main Market Road',
-      phone: '+91 9876543210',
-      gstNumber: '',
+      shopName: 'A2S COMMUNICATION',
+      address: 'No 165, Chinnasubrayapillai Street, Lobourte Street Corner, (Near Balaji Bookstall), Puducherry - 605 001',
+      phone: '76677 27873',
+      gstNumber: '34AVPPV4994C2ZX',
       defaultTaxRate: 0,
       invoicePrefix: 'INV',
     };
@@ -178,9 +178,30 @@ const createSale = async (req, res, next) => {
           usedMobile: mobile._id,
           name: `${mobile.brand} ${mobile.model}`,
           skuOrImei: mobile.imei,
+          hsnSac: rawItem.hsnSac || '8517',
           quantity: 1,
           unitSellingPrice,
           unitCostPrice: (mobile.purchaseCost || 0) + (mobile.repairExpenses || 0) + (mobile.otherDirectExpenses || 0),
+          discount: itemDiscount,
+          lineTotal,
+        });
+      } else if (itemType === 'manual') {
+        hasProduct = true;
+        const itemName = String(rawItem.name || '').trim();
+        if (!itemName) {
+          return res.status(400).json({ success: false, message: 'Manual bill item name is required' });
+        }
+        const unitSellingPrice = Math.max(0, Number(rawItem.unitSellingPrice) || 0);
+        const lineTotal = Math.max(0, unitSellingPrice * qty - itemDiscount);
+        resolvedItems.push({
+          doc: null,
+          itemType: 'manual',
+          name: itemName,
+          skuOrImei: rawItem.skuOrImei || '',
+          hsnSac: rawItem.hsnSac || '',
+          quantity: qty,
+          unitSellingPrice,
+          unitCostPrice: 0,
           discount: itemDiscount,
           lineTotal,
         });
@@ -281,6 +302,7 @@ const createSale = async (req, res, next) => {
       items: resolvedItems.map((i) => ({
         name: i.name,
         skuOrImei: i.skuOrImei,
+        hsnSac: i.hsnSac || '',
         quantity: i.quantity,
         unitPrice: i.unitSellingPrice,
         discount: i.discount,

@@ -26,10 +26,13 @@ const invoiceSchema = new mongoose.Schema(
       ref: 'Customer',
     },
     shopDetails: {
-      shopName: { type: String, default: 'A2S Communications' },
-      address: { type: String, default: '' },
-      phone: { type: String, default: '' },
-      gstNumber: { type: String, default: '' },
+      shopName: { type: String, default: 'A2S COMMUNICATION' },
+      address: {
+        type: String,
+        default: 'No 165, Chinnasubrayapillai Street, Lobourte Street Corner, (Near Balaji Bookstall), Puducherry - 605 001',
+      },
+      phone: { type: String, default: '76677 27873' },
+      gstNumber: { type: String, default: '34AVPPV4994C2ZX' },
     },
     customerDetails: {
       name: { type: String, default: 'Walk-in Customer' },
@@ -40,6 +43,7 @@ const invoiceSchema = new mongoose.Schema(
       {
         name: String,
         skuOrImei: String,
+        hsnSac: String,
         quantity: Number,
         unitPrice: Number,
         discount: Number,

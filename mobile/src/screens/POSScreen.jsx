@@ -45,6 +45,8 @@ export default function POSScreen() {
   const [paidAmount, setPaidAmount] = useState('');
   const [paidManuallyEdited, setPaidManuallyEdited] = useState(false);
   const [checkoutModal, setCheckoutModal] = useState(false);
+  const [manualModal, setManualModal] = useState(false);
+  const [manualForm, setManualForm] = useState({ name: '', hsnSac: '', quantity: '1', unitSellingPrice: '' });
   const [submitting, setSubmitting] = useState(false);
 
   const loadPosData = async () => {
@@ -135,6 +137,32 @@ export default function POSScreen() {
     });
   };
 
+  const addManualToCart = () => {
+    const itemName = manualForm.name.trim();
+    const qty = Math.max(1, Number(manualForm.quantity) || 1);
+    const rate = Math.max(0, Number(manualForm.unitSellingPrice) || 0);
+    if (!itemName || rate <= 0) {
+      Alert.alert('Validation', 'Please enter item description and rate.');
+      return;
+    }
+    setCart((prev) => [
+      ...prev,
+      {
+        key: `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        itemType: 'manual',
+        name: itemName,
+        hsnSac: manualForm.hsnSac.trim(),
+        skuOrImei: manualForm.hsnSac.trim(),
+        quantity: qty,
+        maxQty: 9999,
+        unitSellingPrice: rate,
+      },
+    ]);
+    setManualForm({ name: '', hsnSac: '', quantity: '1', unitSellingPrice: '' });
+    setManualModal(false);
+    showToast(`${itemName} added to bill`, 'success', 'Manual Item Added');
+  };
+
   const removeFromCart = (key) => {
     setCart((prev) => prev.filter((i) => i.key !== key));
   };
@@ -194,6 +222,8 @@ export default function POSScreen() {
           itemType: i.itemType,
           product: i.product,
           usedMobile: i.usedMobile,
+          name: i.name,
+          hsnSac: i.hsnSac || '',
           quantity: i.quantity,
           unitSellingPrice: i.unitSellingPrice,
         })),
@@ -232,39 +262,53 @@ export default function POSScreen() {
   return (
     <ScreenWrapper>
       <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>
-        {(Platform.OS === 'web' || cart.length > 0) ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            {Platform.OS === 'web' ? (
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A' }}>POS Billing</Text>
-            ) : (
-              <Text style={{ fontSize: 11, fontWeight: '400', color: '#64748B' }}>
-                Tap items to add to bill
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
+          {Platform.OS === 'web' ? (
+            <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', flex: 1 }}>POS Billing</Text>
+          ) : (
+            <Text style={{ fontSize: 11, fontWeight: '400', color: '#64748B', flex: 1 }}>
+              Tap accessory to fetch price & add
+            </Text>
+          )}
+          <TouchableOpacity
+            onPress={() => setManualModal(true)}
+            style={{
+              backgroundColor: '#4F46E5',
+              paddingHorizontal: 10,
+              paddingVertical: 5.5,
+              borderRadius: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <Ionicons name="create-outline" size={13} color="#FFF" />
+            <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
+              + Manual Bill
+            </Text>
+          </TouchableOpacity>
+          {cart.length > 0 ? (
+            <TouchableOpacity
+              onPress={() => {
+                setPaidManuallyEdited(false);
+                setPaidAmount(String(totalAmount));
+                setCheckoutModal(true);
+              }}
+              style={{
+                backgroundColor: '#059669',
+                paddingHorizontal: 10,
+                paddingVertical: 5.5,
+                borderRadius: 8,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }}
+            >
+              <Ionicons name="cart-outline" size={13} color="#FFF" />
+              <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
+                Checkout ({cart.length}) • ₹{totalAmount}
               </Text>
-            )}
-            {cart.length > 0 ? (
-              <TouchableOpacity
-                onPress={() => {
-                  setPaidManuallyEdited(false);
-                  setPaidAmount(String(totalAmount));
-                  setCheckoutModal(true);
-                }}
-                style={{
-                  backgroundColor: '#059669',
-                  paddingHorizontal: 10,
-                  paddingVertical: 5.5,
-                  borderRadius: 8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                }}
-              >
-                <Ionicons name="cart-outline" size={13} color="#FFF" />
-                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
-                  Checkout ({cart.length}) • ₹{totalAmount}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : null}
+            </TouchableOpacity>
+          ) : null}
+        </View>
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search mobile model, case, accessory, SKU, or IMEI..." />
 
@@ -304,8 +348,14 @@ export default function POSScreen() {
             products.length === 0 ? (
               <EmptyState title="No accessories in stock" subtitle="Add accessories in Stock / Inventory to sell them here." />
             ) : (
-              products.map((p) => (
-                <Card key={p._id} onPress={() => addProductToCart(p)}>
+              products.map((p) => {
+                const inCart = cart.find((i) => i.itemType === 'product' && i.product === p._id);
+                return (
+                <Card
+                  key={p._id}
+                  onPress={() => addProductToCart(p)}
+                  style={inCart ? { borderColor: '#4F46E5', backgroundColor: '#F5F7FF' } : {}}
+                >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                     {p.image?.url ? (
                       <Image
@@ -341,11 +391,14 @@ export default function POSScreen() {
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }}>₹{p.sellingPrice}</Text>
-                      <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
+                      <Text style={{ fontSize: 10, color: inCart ? '#4F46E5' : '#059669', fontWeight: '600' }}>
+                        {inCart ? `In Bill: x${inCart.quantity}` : '+ Add'}
+                      </Text>
                     </View>
                   </View>
                 </Card>
-              ))
+                );
+              })
             )
           ) : readyMobiles.length === 0 ? (
             <EmptyState
@@ -559,6 +612,50 @@ export default function POSScreen() {
                 loading={submitting}
                 style={{ paddingVertical: 10 }}
               />
+      </AppModal>
+
+      {/* Manual Bill Item Modal */}
+      <AppModal
+        visible={manualModal}
+        onClose={() => setManualModal(false)}
+        title="Add Manual Bill Item"
+        icon="create-outline"
+      >
+        <InputField
+          label="Item Description"
+          value={manualForm.name}
+          onChangeText={(v) => setManualForm({ ...manualForm, name: v })}
+          placeholder="e.g. Temper 6 D, Back Case, Earphones"
+          required
+        />
+        <InputField
+          label="HSN / SAC (Optional)"
+          value={manualForm.hsnSac}
+          onChangeText={(v) => setManualForm({ ...manualForm, hsnSac: v })}
+          placeholder="e.g. 8517"
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Qty (Nos)"
+              value={manualForm.quantity}
+              onChangeText={(v) => setManualForm({ ...manualForm, quantity: v })}
+              keyboardType="numeric"
+              required
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Rate (₹)"
+              value={manualForm.unitSellingPrice}
+              onChangeText={(v) => setManualForm({ ...manualForm, unitSellingPrice: v })}
+              placeholder="e.g. 150"
+              keyboardType="numeric"
+              required
+            />
+          </View>
+        </View>
+        <PrimaryButton title="Add to Bill" onPress={addManualToCart} />
       </AppModal>
     </ScreenWrapper>
   );
