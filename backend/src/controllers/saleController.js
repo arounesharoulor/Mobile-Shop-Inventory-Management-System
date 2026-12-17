@@ -24,9 +24,6 @@ const getSales = async (req, res, next) => {
     if (status) filter.status = status;
     if (paymentStatus) filter.paymentStatus = paymentStatus;
     if (customer) filter.customer = customer;
-    if (req.user.role === 'employee') {
-      filter.soldBy = req.user._id;
-    }
     if (search) {
       filter.$or = [
         { saleId: { $regex: search, $options: 'i' } },

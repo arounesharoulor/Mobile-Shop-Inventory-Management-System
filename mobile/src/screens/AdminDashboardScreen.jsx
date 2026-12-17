@@ -228,6 +228,7 @@ export default function AdminDashboardScreen({ navigation }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {[
               { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
+              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#334155', onPress: () => goToModule('Invoices') },
               { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
@@ -261,7 +262,7 @@ export default function AdminDashboardScreen({ navigation }) {
             contentContainerStyle={{ gap: 8 }}
           >
             {[
-              { label: 'POS Billing', icon: 'cart-outline', bg: '#2563EB', onPress: () => navigation.navigate('POS') },
+              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#4F46E5', onPress: () => goToModule('Invoices') },
               { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },

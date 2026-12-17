@@ -13,9 +13,6 @@ const getInvoices = async (req, res, next) => {
 
     const filter = { ...dateFilter };
     if (paymentStatus) filter.paymentStatus = paymentStatus;
-    if (req.user.role === 'employee') {
-      filter.createdBy = req.user._id;
-    }
     if (search) {
       filter.$or = [
         { invoiceNumber: { $regex: search, $options: 'i' } },

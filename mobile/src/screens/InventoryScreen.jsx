@@ -330,32 +330,32 @@ export default function InventoryScreen({ navigation }) {
           </View>
         ) : null}
 
-        <View className="flex-row bg-slate-200 p-1 rounded-xl mb-3">
+        <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', padding: 4, borderRadius: 12, marginBottom: 12 }}>
           <TouchableOpacity
             onPress={() => setTab('accessories')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              tab === 'accessories' ? 'bg-white' : ''
-            }`}
+            style={{
+              flex: 1,
+              paddingVertical: 8,
+              borderRadius: 9,
+              alignItems: 'center',
+              backgroundColor: tab === 'accessories' ? '#FFFFFF' : 'transparent',
+            }}
           >
-            <Text
-              className={`text-xs font-bold ${
-                tab === 'accessories' ? 'text-slate-900' : 'text-slate-600'
-              }`}
-            >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'accessories' ? '#0F172A' : '#475569' }}>
               Accessories
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setTab('mobiles')}
-            className={`flex-1 py-2 rounded-lg items-center ${
-              tab === 'mobiles' ? 'bg-white' : ''
-            }`}
+            style={{
+              flex: 1,
+              paddingVertical: 8,
+              borderRadius: 9,
+              alignItems: 'center',
+              backgroundColor: tab === 'mobiles' ? '#FFFFFF' : 'transparent',
+            }}
           >
-            <Text
-              className={`text-xs font-bold ${
-                tab === 'mobiles' ? 'text-slate-900' : 'text-slate-600'
-              }`}
-            >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'mobiles' ? '#0F172A' : '#475569' }}>
               Used Mobiles
             </Text>
           </TouchableOpacity>
@@ -368,15 +368,21 @@ export default function InventoryScreen({ navigation }) {
         />
 
         {tab === 'accessories' ? (
-          <View className="mb-2">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+          <View style={{ marginBottom: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
               <TouchableOpacity
                 onPress={() => setLowStockOnly(!lowStockOnly)}
-                className={`mr-2 px-3 py-1.5 rounded-full border ${
-                  lowStockOnly ? 'bg-rose-600 border-rose-600' : 'bg-white border-slate-200'
-                }`}
+                style={{
+                  marginRight: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  backgroundColor: lowStockOnly ? '#E11D48' : '#FFFFFF',
+                  borderColor: lowStockOnly ? '#E11D48' : '#E2E8F0',
+                }}
               >
-                <Text className={`text-[11px] font-semibold ${lowStockOnly ? 'text-white' : 'text-rose-600'}`}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: lowStockOnly ? '#FFFFFF' : '#E11D48' }}>
                   Low Stock Only
                 </Text>
               </TouchableOpacity>
@@ -384,16 +390,22 @@ export default function InventoryScreen({ navigation }) {
                 <TouchableOpacity
                   key={cat}
                   onPress={() => setSelectedCategory(cat)}
-                  className={`mr-2 px-3 py-1.5 rounded-full border ${
-                    selectedCategory === cat
-                      ? 'bg-slate-900 border-slate-900'
-                      : 'bg-white border-slate-200'
-                  }`}
+                  style={{
+                    marginRight: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    backgroundColor: selectedCategory === cat ? '#0F172A' : '#FFFFFF',
+                    borderColor: selectedCategory === cat ? '#0F172A' : '#E2E8F0',
+                  }}
                 >
                   <Text
-                    className={`text-[11px] font-semibold ${
-                      selectedCategory === cat ? 'text-white' : 'text-slate-600'
-                    }`}
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '600',
+                      color: selectedCategory === cat ? '#FFFFFF' : '#475569',
+                    }}
                   >
                     {cat}
                   </Text>
@@ -471,21 +483,26 @@ export default function InventoryScreen({ navigation }) {
                         ) : null}
                       </View>
                     </View>
-                    <View className="items-end">
+                    <View style={{ alignItems: 'flex-end' }}>
                       <View
-                        className={`px-2.5 py-1 rounded-full ${
-                          isLow ? 'bg-rose-100' : 'bg-emerald-100'
-                        }`}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          borderRadius: 999,
+                          backgroundColor: isLow ? '#FFE4E6' : '#D1FAE5',
+                        }}
                       >
                         <Text
-                          className={`text-xs font-bold ${
-                            isLow ? 'text-rose-700' : 'text-emerald-700'
-                          }`}
+                          style={{
+                            fontSize: 11.5,
+                            fontWeight: '700',
+                            color: isLow ? '#BE123C' : '#047857',
+                          }}
                         >
                           Qty: {item.availableQuantity}
                         </Text>
                       </View>
-                      <View className="flex-row gap-1.5 mt-2">
+                      <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
                         {Platform.OS === 'web' && item.availableQuantity > 0 ? (
                           <TouchableOpacity
                             onPress={() =>
@@ -510,15 +527,29 @@ export default function InventoryScreen({ navigation }) {
                           <>
                             <TouchableOpacity
                               onPress={() => handleRestock(item._id, -1)}
-                              className="bg-slate-100 w-7 h-7 rounded-lg items-center justify-center"
+                              style={{
+                                backgroundColor: '#F1F5F9',
+                                width: 28,
+                                height: 28,
+                                borderRadius: 8,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
                             >
-                              <Text className="font-bold text-slate-700">-</Text>
+                              <Text style={{ fontWeight: '700', color: '#334155' }}>-</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               onPress={() => handleRestock(item._id, 1)}
-                              className="bg-slate-900 w-7 h-7 rounded-lg items-center justify-center"
+                              style={{
+                                backgroundColor: '#0F172A',
+                                width: 28,
+                                height: 28,
+                                borderRadius: 8,
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
                             >
-                              <Text className="font-bold text-white">+</Text>
+                              <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>+</Text>
                             </TouchableOpacity>
                           </>
                         ) : (

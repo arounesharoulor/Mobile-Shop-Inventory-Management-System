@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Alert, ScrollView, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
@@ -11,6 +11,7 @@ import {
   StatusBadge,
   EmptyState,
   LoadingView,
+  AppModal,
 } from '../components/UI';
 
 const DATE_FILTERS = [
@@ -89,6 +90,7 @@ export default function InvoicesScreen() {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
   const [orderFilter, setOrderFilter] = useState('all');
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const loadInvoices = async () => {
@@ -203,7 +205,7 @@ export default function InvoicesScreen() {
                 .map((i) => `${i.quantity || 1}x ${i.name}`)
                 .join(', ');
               return (
-              <Card>
+              <Card onPress={() => setSelectedInvoice(item)}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
@@ -267,9 +269,9 @@ export default function InvoicesScreen() {
                       </TouchableOpacity>
                     ) : null}
                     <TouchableOpacity
-                      onPress={() => printInvoice(item)}
+                      onPress={() => setSelectedInvoice(item)}
                       style={{
-                        backgroundColor: '#0F172A',
+                        backgroundColor: '#4F46E5',
                         paddingHorizontal: 10,
                         paddingVertical: 6,
                         borderRadius: 8,
@@ -277,9 +279,25 @@ export default function InvoicesScreen() {
                         alignItems: 'center',
                       }}
                     >
-                      <Ionicons name="print-outline" size={14} color="#FFF" />
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginLeft: 4 }}>PDF</Text>
+                      <Ionicons name="eye-outline" size={14} color="#FFF" />
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginLeft: 4 }}>View</Text>
                     </TouchableOpacity>
+                    {Platform.OS === 'web' ? (
+                      <TouchableOpacity
+                        onPress={() => printInvoice(item)}
+                        style={{
+                          backgroundColor: '#0F172A',
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Ionicons name="print-outline" size={14} color="#FFF" />
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginLeft: 4 }}>PDF</Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                 </View>
               </Card>
@@ -288,6 +306,95 @@ export default function InvoicesScreen() {
           />
         )}
       </View>
+
+      <AppModal
+        visible={Boolean(selectedInvoice)}
+        onClose={() => setSelectedInvoice(null)}
+        title={`Bill • ${selectedInvoice?.invoiceNumber || ''}`}
+        icon="receipt-outline"
+      >
+        {selectedInvoice ? (
+          <View>
+            <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 12 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }}>
+                {selectedInvoice.customerDetails?.name || 'Cash A/c'}
+                {selectedInvoice.customerDetails?.phone ? ` (${selectedInvoice.customerDetails.phone})` : ''}
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                Date: {new Date(selectedInvoice.invoiceDate).toLocaleString('en-IN', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+              <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                Type: {getInvoiceOrderMeta(selectedInvoice).label}
+                {selectedInvoice.createdBy?.name ? ` • By ${selectedInvoice.createdBy.name}` : ''}
+              </Text>
+            </View>
+
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A', marginBottom: 6 }}>Items</Text>
+            {(selectedInvoice.items || []).map((line, i) => (
+              <View
+                key={i}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  paddingVertical: 7,
+                  borderBottomWidth: 1,
+                  borderBottomColor: '#F1F5F9',
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>{line.name}</Text>
+                  <Text style={{ fontSize: 10.5, color: '#64748B' }}>
+                    Qty: {line.quantity || 1} × ₹{line.unitPrice || 0}
+                    {line.hsnSac ? ` • HSN: ${line.hsnSac}` : ''}
+                  </Text>
+                </View>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                  ₹{line.total || (line.quantity || 1) * (line.unitPrice || 0)}
+                </Text>
+              </View>
+            ))}
+
+            <View style={{ marginTop: 12, backgroundColor: '#0F172A', borderRadius: 12, padding: 12 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Subtotal</Text>
+                <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.subtotal || 0}</Text>
+              </View>
+              {(selectedInvoice.discount || 0) > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Discount</Text>
+                  <Text style={{ fontSize: 11.5, color: '#FDA4AF' }}>-₹{selectedInvoice.discount}</Text>
+                </View>
+              ) : null}
+              {(selectedInvoice.taxAmount || 0) > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Tax ({selectedInvoice.taxRate || 0}%)</Text>
+                  <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.taxAmount}</Text>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Net Amount</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#34D399' }}>₹{selectedInvoice.totalAmount || 0}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                <Text style={{ fontSize: 11, color: '#94A3B8' }}>Paid ({selectedInvoice.paymentMethod || 'Cash'})</Text>
+                <Text style={{ fontSize: 11, color: '#CBD5E1' }}>₹{selectedInvoice.paidAmount || 0}</Text>
+              </View>
+              {(selectedInvoice.pendingAmount || 0) > 0 ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
+                  <Text style={{ fontSize: 11, color: '#FB7185' }}>Pending Due</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FB7185' }}>₹{selectedInvoice.pendingAmount}</Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+      </AppModal>
     </ScreenWrapper>
   );
 }
