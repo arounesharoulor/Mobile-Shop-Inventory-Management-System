@@ -180,7 +180,6 @@ function WebSidebarShell({ currentRoute }) {
               { name: 'Vendors', label: 'Vendors & Bills', icon: 'business-outline' },
               { name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
               { name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
-              { name: 'Employees', label: 'Employees', icon: 'person-add-outline' },
               { name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
             ],
           },

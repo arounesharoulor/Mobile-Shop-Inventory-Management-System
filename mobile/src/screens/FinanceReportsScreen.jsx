@@ -32,7 +32,6 @@ const REPORT_TYPES = [
   { key: 'repairs', label: 'Repairs' },
   { key: 'expenses', label: 'Expenses' },
   { key: 'pending-payments', label: 'Pending Dues' },
-  { key: 'employee-activity', label: 'Staff Activity' },
 ];
 
 const EXPENSE_CATS = [

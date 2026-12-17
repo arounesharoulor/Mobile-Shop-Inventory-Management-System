@@ -139,7 +139,7 @@ export default function AdminDashboardScreen({ navigation }) {
               Welcome, {user?.name}
             </Text>
             <Text style={{ fontSize: isWeb ? 12.5 : 11, color: '#94A3B8', marginTop: 2 }}>
-              Live shop revenue, profit & staff activity
+              Live shop revenue, profit & operations
             </Text>
           </View>
 
@@ -232,7 +232,6 @@ export default function AdminDashboardScreen({ navigation }) {
               { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
-              { label: 'Staff Logins', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
               { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
             ].map((btn) => (
               <TouchableOpacity
@@ -266,7 +265,6 @@ export default function AdminDashboardScreen({ navigation }) {
               { label: 'Customers', icon: 'people-outline', bg: '#334155', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#334155', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#334155', onPress: () => navigation.navigate('Finance') },
-              { label: 'Staff', icon: 'person-add-outline', bg: '#334155', onPress: () => goToModule('Employees') },
               { label: 'Settings', icon: 'settings-outline', bg: '#334155', onPress: () => goToModule('Settings') },
             ].map((btn) => (
               <TouchableOpacity
@@ -541,64 +539,6 @@ export default function AdminDashboardScreen({ navigation }) {
           </View>
         </View>
       </Card>
-
-      {/* Live Staff Revenue & Activity Tracking */}
-      {charts.employeePerformance?.length > 0 ? (
-        <Card>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13.5, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
-              Live Staff Revenue & Activity
-            </Text>
-            <TouchableOpacity onPress={() => goToModule('Employees')}>
-              <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#2563EB' }}>View Staff</Text>
-            </TouchableOpacity>
-          </View>
-          {charts.employeePerformance.map((emp, idx) => (
-            <View
-              key={idx}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                paddingVertical: 9,
-                borderBottomWidth: idx === charts.employeePerformance.length - 1 ? 0 : 1,
-                borderBottomColor: '#F1F5F9',
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8 }}>
-                <View
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 10,
-                    backgroundColor: '#EFF6FF',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: 10,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#2563EB' }}>
-                    {(emp.name || 'S').slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13, fontWeight: isWeb ? '700' : '500', color: '#0F172A' }} numberOfLines={1}>
-                    {emp.name}
-                  </Text>
-                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, fontWeight: '400', color: '#64748B', marginTop: 1 }}>
-                    {emp.salesCount} POS sales • {emp.repairsCount} customer repairs
-                  </Text>
-                </View>
-              </View>
-              <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
-                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '500', color: '#059669' }}>
-                  {fmt(emp.totalRevenue)}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </Card>
-      ) : null}
 
       {/* Low Stock Alerts */}
       {lowStockProducts.length > 0 ? (

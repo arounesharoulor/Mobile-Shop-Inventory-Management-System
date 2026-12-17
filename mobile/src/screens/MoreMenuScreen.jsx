@@ -16,7 +16,6 @@ export default function MoreMenuScreen({ navigation }) {
           { label: 'Used Mobile Purchase', icon: 'phone-portrait-outline', screen: 'MobilePurchase' },
           { label: 'Vendors & Bills', icon: 'business-outline', screen: 'Vendors' },
           { label: 'Invoices & Dues', icon: 'document-text-outline', screen: 'Invoices' },
-          { label: 'Employee Management', icon: 'person-add-outline', screen: 'Employees' },
           { label: 'Finance & Reports', icon: 'bar-chart-outline', screen: 'Finance' },
           { label: 'Shop Settings', icon: 'settings-outline', screen: 'Settings' },
         ]
