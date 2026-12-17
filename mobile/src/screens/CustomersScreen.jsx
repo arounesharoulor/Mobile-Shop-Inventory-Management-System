@@ -862,7 +862,7 @@ export default function CustomersScreen({ navigation }) {
                         </View>
 
                         <View style={{ width: COL_W.actions, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          {r && (!isReturned || r.pendingAmount > 0) ? (
+                          {isAdmin && r && (!isReturned || r.pendingAmount > 0) ? (
                             <TouchableOpacity
                               onPress={() => openReturnModal(item)}
                               style={{
@@ -1037,7 +1037,11 @@ export default function CustomersScreen({ navigation }) {
                 <DropdownSelect
                   label="Repair Status"
                   value={form.repairStatus}
-                  options={['Pending', 'Under Inspection', 'Waiting for Spare Parts', 'Repair In Progress', 'Testing', 'Completed', 'Delivered', 'Cancelled']}
+                  options={
+                    isAdmin
+                      ? ['Pending', 'Under Inspection', 'Waiting for Spare Parts', 'Repair In Progress', 'Testing', 'Completed', 'Delivered', 'Cancelled']
+                      : ['Pending', 'Under Inspection', 'Waiting for Spare Parts', 'Repair In Progress', 'Testing', 'Completed', 'Cancelled']
+                  }
                   onSelect={(val) => setForm({ ...form, repairStatus: val })}
                   searchable={false}
                 />
@@ -1050,17 +1054,20 @@ export default function CustomersScreen({ navigation }) {
                     onChangeText={(v) => setForm({ ...form, customerServiceCharge: v })}
                     placeholder="e.g. 1500"
                     keyboardType="numeric"
+                    editable={!editingId || isAdmin}
                   />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <InputField
-                    label="Money Paid (₹)"
-                    value={form.paidAmount}
-                    onChangeText={(v) => setForm({ ...form, paidAmount: v })}
-                    placeholder="e.g. 500"
-                    keyboardType="numeric"
-                  />
-                </View>
+                {(!editingId || isAdmin) ? (
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Money Paid (₹)"
+                      value={form.paidAmount}
+                      onChangeText={(v) => setForm({ ...form, paidAmount: v })}
+                      placeholder="e.g. 500"
+                      keyboardType="numeric"
+                    />
+                  </View>
+                ) : null}
               </View>
               <InputField
                 label="IMEI / Serial (Optional)"

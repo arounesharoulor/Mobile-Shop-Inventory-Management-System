@@ -265,6 +265,20 @@ const updateRepair = async (req, res, next) => {
     }
 
     const prevStatus = repair.status;
+    if (req.user.role !== 'admin') {
+      if (req.body.status === 'Delivered') {
+        return res.status(403).json({
+          success: false,
+          message: 'Only Admin can mark a repair as Delivered and record the final payment.',
+        });
+      }
+      if (req.body.paidAmount !== undefined || req.body.customerServiceCharge !== undefined) {
+        return res.status(403).json({
+          success: false,
+          message: 'Only Admin can set or update the final repair amount and payment.',
+        });
+      }
+    }
     if (
       req.body.status === 'Delivered' &&
       prevStatus !== 'Completed' &&

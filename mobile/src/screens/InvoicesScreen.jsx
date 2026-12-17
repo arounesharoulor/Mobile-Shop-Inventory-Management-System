@@ -20,6 +20,51 @@ const DATE_FILTERS = [
   ['all', 'All Dates'],
 ];
 
+const ORDER_FILTERS = [
+  ['all', 'All Orders'],
+  ['accessories', 'Accessories'],
+  ['used_mobile', 'Used Mobiles'],
+  ['repair', 'Repairs'],
+];
+
+const getInvoiceOrderMeta = (inv) => {
+  if (inv.repairOrder) {
+    return {
+      key: 'repair',
+      label: 'Repair Bill',
+      orderId: inv.repairOrder.repairId || '',
+      bg: '#ECFDF5',
+      fg: '#047857',
+    };
+  }
+  const st = inv.sale?.saleType;
+  if (st === 'used_mobile') {
+    return {
+      key: 'used_mobile',
+      label: 'Used Mobile Sale',
+      orderId: inv.sale?.saleId || '',
+      bg: '#EEF2FF',
+      fg: '#4338CA',
+    };
+  }
+  if (st === 'mixed') {
+    return {
+      key: 'accessories',
+      label: 'Mobile & Accessories',
+      orderId: inv.sale?.saleId || '',
+      bg: '#EFF6FF',
+      fg: '#1D4ED8',
+    };
+  }
+  return {
+    key: 'accessories',
+    label: 'Accessories / POS',
+    orderId: inv.sale?.saleId || '',
+    bg: '#EFF6FF',
+    fg: '#1D4ED8',
+  };
+};
+
 const matchesDateFilter = (dateStr, filterKey) => {
   if (filterKey === 'all' || !dateStr) return true;
   const d = new Date(dateStr);
@@ -43,6 +88,7 @@ export default function InvoicesScreen() {
   const [invoices, setInvoices] = useState([]);
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
+  const [orderFilter, setOrderFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
   const loadInvoices = async () => {
@@ -81,7 +127,14 @@ export default function InvoicesScreen() {
     }
   };
 
-  const filtered = invoices.filter((inv) => matchesDateFilter(inv.invoiceDate, dateFilter));
+  const filtered = invoices.filter((inv) => {
+    if (!matchesDateFilter(inv.invoiceDate, dateFilter)) return false;
+    if (orderFilter !== 'all') {
+      const meta = getInvoiceOrderMeta(inv);
+      if (meta.key !== orderFilter) return false;
+    }
+    return true;
+  });
 
   return (
     <ScreenWrapper>
@@ -91,7 +144,7 @@ export default function InvoicesScreen() {
         </Text>
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search invoice # or customer..." />
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8, flexGrow: 0 }}>
           {DATE_FILTERS.map(([key, label]) => (
             <TouchableOpacity
               key={key}
@@ -113,6 +166,28 @@ export default function InvoicesScreen() {
           ))}
         </ScrollView>
 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0 }}>
+          {ORDER_FILTERS.map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              onPress={() => setOrderFilter(key)}
+              style={{
+                marginRight: 8,
+                paddingHorizontal: 11,
+                paddingVertical: 5.5,
+                borderRadius: 999,
+                borderWidth: 1,
+                backgroundColor: orderFilter === key ? '#4F46E5' : '#FFFFFF',
+                borderColor: orderFilter === key ? '#4F46E5' : '#DCE4F2',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '600', color: orderFilter === key ? '#FFFFFF' : '#475569' }}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
         {loading ? (
           <LoadingView />
         ) : (
@@ -122,27 +197,39 @@ export default function InvoicesScreen() {
             ListEmptyComponent={
               <EmptyState title="No invoices found" subtitle="No invoices match the selected date or search." />
             }
-            renderItem={({ item }) => (
+            renderItem={({ item }) => {
+              const meta = getInvoiceOrderMeta(item);
+              const itemsPreview = (item.items || [])
+                .map((i) => `${i.quantity || 1}x ${i.name}`)
+                .join(', ');
+              return (
               <Card>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{item.invoiceNumber}</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginTop: 2 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{item.invoiceNumber}</Text>
+                      <View style={{ backgroundColor: meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 9.5, fontWeight: '700', color: meta.fg }}>
+                          {meta.label}{meta.orderId ? ` • ${meta.orderId}` : ''}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginTop: 3 }}>
                       {item.customerDetails?.name || 'Walk-in Customer'}
                       {item.customerDetails?.phone ? ` (${item.customerDetails.phone})` : ''}
                     </Text>
-                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
                       {new Date(item.invoiceDate).toLocaleString('en-IN', {
                         day: '2-digit',
                         month: 'short',
                         year: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
-                      })}
+                      })}{item.createdBy?.name ? ` • By ${item.createdBy.name}` : ''}
                     </Text>
-                    {item.items?.length > 0 ? (
-                      <Text style={{ fontSize: 11, color: '#475569', marginTop: 3 }} numberOfLines={1}>
-                        {item.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                    {itemsPreview ? (
+                      <Text style={{ fontSize: 11, color: '#334155', marginTop: 3 }} numberOfLines={2}>
+                        For: {itemsPreview}
                       </Text>
                     ) : null}
                   </View>
@@ -196,7 +283,8 @@ export default function InvoicesScreen() {
                   </View>
                 </View>
               </Card>
-            )}
+              );
+            }}
           />
         )}
       </View>

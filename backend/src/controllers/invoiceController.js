@@ -28,6 +28,8 @@ const getInvoices = async (req, res, next) => {
       Invoice.find(filter)
         .populate('customer', 'fullName phone')
         .populate('createdBy', 'name')
+        .populate('sale', 'saleId saleType')
+        .populate('repairOrder', 'repairId mobileModel')
         .sort({ invoiceDate: -1 })
         .skip(skip)
         .limit(limit),

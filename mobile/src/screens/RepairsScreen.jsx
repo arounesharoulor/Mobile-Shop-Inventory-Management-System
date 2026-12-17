@@ -145,7 +145,7 @@ export default function RepairsScreen() {
       if (isAdmin && !statusModal.isCustomerOwned && resalePriceInput) {
         payload.expectedSellingPrice = Number(resalePriceInput);
       }
-      if (statusModal.isCustomerOwned && ['Completed', 'Delivered'].includes(selectedStatus)) {
+      if (isAdmin && statusModal.isCustomerOwned && ['Completed', 'Delivered'].includes(selectedStatus)) {
         if (serviceChargeInput !== '') {
           payload.customerServiceCharge = Number(serviceChargeInput) || 0;
         }
@@ -510,7 +510,8 @@ export default function RepairsScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
           {REPAIR_STATUSES.map((st) => {
             const canDeliver =
-              statusModal?.status === 'Completed' || statusModal?.status === 'Delivered';
+              isAdmin &&
+              (statusModal?.status === 'Completed' || statusModal?.status === 'Delivered');
             const disabled = st === 'Delivered' && !canDeliver;
             return (
               <TouchableOpacity
@@ -540,13 +541,17 @@ export default function RepairsScreen() {
             );
           })}
         </View>
-        {statusModal?.status !== 'Completed' && statusModal?.status !== 'Delivered' ? (
+        {!isAdmin ? (
+          <Text style={{ fontSize: 11, color: '#D97706', marginBottom: 10 }}>
+            Staff can update status up to Completed. Only Admin can mark Delivered & record final payment.
+          </Text>
+        ) : statusModal?.status !== 'Completed' && statusModal?.status !== 'Delivered' ? (
           <Text style={{ fontSize: 11, color: '#D97706', marginBottom: 10 }}>
             Mark as Completed first before changing status to Delivered.
           </Text>
         ) : null}
 
-        {statusModal?.isCustomerOwned ? (
+        {isAdmin && statusModal?.isCustomerOwned ? (
           ['Completed', 'Delivered'].includes(selectedStatus) ? (
             <View
               style={{
