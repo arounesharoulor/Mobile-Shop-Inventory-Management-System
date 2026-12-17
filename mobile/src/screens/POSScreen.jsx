@@ -322,6 +322,20 @@ export default function POSScreen({ route, navigation }) {
     }
   };
 
+  if (Platform.OS !== 'web') {
+    return (
+      <ScreenWrapper>
+        <View style={{ flex: 1, paddingHorizontal: 16, justifyContent: 'center' }}>
+          <EmptyState
+            icon="desktop-outline"
+            title="Web-Only Bill Generation"
+            subtitle="POS & invoice bill generation is available on the Web view only. Admin can view all stored bills in More → Invoices."
+          />
+        </View>
+      </ScreenWrapper>
+    );
+  }
+
   return (
     <ScreenWrapper>
       <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>

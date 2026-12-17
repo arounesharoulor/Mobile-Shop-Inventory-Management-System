@@ -327,7 +327,7 @@ export const InputField = ({
             fontWeight: '400',
             color: editable ? '#0F172A' : '#64748B',
             minHeight: multiline ? 72 : undefined,
-            outlineStyle: isWeb ? 'none' : undefined,
+            ...(isWeb ? { outlineStyle: 'none' } : {}),
           }}
           textAlignVertical={multiline ? 'top' : 'center'}
         />
@@ -365,7 +365,7 @@ export const SearchBar = ({ value, onChangeText, placeholder = 'Search...' }) =>
           fontSize: isWeb ? 13.5 : 12.5,
           fontWeight: '400',
           color: '#0F172A',
-          outlineStyle: isWeb ? 'none' : undefined,
+          ...(isWeb ? { outlineStyle: 'none' } : {}),
         }}
       />
       {value ? (
@@ -1082,7 +1082,7 @@ export const DropdownSelect = ({
                   marginLeft: 6,
                   fontSize: 13,
                   color: '#0F172A',
-                  outlineStyle: isWeb ? 'none' : undefined,
+                  ...(isWeb ? { outlineStyle: 'none' } : {}),
                 }}
               />
             </View>

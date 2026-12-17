@@ -419,7 +419,7 @@ export default function InventoryScreen({ navigation }) {
               return (
                 <Card
                   onPress={
-                    item.availableQuantity > 0
+                    Platform.OS === 'web' && item.availableQuantity > 0
                       ? () => navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
                       : undefined
                   }
@@ -486,7 +486,7 @@ export default function InventoryScreen({ navigation }) {
                         </Text>
                       </View>
                       <View className="flex-row gap-1.5 mt-2">
-                        {item.availableQuantity > 0 ? (
+                        {Platform.OS === 'web' && item.availableQuantity > 0 ? (
                           <TouchableOpacity
                             onPress={() =>
                               navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
