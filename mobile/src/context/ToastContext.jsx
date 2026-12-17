@@ -4,6 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 
 const ToastContext = createContext({ showToast: () => {} });
 
+let globalToastFn = null;
+export const triggerGlobalToast = (message, type = 'info', title = '') => {
+  if (globalToastFn) {
+    globalToastFn(message, type, title);
+    return true;
+  }
+  return false;
+};
+
 export const useToast = () => useContext(ToastContext);
 
 export const ToastProvider = ({ children }) => {
@@ -19,10 +28,18 @@ export const ToastProvider = ({ children }) => {
     }, 4000);
   }, []);
 
+  React.useEffect(() => {
+    globalToastFn = showToast;
+    return () => {
+      if (globalToastFn === showToast) globalToastFn = null;
+    };
+  }, [showToast]);
+
   const palette = {
     success: { bg: '#065F46', border: '#10B981', icon: 'checkmark-circle' },
     info: { bg: '#1E3A8A', border: '#3B82F6', icon: 'notifications' },
     warning: { bg: '#92400E', border: '#F59E0B', icon: 'alert-circle' },
+    error: { bg: '#9F1239', border: '#FB7185', icon: 'close-circle' },
   };
   const p = palette[toast?.type] || palette.info;
 

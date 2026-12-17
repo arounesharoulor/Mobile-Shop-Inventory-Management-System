@@ -163,18 +163,16 @@ export default function RepairsScreen() {
       loadData();
       showToast(`Repair status updated to ${selectedStatus}`, 'success', 'Repair Updated');
       if (generatedInvoice && selectedStatus === 'Delivered') {
-        Alert.alert(
-          'Repair Delivered & Invoice Ready',
-          `Invoice ${generatedInvoice.invoiceNumber} generated.\nTotal: ₹${Number(
+        showToast(
+          `Invoice ${generatedInvoice.invoiceNumber} generated (₹${Number(
             generatedInvoice.totalAmount || 0
-          ).toLocaleString('en-IN')} | Paid: ₹${Number(
-            generatedInvoice.paidAmount || 0
-          ).toLocaleString('en-IN')}`,
-          [
-            { text: 'Print / Save Invoice', onPress: () => printFormattedInvoice(generatedInvoice) },
-            { text: 'Done', style: 'cancel' },
-          ]
+          ).toLocaleString('en-IN')})`,
+          'success',
+          'Repair Delivered'
         );
+        if (Platform.OS === 'web') {
+          printFormattedInvoice(generatedInvoice);
+        }
       }
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));

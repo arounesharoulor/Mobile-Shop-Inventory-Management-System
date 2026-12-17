@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   Alert,
   Switch,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -365,20 +366,18 @@ export default function CustomersScreen({ navigation }) {
       setReturnModal(null);
       fetchCustomers();
       if (generatedInvoice) {
-        Alert.alert(
-          'Delivered & Invoice Ready',
-          `Invoice ${generatedInvoice.invoiceNumber} generated.\nTotal: ₹${Number(
+        showToast(
+          `Invoice ${generatedInvoice.invoiceNumber} generated (₹${Number(
             generatedInvoice.totalAmount || 0
-          ).toLocaleString('en-IN')} | Paid: ₹${Number(
-            generatedInvoice.paidAmount || 0
-          ).toLocaleString('en-IN')}`,
-          [
-            { text: 'Print / Save Invoice', onPress: () => printFormattedInvoice(generatedInvoice) },
-            { text: 'Done', style: 'cancel' },
-          ]
+          ).toLocaleString('en-IN')})`,
+          'success',
+          'Delivered & Invoice Ready'
         );
+        if (Platform.OS === 'web') {
+          printFormattedInvoice(generatedInvoice);
+        }
       } else {
-        Alert.alert('Updated', 'Mobile return date and payment recorded.');
+        showToast('Mobile return date and payment recorded.', 'success', 'Updated');
       }
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));

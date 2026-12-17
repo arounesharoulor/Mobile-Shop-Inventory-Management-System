@@ -305,16 +305,10 @@ export default function POSScreen({ route, navigation }) {
       setDiscount('0');
       setPaidAmount('');
       loadPosData();
-      showToast(`Invoice ${invoice.invoiceNumber} created (₹${invoice.totalAmount})`, 'success', 'Bill Generated');
-
-      Alert.alert(
-        'Bill Generated',
-        `Invoice ${invoice.invoiceNumber} created for ₹${invoice.totalAmount}.`,
-        [
-          { text: 'Print / PDF', onPress: () => printInvoiceHtml(invoice) },
-          { text: 'Done' },
-        ]
-      );
+      showToast(`Invoice ${invoice.invoiceNumber} generated for ₹${invoice.totalAmount}`, 'success', 'Bill Generated');
+      if (Platform.OS === 'web') {
+        printInvoiceHtml(invoice);
+      }
     } catch (err) {
       Alert.alert('Billing Error', extractErrorMessage(err));
     } finally {
