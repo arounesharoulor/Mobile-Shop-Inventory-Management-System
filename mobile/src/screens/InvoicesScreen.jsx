@@ -141,54 +141,68 @@ export default function InvoicesScreen() {
   return (
     <ScreenWrapper>
       <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
-          Invoices & Dues
-        </Text>
+        {Platform.OS === 'web' ? (
+          <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', marginBottom: 8 }}>
+            Invoices & Dues
+          </Text>
+        ) : null}
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search invoice # or customer..." />
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8, flexGrow: 0 }}>
-          {DATE_FILTERS.map(([key, label]) => (
-            <TouchableOpacity
-              key={key}
-              onPress={() => setDateFilter(key)}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 11,
-                paddingVertical: 6,
-                borderRadius: 8,
-                borderWidth: 1,
-                backgroundColor: dateFilter === key ? '#0F172A' : '#FFFFFF',
-                borderColor: dateFilter === key ? '#0F172A' : '#E2E8F0',
-              }}
-            >
-              <Text style={{ fontSize: 11.5, fontWeight: '600', color: dateFilter === key ? '#FFFFFF' : '#475569' }}>
-                {label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={{ marginBottom: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }}
+          >
+            {DATE_FILTERS.map(([key, label]) => (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setDateFilter(key)}
+                style={{
+                  marginRight: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  backgroundColor: dateFilter === key ? '#0F172A' : '#FFFFFF',
+                  borderColor: dateFilter === key ? '#0F172A' : '#E2E8F0',
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: dateFilter === key ? '#FFFFFF' : '#475569' }}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0 }}>
-          {ORDER_FILTERS.map(([key, label]) => (
-            <TouchableOpacity
-              key={key}
-              onPress={() => setOrderFilter(key)}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 11,
-                paddingVertical: 5.5,
-                borderRadius: 999,
-                borderWidth: 1,
-                backgroundColor: orderFilter === key ? '#4F46E5' : '#FFFFFF',
-                borderColor: orderFilter === key ? '#4F46E5' : '#DCE4F2',
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '600', color: orderFilter === key ? '#FFFFFF' : '#475569' }}>
-                {label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={{ marginBottom: 10 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }}
+          >
+            {ORDER_FILTERS.map(([key, label]) => (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setOrderFilter(key)}
+                style={{
+                  marginRight: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6.5,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  backgroundColor: orderFilter === key ? '#4F46E5' : '#FFFFFF',
+                  borderColor: orderFilter === key ? '#4F46E5' : '#DCE4F2',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '600', color: orderFilter === key ? '#FFFFFF' : '#475569' }}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
         {loading ? (
           <LoadingView />
@@ -227,7 +241,7 @@ export default function InvoicesScreen() {
                         year: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
-                      })}{item.createdBy?.name ? ` • By ${item.createdBy.name}` : ''}
+                      })}
                     </Text>
                     {itemsPreview ? (
                       <Text style={{ fontSize: 11, color: '#334155', marginTop: 3 }} numberOfLines={2}>
