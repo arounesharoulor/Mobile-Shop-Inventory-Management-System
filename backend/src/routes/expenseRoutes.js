@@ -7,9 +7,9 @@ const {
 } = require('../controllers/expenseController');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 
-router.use(protect, adminOnly);
+router.use(protect);
 
 router.route('/').get(getExpenses).post(createExpense);
-router.delete('/:id', deleteExpense);
+router.delete('/:id', adminOnly, deleteExpense);
 
 module.exports = router;

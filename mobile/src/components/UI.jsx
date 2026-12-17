@@ -580,9 +580,9 @@ export const LineGraphChart = ({
   }, [data]);
 
   const activeIdx =
-    selectedIndex !== null && selectedIndex < data.length ? selectedIndex : defaultIdx;
-  const activePoint = points[activeIdx];
-  const activeDatum = data[activeIdx];
+    selectedIndex !== null && selectedIndex < data.length ? selectedIndex : null;
+  const activePoint = activeIdx !== null ? points[activeIdx] : null;
+  const activeDatum = activeIdx !== null ? data[activeIdx] : null;
 
   const gridRatios = [0, 0.333, 0.666, 1];
 
@@ -614,7 +614,7 @@ export const LineGraphChart = ({
         </View>
       </View>
 
-      {/* Active Point Readout Pill */}
+      {/* Active Point Readout Pill (only shown while hovering on web or tapped on mobile) */}
       {activeDatum ? (
         <View
           style={{
@@ -655,7 +655,11 @@ export const LineGraphChart = ({
             ) : null}
           </View>
         </View>
-      ) : null}
+      ) : (
+        <Text style={{ fontSize: 10.5, color: '#94A3B8', marginBottom: 8 }}>
+          {isWeb ? 'Hover over graph to inspect sales & profit' : 'Tap any point to view sales & profit (tap again to hide)'}
+        </Text>
+      )}
 
       {data.length === 0 ? (
         <Text style={{ fontSize: 12, color: '#94A3B8', paddingVertical: 20, textAlign: 'center' }}>
@@ -688,7 +692,14 @@ export const LineGraphChart = ({
             {/* SVG Plot Canvas */}
             <View
               onLayout={(e) => setPlotWidth(e.nativeEvent.layout.width)}
-              {...(isWeb ? { onMouseLeave: () => setIsHovered(false) } : {})}
+              {...(isWeb
+                ? {
+                    onMouseLeave: () => {
+                      setIsHovered(false);
+                      setSelectedIndex(null);
+                    },
+                  }
+                : {})}
               style={{ flex: 1, height: plotHeight, position: 'relative' }}
             >
               {plotWidth > 0 ? (
@@ -783,8 +794,8 @@ export const LineGraphChart = ({
                       key={`hit-${idx}`}
                       activeOpacity={1}
                       onPress={() => {
-                        setSelectedIndex(idx);
-                        setIsHovered(true);
+                        setSelectedIndex((prev) => (prev === idx ? null : idx));
+                        setIsHovered((prev) => !prev);
                       }}
                       {...(isWeb
                         ? {
@@ -801,7 +812,7 @@ export const LineGraphChart = ({
               ) : null}
 
               {/* Floating Premium Hover / Tap Tooltip */}
-              {(isHovered || selectedIndex !== null) && activePoint && activeDatum && plotWidth > 0 ? (
+              {activePoint && activeDatum && plotWidth > 0 ? (
                 <View
                   pointerEvents="none"
                   style={{
@@ -863,7 +874,7 @@ export const LineGraphChart = ({
             {data.map((item, idx) => {
               const isActive = idx === activeIdx;
               return (
-                <TouchableOpacity key={idx} onPress={() => setSelectedIndex(idx)} style={{ flex: 1 }}>
+                <TouchableOpacity key={idx} onPress={() => setSelectedIndex((prev) => (prev === idx ? null : idx))} style={{ flex: 1 }}>
                   <Text
                     maxFontSizeMultiplier={1.1}
                     style={{

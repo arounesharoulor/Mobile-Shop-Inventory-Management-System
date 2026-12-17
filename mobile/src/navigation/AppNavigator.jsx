@@ -34,6 +34,7 @@ import InspectionScreen from '../screens/InspectionScreen';
 import InvoicesScreen from '../screens/InvoicesScreen';
 import EmployeesScreen from '../screens/EmployeesScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
+import ExpensesScreen from '../screens/ExpensesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
 export const navigationRef = createNavigationContainerRef();
@@ -56,6 +57,7 @@ const ROUTE_TITLES = {
   Vendors: 'Vendor Management',
   VendorDetail: 'Vendor Profile & Payables',
   Finance: 'Finance, Expenses & Reports',
+  Expenses: 'Shop Expenses',
   Employees: 'Employee Management',
   Notifications: 'Notifications & Alerts',
   Settings: 'Shop Settings',
@@ -64,15 +66,29 @@ const ROUTE_TITLES = {
 function MoreNavigator({ isAdmin }) {
   return (
     <MoreStack.Navigator
-      screenOptions={{
+      screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: '#FFFFFF' },
         headerTitleStyle: { fontWeight: 'bold', fontSize: 16, color: '#0F172A' },
-      }}
+        headerLeft: () => (
+          <TouchableOpacity
+            onPress={() => navigation.getParent()?.navigate('Dashboard')}
+            style={{
+              marginRight: 10,
+              padding: 6,
+              borderRadius: 8,
+              backgroundColor: '#F1F5F9',
+            }}
+          >
+            <Ionicons name="arrow-back" size={18} color="#0F172A" />
+          </TouchableOpacity>
+        ),
+      })}
     >
       <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Modules & Menu' }} />
       <MoreStack.Screen name="Customers" component={CustomersScreen} />
       <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
       <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
+      <MoreStack.Screen name="Expenses" component={ExpensesScreen} options={{ title: 'Shop Expenses' }} />
       <MoreStack.Screen name="Notifications" component={NotificationsScreen} />
       {isAdmin ? (
         <>
@@ -96,10 +112,26 @@ function MainTabs() {
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      screenOptions={({ route, navigation }) => ({
         headerStyle: { backgroundColor: '#FFFFFF' },
         headerTitleStyle: { fontWeight: 'bold', fontSize: 16, color: '#0F172A' },
-        tabBarActiveTintColor: '#2563EB',
+        headerLeft:
+          route.name !== 'Dashboard'
+            ? () => (
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Dashboard')}
+                  style={{
+                    marginLeft: 14,
+                    padding: 6,
+                    borderRadius: 8,
+                    backgroundColor: '#F1F5F9',
+                  }}
+                >
+                  <Ionicons name="arrow-back" size={18} color="#0F172A" />
+                </TouchableOpacity>
+              )
+            : undefined,
+        tabBarActiveTintColor: '#4F46E5',
         tabBarInactiveTintColor: '#64748B',
         tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
         tabBarStyle: {
@@ -164,6 +196,7 @@ function WebSidebarShell({ currentRoute }) {
         ...(isAdmin ? [{ name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' }] : []),
         { name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
         { name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
+        { name: 'Expenses', label: 'Shop Expenses', icon: 'wallet-outline' },
       ],
     },
     {
@@ -413,6 +446,7 @@ function WebSidebarShell({ currentRoute }) {
             <WebStack.Screen name="Customers" component={CustomersScreen} />
             <WebStack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
             <WebStack.Screen name="Inspections" component={InspectionScreen} />
+            <WebStack.Screen name="Expenses" component={ExpensesScreen} />
             <WebStack.Screen name="Notifications" component={NotificationsScreen} />
             {isAdmin ? (
               <>

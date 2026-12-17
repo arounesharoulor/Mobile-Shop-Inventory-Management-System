@@ -10,6 +10,7 @@ export default function MoreMenuScreen({ navigation }) {
   const items = [
     { label: 'Customers', icon: 'people-outline', screen: 'Customers' },
     { label: 'Mobile Inspections', icon: 'shield-checkmark-outline', screen: 'Inspections' },
+    { label: 'Shop Expenses', icon: 'wallet-outline', screen: 'Expenses' },
     { label: 'Notifications', icon: 'notifications-outline', screen: 'Notifications' },
     ...(isAdmin
       ? [
