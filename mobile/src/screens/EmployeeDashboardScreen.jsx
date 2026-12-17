@@ -265,12 +265,12 @@ export default function EmployeeDashboardScreen({ navigation }) {
           onPress={() => navigation.navigate('POS')}
         />
         <StatCard
-          title="My Purchases Today"
-          value={String(stats.myPurchasesTodayCount || 0)}
-          subtitle="Used mobiles bought"
-          icon="phone-portrait-outline"
+          title="Shop Expenses"
+          value="Log"
+          subtitle="Tea, snacks & bills"
+          icon="wallet-outline"
           color="indigo"
-          onPress={() => goToModule('MobilePurchase')}
+          onPress={() => goToModule('Expenses')}
         />
         <StatCard
           title="Ready for Sale"

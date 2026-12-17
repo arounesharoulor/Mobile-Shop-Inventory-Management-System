@@ -2,11 +2,17 @@ const mongoose = require('mongoose');
 const { generateCode } = require('../utils/idGenerator');
 
 const EXPENSE_CATEGORIES = [
-  'used_mobile_purchase',
+  'tea_snacks',
+  'shop_operating',
   'spare_parts',
   'repair_labour',
-  'shop_operating',
+  'courier_transport',
+  'stationery_packing',
+  'utility_bill',
+  'rent',
+  'cleaning_maintenance',
   'employee_salary',
+  'used_mobile_purchase',
   'other',
 ];
 
@@ -32,6 +38,16 @@ const expenseSchema = new mongoose.Schema(
       trim: true,
     },
     description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    paidTo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    quantityOrUnit: {
       type: String,
       trim: true,
       default: '',

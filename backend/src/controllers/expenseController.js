@@ -18,6 +18,7 @@ const getExpenses = async (req, res, next) => {
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
         { description: { $regex: search, $options: 'i' } },
+        { paidTo: { $regex: search, $options: 'i' } },
         { expenseId: { $regex: search, $options: 'i' } },
       ];
     }
@@ -51,6 +52,8 @@ const createExpense = async (req, res, next) => {
       category,
       title,
       description,
+      paidTo,
+      quantityOrUnit,
       amount,
       paidAmount,
       paymentMethod = 'Cash',
@@ -74,6 +77,8 @@ const createExpense = async (req, res, next) => {
       category,
       title,
       description: description || '',
+      paidTo: paidTo || '',
+      quantityOrUnit: quantityOrUnit || '',
       amount: totalAmt,
       paidAmount: paid,
       paymentMethod,
