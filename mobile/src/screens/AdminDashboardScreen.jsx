@@ -73,7 +73,7 @@ export default function AdminDashboardScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#F1F5F9', paddingHorizontal: isWeb ? 24 : 16, paddingTop: isWeb ? 14 : 12 }}
+      style={{ flex: 1, backgroundColor: '#EDF2FA', paddingHorizontal: isWeb ? 24 : 16, paddingTop: isWeb ? 14 : 12 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -88,19 +88,32 @@ export default function AdminDashboardScreen({ navigation }) {
       {/* Executive Hero Card */}
       <View
         style={{
-          backgroundColor: '#0F172A',
+          backgroundColor: '#111827',
           borderRadius: isWeb ? 22 : 16,
           padding: isWeb ? 24 : 16,
           marginBottom: isWeb ? 18 : 16,
           borderWidth: 1,
-          borderColor: '#1E293B',
-          shadowColor: '#0F172A',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.2,
-          shadowRadius: 16,
-          elevation: 5,
+          borderColor: '#312E81',
+          overflow: 'hidden',
+          shadowColor: '#312E81',
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.22,
+          shadowRadius: 18,
+          elevation: 6,
         }}
       >
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -40,
+            right: -30,
+            width: 170,
+            height: 170,
+            borderRadius: 85,
+            backgroundColor: 'rgba(99, 102, 241, 0.16)',
+          }}
+        />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, marginRight: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
@@ -165,8 +178,10 @@ export default function AdminDashboardScreen({ navigation }) {
           style={{
             flexDirection: 'row',
             justifyContent: 'space-between',
-            backgroundColor: '#1E293B',
-            borderRadius: 12,
+            backgroundColor: 'rgba(255, 255, 255, 0.06)',
+            borderWidth: 1,
+            borderColor: 'rgba(255, 255, 255, 0.12)',
+            borderRadius: 14,
             paddingVertical: isWeb ? 14 : 10,
             paddingHorizontal: isWeb ? 18 : 12,
             marginTop: isWeb ? 18 : 12,
@@ -355,11 +370,18 @@ export default function AdminDashboardScreen({ navigation }) {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderWidth: 1,
-                borderColor: '#E2E8F0',
-                borderRadius: 12,
+                borderColor: '#DCE4F2',
+                borderTopWidth: 3,
+                borderTopColor: item.color,
+                borderRadius: 13,
                 paddingHorizontal: 14,
                 paddingVertical: 10,
-                minWidth: 132,
+                minWidth: 136,
+                shadowColor: '#1E293B',
+                shadowOffset: { width: 0, height: 3 },
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                elevation: 2,
               }}
             >
               <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '400' }}>{item.title}</Text>
@@ -432,9 +454,9 @@ export default function AdminDashboardScreen({ navigation }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {profitStreams.map((stream, idx) => {
             const meta = [
-              { color: '#2563EB', bg: '#EFF6FF', icon: 'headset-outline' },
-              { color: '#7C3AED', bg: '#F5F3FF', icon: 'phone-portrait-outline' },
-              { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
+              { color: '#2563EB', bg: '#EFF6FF', tint: '#F5F8FF', border: '#DBEAFE', icon: 'headset-outline' },
+              { color: '#7C3AED', bg: '#F5F3FF', tint: '#FAF5FF', border: '#E9D5FF', icon: 'phone-portrait-outline' },
+              { color: '#059669', bg: '#ECFDF5', tint: '#F0FDF9', border: '#A7F3D0', icon: 'construct-outline' },
             ][idx % 3];
             const val = Number(stream.value || 0);
             const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
@@ -444,11 +466,13 @@ export default function AdminDashboardScreen({ navigation }) {
                 key={stream.label}
                 style={{
                   flex: 1,
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: isLoss ? '#FFF7F8' : meta.tint,
                   borderWidth: 1,
-                  borderColor: isLoss ? '#FECDD3' : '#E2E8F0',
-                  borderRadius: 12,
-                  padding: isWeb ? 12 : 9,
+                  borderColor: isLoss ? '#FECDD3' : meta.border,
+                  borderTopWidth: 3,
+                  borderTopColor: isLoss ? '#E11D48' : meta.color,
+                  borderRadius: 13,
+                  padding: isWeb ? 13 : 9,
                 }}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

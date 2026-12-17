@@ -195,12 +195,12 @@ function WebSidebarShell({ currentRoute }) {
   };
 
   return (
-    <View style={{ flex: 1, flexDirection: 'row', minHeight: '100vh', backgroundColor: '#F1F5F9' }}>
+    <View style={{ flex: 1, flexDirection: 'row', minHeight: '100vh', backgroundColor: '#EDF2FA' }}>
       {/* Fixed Left Sidebar */}
       <View
         style={{
           width: 260,
-          backgroundColor: '#0F172A',
+          backgroundColor: '#0B1120',
           borderRightWidth: 1,
           borderRightColor: '#1E293B',
           justifyContent: 'space-between',
@@ -213,7 +213,7 @@ function WebSidebarShell({ currentRoute }) {
               paddingHorizontal: 20,
               paddingVertical: 18,
               borderBottomWidth: 1,
-              borderBottomColor: '#1E293B',
+              borderBottomColor: 'rgba(99, 102, 241, 0.18)',
               flexDirection: 'row',
               alignItems: 'center',
             }}
@@ -222,11 +222,14 @@ function WebSidebarShell({ currentRoute }) {
               style={{
                 width: 38,
                 height: 38,
-                borderRadius: 10,
-                backgroundColor: '#2563EB',
+                borderRadius: 11,
+                backgroundColor: '#4F46E5',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginRight: 10,
+                shadowColor: '#4F46E5',
+                shadowOpacity: 0.4,
+                shadowRadius: 8,
               }}
             >
               <Ionicons name="phone-portrait-outline" size={20} color="#FFFFFF" />
@@ -270,7 +273,9 @@ function WebSidebarShell({ currentRoute }) {
                         paddingHorizontal: 12,
                         borderRadius: 10,
                         marginBottom: 3,
-                        backgroundColor: active ? '#2563EB' : 'transparent',
+                        backgroundColor: active ? '#4F46E5' : 'transparent',
+                        borderWidth: active ? 1 : 0,
+                        borderColor: active ? '#6366F1' : 'transparent',
                       }}
                     >
                       <Ionicons

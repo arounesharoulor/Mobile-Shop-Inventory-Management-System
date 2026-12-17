@@ -53,7 +53,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#F1F5F9', paddingHorizontal: 16, paddingTop: 14 }}
+      style={{ flex: 1, backgroundColor: '#EDF2FA', paddingHorizontal: 16, paddingTop: 14 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -67,7 +67,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
       {/* Employee Operations Hero Banner */}
       <View
         style={{
-          backgroundColor: '#0F172A',
+          backgroundColor: '#111827',
           borderRadius: Platform.OS === 'web' ? 20 : 14,
           padding: Platform.OS === 'web' ? 20 : 12,
           marginBottom: Platform.OS === 'web' ? 16 : 10,

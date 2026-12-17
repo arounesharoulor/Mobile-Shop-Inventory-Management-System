@@ -17,7 +17,7 @@ import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-nativ
 export const ScreenWrapper = ({ children, scrollable = false }) => {
   if (scrollable) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#F1F5F9' }} edges={['bottom']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#EDF2FA' }} edges={['bottom']}>
         <ScrollView style={{ flex: 1, paddingHorizontal: 16, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
           {children}
           <View style={{ height: 32 }} />
@@ -26,7 +26,7 @@ export const ScreenWrapper = ({ children, scrollable = false }) => {
     );
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F1F5F9' }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#EDF2FA' }} edges={['bottom']}>
       {children}
     </SafeAreaView>
   );
@@ -37,16 +37,16 @@ export const Card = ({ children, style = {}, onPress }) => {
   const cardStyle = StyleSheet.flatten([
     {
       backgroundColor: '#FFFFFF',
-      borderRadius: isWeb ? 16 : 12,
-      padding: isWeb ? 15 : 10,
+      borderRadius: isWeb ? 18 : 14,
+      padding: isWeb ? 16 : 12,
       borderWidth: 1,
-      borderColor: '#E2E8F0',
-      marginBottom: isWeb ? 12 : 7,
-      shadowColor: '#0F172A',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.04,
-      shadowRadius: 4,
-      elevation: 1,
+      borderColor: '#DCE4F2',
+      marginBottom: isWeb ? 14 : 9,
+      shadowColor: '#1E293B',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 12,
+      elevation: 3,
     },
     style,
   ]);
@@ -63,12 +63,12 @@ export const Card = ({ children, style = {}, onPress }) => {
 
 export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress, style = {} }) => {
   const palette = {
-    blue: { bg: '#EFF6FF', fg: '#2563EB', accent: '#3B82F6' },
-    emerald: { bg: '#ECFDF5', fg: '#059669', accent: '#10B981' },
-    amber: { bg: '#FFFBEB', fg: '#D97706', accent: '#F59E0B' },
-    rose: { bg: '#FFF1F2', fg: '#E11D48', accent: '#F43F5E' },
-    indigo: { bg: '#EEF2FF', fg: '#4F46E5', accent: '#6366F1' },
-    slate: { bg: '#F1F5F9', fg: '#334155', accent: '#64748B' },
+    blue: { bg: '#EFF6FF', tint: '#F8FAFF', border: '#DBEAFE', fg: '#2563EB', accent: '#3B82F6' },
+    emerald: { bg: '#ECFDF5', tint: '#F2FBF7', border: '#D1FAE5', fg: '#059669', accent: '#10B981' },
+    amber: { bg: '#FFFBEB', tint: '#FFFDF5', border: '#FDE68A', fg: '#D97706', accent: '#F59E0B' },
+    rose: { bg: '#FFF1F2', tint: '#FFF7F8', border: '#FECDD3', fg: '#E11D48', accent: '#F43F5E' },
+    indigo: { bg: '#EEF2FF', tint: '#F7F8FF', border: '#E0E7FF', fg: '#4F46E5', accent: '#6366F1' },
+    slate: { bg: '#F1F5F9', tint: '#F8FAFC', border: '#E2E8F0', fg: '#334155', accent: '#64748B' },
   };
   const p = palette[color] || palette.blue;
   const isWeb = Platform.OS === 'web';
@@ -79,9 +79,15 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
       style={{
         width: isWeb ? '23.8%' : '48.8%',
         minWidth: isWeb ? 180 : undefined,
-        marginBottom: isWeb ? 12 : 7,
-        padding: isWeb ? 14 : 9,
-        borderRadius: isWeb ? 16 : 12,
+        marginBottom: isWeb ? 14 : 9,
+        padding: isWeb ? 15 : 10,
+        borderRadius: isWeb ? 16 : 13,
+        backgroundColor: p.tint,
+        borderColor: p.border,
+        borderTopWidth: 3,
+        borderTopColor: p.accent,
+        shadowColor: p.fg,
+        shadowOpacity: 0.08,
         ...style,
       }}
     >
@@ -90,26 +96,39 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: isWeb ? 10 : 5,
+          marginBottom: isWeb ? 10 : 6,
         }}
       >
         <View
           style={{
-            width: isWeb ? 36 : 26,
-            height: isWeb ? 36 : 26,
+            width: isWeb ? 36 : 28,
+            height: isWeb ? 36 : 28,
             borderRadius: isWeb ? 10 : 8,
             backgroundColor: p.bg,
+            borderWidth: 1,
+            borderColor: p.border,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Ionicons name={icon || 'stats-chart'} size={isWeb ? 18 : 13} color={p.fg} />
+          <Ionicons name={icon || 'stats-chart'} size={isWeb ? 18 : 14} color={p.fg} />
         </View>
-        <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: p.accent }} />
+        <View
+          style={{
+            backgroundColor: p.bg,
+            paddingHorizontal: 6,
+            paddingVertical: 2,
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: p.border,
+          }}
+        >
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.accent }} />
+        </View>
       </View>
       <Text
         maxFontSizeMultiplier={1.15}
-        style={{ fontSize: isWeb ? 12 : 10.5, fontWeight: isWeb ? '500' : '400', color: '#64748B' }}
+        style={{ fontSize: isWeb ? 12 : 10.5, fontWeight: isWeb ? '600' : '500', color: '#64748B' }}
         numberOfLines={1}
       >
         {title}
@@ -117,17 +136,17 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
       <Text
         maxFontSizeMultiplier={1.15}
         style={{
-          fontSize: isWeb ? 19 : 14,
-          fontWeight: isWeb ? '700' : '500',
+          fontSize: isWeb ? 20 : 14.5,
+          fontWeight: isWeb ? '800' : '600',
           color: '#0F172A',
-          marginTop: 1,
+          marginTop: 2,
         }}
         numberOfLines={1}
       >
         {value}
       </Text>
       {subtitle ? (
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9.5, color: '#94A3B8', marginTop: 1 }} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
           {subtitle}
         </Text>
       ) : null}
@@ -370,12 +389,15 @@ export const SectionHeader = ({ title, actionLabel, onAction }) => {
         marginTop: isWeb ? 8 : 4,
       }}
     >
-      <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: '700', color: '#0F172A' }}>
-        {title}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#4F46E5' }} />
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }}>
+          {title}
+        </Text>
+      </View>
       {actionLabel && onAction ? (
         <TouchableOpacity onPress={onAction}>
-          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#2563EB' }}>
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#4F46E5' }}>
             {actionLabel}
           </Text>
         </TouchableOpacity>
