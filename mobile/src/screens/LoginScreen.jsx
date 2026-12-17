@@ -374,7 +374,7 @@ export default function LoginScreen() {
                   Welcome back
                 </Text>
                 <Text style={{ fontSize: 12, color: '#64748B', marginTop: 3, marginBottom: 18 }}>
-                  Sign in with your Admin or Employee credentials
+                  Sign in with your Admin or Shop Common Login credentials
                 </Text>
 
                 <InputField
@@ -426,8 +426,8 @@ export default function LoginScreen() {
                   }}
                 >
                   {[
-                    ['admin', 'Admin', 'shield-checkmark-outline'],
-                    ['employee', 'Employee', 'person-outline'],
+                    ['admin', 'Admin Login', 'shield-checkmark-outline'],
+                    ['employee', 'Common Login', 'storefront-outline'],
                   ].map(([r, label, icon]) => {
                     const selected = role === r;
                     return (

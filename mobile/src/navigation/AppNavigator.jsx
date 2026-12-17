@@ -239,7 +239,7 @@ function WebSidebarShell({ currentRoute }) {
                 A2S Communications
               </Text>
               <Text style={{ fontSize: 10, fontWeight: '600', color: '#60A5FA', textTransform: 'uppercase' }}>
-                {isAdmin ? 'Admin Console' : 'Employee Portal'}
+                {isAdmin ? 'Admin Console' : 'Shop Common Portal'}
               </Text>
             </View>
           </View>
