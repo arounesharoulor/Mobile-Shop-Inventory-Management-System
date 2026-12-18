@@ -156,26 +156,45 @@ function MainTabs() {
                 </TouchableOpacity>
               )
             : undefined,
-        tabBarActiveTintColor: '#4F46E5',
+        tabBarActiveTintColor: '#2563EB',
         tabBarInactiveTintColor: '#64748B',
-        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600', marginTop: 2 },
         tabBarStyle: {
           paddingTop: 6,
           paddingBottom: bottomPad,
-          height: 54 + bottomPad,
+          height: 58 + bottomPad,
           backgroundColor: '#FFFFFF',
           borderTopColor: '#E2E8F0',
+          borderTopWidth: 1,
+          borderTopLeftRadius: 18,
+          borderTopRightRadius: 18,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          elevation: 8,
         },
-        tabBarIcon: ({ color, size }) => {
+        tabBarIcon: ({ color, focused }) => {
           const icons = {
-            Dashboard: 'grid-outline',
-            POS: 'cart-outline',
-            Inventory: 'cube-outline',
-            Repairs: 'construct-outline',
-            Finance: 'bar-chart-outline',
-            More: 'apps-outline',
+            Dashboard: focused ? 'grid' : 'grid-outline',
+            POS: focused ? 'cart' : 'cart-outline',
+            Inventory: focused ? 'cube' : 'cube-outline',
+            Repairs: focused ? 'construct' : 'construct-outline',
+            Finance: focused ? 'bar-chart' : 'bar-chart-outline',
+            More: focused ? 'apps' : 'apps-outline',
           };
-          return <Ionicons name={icons[route.name] || 'ellipse'} size={20} color={color} />;
+          return (
+            <View
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 4,
+                borderRadius: 10,
+                backgroundColor: focused ? '#EFF6FF' : 'transparent',
+              }}
+            >
+              <Ionicons name={icons[route.name] || 'ellipse'} size={19} color={color} />
+            </View>
+          );
         },
       })}
     >

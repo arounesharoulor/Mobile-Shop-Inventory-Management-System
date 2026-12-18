@@ -143,11 +143,16 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
       style={{
         width: isWeb ? '23.8%' : '48.8%',
         minWidth: isWeb ? 180 : undefined,
-        marginBottom: isWeb ? 14 : 9,
-        padding: isWeb ? 16 : 10,
-        borderRadius: isWeb ? 16 : 13,
+        marginBottom: isWeb ? 14 : 10,
+        padding: isWeb ? 16 : 11,
+        borderRadius: isWeb ? 16 : 15,
         backgroundColor: '#FFFFFF',
         borderColor: '#E2E8F0',
+        ...(!isWeb ? { borderLeftWidth: 3.5, borderLeftColor: p.accent } : {}),
+        shadowColor: '#0F172A',
+        shadowOpacity: isWeb ? 0.04 : 0.06,
+        shadowRadius: isWeb ? 8 : 10,
+        elevation: isWeb ? 2 : 3,
         ...style,
       }}
     >
