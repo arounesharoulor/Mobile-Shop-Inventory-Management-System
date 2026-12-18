@@ -45,8 +45,15 @@ const CATEGORIES = [
 ];
 
 export default function InventoryScreen({ navigation }) {
-  const { isAdmin } = useAuth();
-  const [tab, setTab] = useState('accessories'); // 'accessories' | 'mobiles'
+  const { isAdmin, commonDivisions } = useAuth();
+  const showAcc = isAdmin || commonDivisions?.accessories !== false;
+  const showService = isAdmin || commonDivisions?.service !== false;
+  const [tab, setTab] = useState(showAcc ? 'accessories' : 'mobiles'); // 'accessories' | 'mobiles'
+
+  React.useEffect(() => {
+    if (!showAcc && tab === 'accessories') setTab('mobiles');
+    else if (!showService && tab === 'mobiles') setTab('accessories');
+  }, [showAcc, showService, tab]);
   const [products, setProducts] = useState([]);
   const [mobiles, setMobiles] = useState([]);
   const [search, setSearch] = useState('');
@@ -331,34 +338,38 @@ export default function InventoryScreen({ navigation }) {
         ) : null}
 
         <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCD7CD', padding: 4, borderRadius: 12, marginBottom: 12 }}>
-          <TouchableOpacity
-            onPress={() => setTab('accessories')}
-            style={{
-              flex: 1,
-              paddingVertical: 8,
-              borderRadius: 9,
-              alignItems: 'center',
-              backgroundColor: tab === 'accessories' ? '#0A192F' : 'transparent',
-            }}
-          >
-            <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'accessories' ? '#C6A96B' : '#172C48' }}>
-              Accessories
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setTab('mobiles')}
-            style={{
-              flex: 1,
-              paddingVertical: 8,
-              borderRadius: 9,
-              alignItems: 'center',
-              backgroundColor: tab === 'mobiles' ? '#0A192F' : 'transparent',
-            }}
-          >
-            <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'mobiles' ? '#C6A96B' : '#172C48' }}>
-              Used Mobiles
-            </Text>
-          </TouchableOpacity>
+          {showAcc ? (
+            <TouchableOpacity
+              onPress={() => setTab('accessories')}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: 9,
+                alignItems: 'center',
+                backgroundColor: tab === 'accessories' ? '#0A192F' : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'accessories' ? '#C6A96B' : '#172C48' }}>
+                Accessories
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          {showService ? (
+            <TouchableOpacity
+              onPress={() => setTab('mobiles')}
+              style={{
+                flex: 1,
+                paddingVertical: 8,
+                borderRadius: 9,
+                alignItems: 'center',
+                backgroundColor: tab === 'mobiles' ? '#0A192F' : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '700', color: tab === 'mobiles' ? '#C6A96B' : '#172C48' }}>
+                Used Mobiles
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <SearchBar

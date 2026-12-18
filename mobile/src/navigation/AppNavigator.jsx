@@ -62,6 +62,7 @@ const ROUTE_TITLES = {
   Employees: 'Employee Management',
   Notifications: 'Notifications & Alerts',
   Settings: 'Shop Settings',
+  Profile: 'Profile & Shop Info',
 };
 
 function MoreNavigator({ isAdmin }) {
@@ -85,7 +86,7 @@ function MoreNavigator({ isAdmin }) {
         ),
       })}
     >
-      <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Modules & Menu' }} />
+      <MoreStack.Screen name="MoreHome" component={MoreMenuScreen} options={{ title: 'Profile & Shop Info' }} />
       <MoreStack.Screen name="Customers" component={CustomersScreen} />
       <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
       <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
@@ -184,7 +185,7 @@ function MainTabs() {
             Inventory: focused ? 'cube' : 'cube-outline',
             Repairs: focused ? 'construct' : 'construct-outline',
             Finance: focused ? 'bar-chart' : 'bar-chart-outline',
-            More: focused ? 'apps' : 'apps-outline',
+            More: focused ? 'person' : 'person-outline',
           };
           return (
             <View
@@ -212,7 +213,7 @@ function MainTabs() {
       {isAdmin ? (
         <Tab.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance', tabBarLabel: 'Finance' }} />
       ) : null}
-      <Tab.Screen name="More" options={{ headerShown: false, tabBarLabel: 'More' }}>
+      <Tab.Screen name="More" options={{ headerShown: false, tabBarLabel: 'Profile' }}>
         {() => <MoreNavigator isAdmin={isAdmin} />}
       </Tab.Screen>
     </Tab.Navigator>
@@ -231,6 +232,7 @@ function WebSidebarShell({ currentRoute }) {
           title: 'OVERVIEW',
           items: [
             { id: 'Dashboard', name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
+            { id: 'Profile', name: 'Profile', label: 'Profile & Shop Info', icon: 'person-outline' },
             { id: 'Notifications', name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
           ],
         },
@@ -271,6 +273,7 @@ function WebSidebarShell({ currentRoute }) {
           title: 'OVERVIEW',
           items: [
             { id: 'Dashboard', name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
+            { id: 'Profile', name: 'Profile', label: 'Profile & Shop Info', icon: 'person-outline' },
             { id: 'Notifications', name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
           ],
         },
@@ -536,6 +539,7 @@ function WebSidebarShell({ currentRoute }) {
             <WebStack.Screen name="Inspections" component={InspectionScreen} />
             <WebStack.Screen name="Expenses" component={ExpensesScreen} />
             <WebStack.Screen name="Notifications" component={NotificationsScreen} />
+            <WebStack.Screen name="Profile" component={MoreMenuScreen} />
             {isAdmin ? (
               <>
                 <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />

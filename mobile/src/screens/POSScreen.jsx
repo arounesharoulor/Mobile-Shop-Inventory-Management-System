@@ -28,7 +28,9 @@ import {
 const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 export default function POSScreen({ route, navigation }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, commonDivisions } = useAuth();
+  const showAcc = isAdmin || commonDivisions?.accessories !== false;
+  const showService = isAdmin || commonDivisions?.service !== false;
   const { showToast } = useToast();
   const [products, setProducts] = useState([]);
   const [readyMobiles, setReadyMobiles] = useState([]);
@@ -86,6 +88,11 @@ export default function POSScreen({ route, navigation }) {
       return () => clearInterval(timer);
     }, [search])
   );
+
+  React.useEffect(() => {
+    if (!showAcc && itemTab === 'accessories') setItemTab('mobiles');
+    else if (!showService && itemTab === 'mobiles') setItemTab('accessories');
+  }, [showAcc, showService, itemTab]);
 
   React.useEffect(() => {
     const p = route?.params?.prefillProduct;
@@ -254,6 +261,11 @@ export default function POSScreen({ route, navigation }) {
   const totalAmount = Math.max(0, subtotal - discNum + taxNum);
 
   React.useEffect(() => {
+    if (!showAcc && itemTab === 'accessories') setItemTab('mobiles');
+    else if (!showService && itemTab === 'mobiles') setItemTab('accessories');
+  }, [showAcc, showService, itemTab]);
+
+  React.useEffect(() => {
     if (checkoutModal && !paidManuallyEdited) {
       setPaidAmount(String(totalAmount));
     }
@@ -383,35 +395,39 @@ export default function POSScreen({ route, navigation }) {
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search mobile model, case, accessory, SKU, or IMEI..." />
 
-        <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', padding: 3, borderRadius: 10, marginBottom: 10 }}>
-          <TouchableOpacity
-            onPress={() => setItemTab('accessories')}
-            style={{
-              flex: 1,
-              paddingVertical: 6,
-              borderRadius: 8,
-              alignItems: 'center',
-              backgroundColor: itemTab === 'accessories' ? '#FFFFFF' : 'transparent',
-            }}
-          >
-            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }}>
-              Accessories ({products.length})
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setItemTab('mobiles')}
-            style={{
-              flex: 1,
-              paddingVertical: 6,
-              borderRadius: 8,
-              alignItems: 'center',
-              backgroundColor: itemTab === 'mobiles' ? '#FFFFFF' : 'transparent',
-            }}
-          >
-            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }}>
-              Ready Mobiles ({readyMobiles.length})
-            </Text>
-          </TouchableOpacity>
+        <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCD7CD', padding: 3, borderRadius: 10, marginBottom: 10 }}>
+          {showAcc ? (
+            <TouchableOpacity
+              onPress={() => setItemTab('accessories')}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 8,
+                alignItems: 'center',
+                backgroundColor: itemTab === 'accessories' ? '#0A192F' : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemTab === 'accessories' ? '#C6A96B' : '#172C48' }}>
+                Accessories ({products.length})
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          {showService ? (
+            <TouchableOpacity
+              onPress={() => setItemTab('mobiles')}
+              style={{
+                flex: 1,
+                paddingVertical: 7,
+                borderRadius: 8,
+                alignItems: 'center',
+                backgroundColor: itemTab === 'mobiles' ? '#0A192F' : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: itemTab === 'mobiles' ? '#C6A96B' : '#172C48' }}>
+                Ready Mobiles ({readyMobiles.length})
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
