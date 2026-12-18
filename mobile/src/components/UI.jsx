@@ -84,11 +84,17 @@ export const Card = ({ children, style = {}, onPress }) => {
       borderWidth: 1,
       borderColor: '#E2E8F0',
       marginBottom: isWeb ? 14 : 9,
-      shadowColor: '#0F172A',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.04,
-      shadowRadius: 8,
-      elevation: 2,
+      ...(isWeb
+        ? {
+            shadowColor: '#0F172A',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 8,
+          }
+        : {
+            elevation: 0,
+            shadowOpacity: 0,
+          }),
     },
     style,
   ]);
@@ -148,11 +154,17 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
         borderRadius: 16,
         backgroundColor: '#FFFFFF',
         borderColor: '#E2E8F0',
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: isWeb ? 0.04 : 0.06,
-        shadowRadius: 10,
-        elevation: 3,
+        ...(isWeb
+          ? {
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: 0.04,
+              shadowRadius: 10,
+            }
+          : {
+              elevation: 0,
+              shadowOpacity: 0,
+            }),
         ...style,
       }}
     >

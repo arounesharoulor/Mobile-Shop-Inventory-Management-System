@@ -104,11 +104,17 @@ export default function AdminDashboardScreen({ navigation }) {
           borderWidth: 1,
           borderColor: '#1E293B',
           overflow: 'hidden',
-          shadowColor: '#0F172A',
-          shadowOffset: { width: 0, height: 8 },
-          shadowOpacity: 0.14,
-          shadowRadius: 16,
-          elevation: 5,
+          ...(isWeb
+            ? {
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.14,
+                shadowRadius: 16,
+              }
+            : {
+                elevation: 0,
+                shadowOpacity: 0,
+              }),
         }}
       >
         <View
@@ -395,11 +401,6 @@ export default function AdminDashboardScreen({ navigation }) {
                 paddingHorizontal: 13,
                 paddingVertical: 11,
                 minWidth: 146,
-                shadowColor: '#0F172A',
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 0.05,
-                shadowRadius: 8,
-                elevation: 2,
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
