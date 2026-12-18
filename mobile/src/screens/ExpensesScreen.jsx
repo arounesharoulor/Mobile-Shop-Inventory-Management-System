@@ -13,6 +13,11 @@ import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
+  EXPENSE_CATEGORIES,
+  CATEGORY_CONFIG,
+  EXPENSE_PAYMENT_METHODS,
+} from '../constants/expenseCatalog';
+import {
   ScreenWrapper,
   Card,
   SearchBar,
@@ -22,134 +27,6 @@ import {
   LoadingView,
   AppModal,
 } from '../components/UI';
-
-const EXPENSE_CATEGORIES = [
-  { key: 'tea_snacks', label: 'Tea & Snacks', bg: '#FEF3C7', fg: '#B45309' },
-  { key: 'shop_operating', label: 'Shop Operating', bg: '#DBEAFE', fg: '#1D4ED8' },
-  { key: 'courier_transport', label: 'Courier / Travel', bg: '#E0E7FF', fg: '#4338CA' },
-  { key: 'stationery_packing', label: 'Packing & Supplies', bg: '#FCE7F3', fg: '#BE185D' },
-  { key: 'spare_parts', label: 'Spare Parts', bg: '#FFEDD5', fg: '#C2410C' },
-  { key: 'repair_labour', label: 'Repair Labour', bg: '#D1FAE5', fg: '#047857' },
-  { key: 'utility_bill', label: 'Utility / EB', bg: '#CFFAFE', fg: '#0E7490' },
-  { key: 'rent', label: 'Shop Rent', bg: '#F3E8FF', fg: '#7E22CE' },
-  { key: 'cleaning_maintenance', label: 'Cleaning', bg: '#ECFDF5', fg: '#059669' },
-  { key: 'employee_salary', label: 'Staff Salary', bg: '#EEF2FF', fg: '#4F46E5' },
-  { key: 'other', label: 'Other', bg: '#F1F5F9', fg: '#334155' },
-];
-
-const CATEGORY_CONFIG = {
-  tea_snacks: {
-    presets: ['Tea / Coffee', 'Snacks / Biscuits', 'Water Bottle', 'Lunch / Tiffin', 'Cool Drinks'],
-    titleLabel: 'Snack / Refreshment Item',
-    titlePlaceholder: 'e.g. Evening Tea & Samosa, Water Bottle',
-    qtyLabel: 'Quantity / Cups / Packs',
-    qtyPlaceholder: 'e.g. 5 cups, 2 packs',
-    paidToLabel: 'Tea Stall / Bakery (Optional)',
-    paidToPlaceholder: 'e.g. Balaji Tea Stall',
-    notesPlaceholder: 'e.g. Refreshments for shop staff & customer...',
-  },
-  shop_operating: {
-    presets: ['Shop Maintenance', 'Display Stand', 'LED Light / Bulb', 'Tool Kit'],
-    titleLabel: 'Operating Expense Title',
-    titlePlaceholder: 'e.g. Shop Display Light, Tool Purchase',
-    qtyLabel: 'Quantity / Units',
-    qtyPlaceholder: 'e.g. 2 pcs, 1 set',
-    paidToLabel: 'Vendor / Store (Optional)',
-    paidToPlaceholder: 'e.g. Sri Hardware Store',
-    notesPlaceholder: 'e.g. Purpose or receipt reference...',
-  },
-  courier_transport: {
-    presets: ['DTDC Courier', 'India Post', 'Local Auto / Delivery', 'Petrol / Fuel'],
-    titleLabel: 'Courier / Travel Expense',
-    titlePlaceholder: 'e.g. Spare Parts Courier, Local Delivery',
-    qtyLabel: 'Parcels / Distance',
-    qtyPlaceholder: 'e.g. 1 parcel, 15 km',
-    paidToLabel: 'Courier / Driver (Optional)',
-    paidToPlaceholder: 'e.g. DTDC Express, Auto Driver',
-    notesPlaceholder: 'e.g. Tracking number or delivery details...',
-  },
-  stationery_packing: {
-    presets: ['Carry Bags', 'Thermal Paper Roll', 'Bubble Wrap', 'Packing Tape', 'Pens & Register'],
-    titleLabel: 'Packing / Supply Item',
-    titlePlaceholder: 'e.g. Carry Bags, Thermal Billing Roll',
-    qtyLabel: 'Packs / Rolls / Boxes',
-    qtyPlaceholder: 'e.g. 10 rolls, 2 bundles',
-    paidToLabel: 'Stationery / Supplier (Optional)',
-    paidToPlaceholder: 'e.g. Sri Murugan Stationery',
-    notesPlaceholder: 'e.g. Billing rolls & packing supplies for counter...',
-  },
-  spare_parts: {
-    presets: ['Display / Touch', 'Battery', 'Charging Strip', 'Back Panel', 'OCA / Glue'],
-    titleLabel: 'Spare Part Name',
-    titlePlaceholder: 'e.g. iPhone 15 Display, Type-C Charging Port',
-    qtyLabel: 'Quantity (Pcs)',
-    qtyPlaceholder: 'e.g. 2 pcs',
-    paidToLabel: 'Parts Supplier (Optional)',
-    paidToPlaceholder: 'e.g. Chennai Mobile Spares',
-    notesPlaceholder: 'e.g. Model & part warranty details...',
-  },
-  repair_labour: {
-    presets: ['Board / IC Work', 'Glass Replacement', 'Software / Flashing', 'External Technician'],
-    titleLabel: 'Repair / Labour Work',
-    titlePlaceholder: 'e.g. Motherboard IC Reballing, Glass Change',
-    qtyLabel: 'Devices / Jobs',
-    qtyPlaceholder: 'e.g. 1 mobile',
-    paidToLabel: 'Technician / Lab (Optional)',
-    paidToPlaceholder: 'e.g. Kumar Chip-Level Lab',
-    notesPlaceholder: 'e.g. Repair job reference or IMEI...',
-  },
-  utility_bill: {
-    presets: ['Electricity (EB) Bill', 'WiFi / Broadband', 'Mobile Recharge', 'Water Can'],
-    titleLabel: 'Utility / Bill Name',
-    titlePlaceholder: 'e.g. December EB Bill, Airtel Fiber',
-    qtyLabel: 'Billing Month / Units',
-    qtyPlaceholder: 'e.g. Dec 2026, 200 units',
-    paidToLabel: 'Provider / Board (Optional)',
-    paidToPlaceholder: 'e.g. TNEB / PED, Airtel',
-    notesPlaceholder: 'e.g. Consumer number or transaction ref...',
-  },
-  rent: {
-    presets: ['Monthly Shop Rent', 'Maintenance Charge', 'Advance / Deposit'],
-    titleLabel: 'Rent / Property Payment',
-    titlePlaceholder: 'e.g. December Shop Rent',
-    qtyLabel: 'Period / Month',
-    qtyPlaceholder: 'e.g. Dec 2026',
-    paidToLabel: 'Landlord / Owner (Optional)',
-    paidToPlaceholder: 'e.g. Building Owner Name',
-    notesPlaceholder: 'e.g. Shop No 165 monthly rent...',
-  },
-  cleaning_maintenance: {
-    presets: ['Floor Cleaner', 'IPA / Screen Cleaner', 'Microfiber Cloth', 'Dusting / Sweeping'],
-    titleLabel: 'Cleaning / Maintenance Item',
-    titlePlaceholder: 'e.g. IPA Cleaner, Glass Spray, Sweeping',
-    qtyLabel: 'Bottles / Packs',
-    qtyPlaceholder: 'e.g. 2 bottles',
-    paidToLabel: 'Store / Helper (Optional)',
-    paidToPlaceholder: 'e.g. Supermarket / Helper',
-    notesPlaceholder: 'e.g. Shop & counter cleaning supplies...',
-  },
-  employee_salary: {
-    presets: ['Monthly Salary', 'Weekly Advance', 'Bonus / Incentive', 'Overtime Pay'],
-    titleLabel: 'Salary / Advance Description',
-    titlePlaceholder: 'e.g. December Staff Salary, Advance',
-    qtyLabel: 'Days / Month',
-    qtyPlaceholder: 'e.g. Dec 2026, 15 days',
-    paidToLabel: 'Staff Name (Optional)',
-    paidToPlaceholder: 'e.g. Staff Member Name',
-    notesPlaceholder: 'e.g. Salary period or advance deduction note...',
-  },
-  other: {
-    presets: ['Misc Expense', 'Customer Hospitality', 'Emergency Purchase'],
-    titleLabel: 'Expense Title',
-    titlePlaceholder: 'e.g. Miscellaneous Shop Expense',
-    qtyLabel: 'Quantity / Unit',
-    qtyPlaceholder: 'e.g. 1 unit',
-    paidToLabel: 'Paid To (Optional)',
-    paidToPlaceholder: 'e.g. Shop / Person name',
-    notesPlaceholder: 'e.g. Purpose & details of this expense...',
-  },
-};
-const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 export default function ExpensesScreen() {
   const { isAdmin } = useAuth();
@@ -474,7 +351,7 @@ export default function ExpensesScreen() {
           Payment Method
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-          {PAYMENT_METHODS.map((pm) => (
+          {EXPENSE_PAYMENT_METHODS.map((pm) => (
             <TouchableOpacity
               key={pm}
               onPress={() => setForm({ ...form, paymentMethod: pm })}

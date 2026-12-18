@@ -13,6 +13,12 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import apiClient, { API_BASE_URL, extractErrorMessage } from '../api/client';
 import {
+  EXPENSE_CATEGORIES,
+  CATEGORY_CONFIG,
+  EXPENSE_PAYMENT_METHODS,
+  getExpenseMeta,
+} from '../constants/expenseCatalog';
+import {
   ScreenWrapper,
   Card,
   StatusBadge,
@@ -34,17 +40,6 @@ const REPORT_TYPES = [
   { key: 'pending-payments', label: 'Pending Dues' },
 ];
 
-const EXPENSE_CATS = [
-  { key: 'shop_operating', label: 'Shop Operating', icon: 'storefront-outline', color: '#2563EB', bg: '#EFF6FF' },
-  { key: 'employee_salary', label: 'Employee Salary', icon: 'people-outline', color: '#4F46E5', bg: '#EEF2FF' },
-  { key: 'spare_parts', label: 'Spare Parts', icon: 'hardware-chip-outline', color: '#D97706', bg: '#FFFBEB' },
-  { key: 'repair_labour', label: 'Repair Labour', icon: 'construct-outline', color: '#059669', bg: '#ECFDF5' },
-  { key: 'other', label: 'Other Expense', icon: 'receipt-outline', color: '#64748B', bg: '#F1F5F9' },
-];
-
-const getExpenseMeta = (cat) =>
-  EXPENSE_CATS.find((c) => c.key === cat) || EXPENSE_CATS[EXPENSE_CATS.length - 1];
-
 export default function FinanceReportsScreen() {
   const [tab, setTab] = useState('reports'); // 'reports' | 'expenses'
   const [selectedReport, setSelectedReport] = useState('profit-loss');
@@ -57,8 +52,10 @@ export default function FinanceReportsScreen() {
   const [exporting, setExporting] = useState(false);
   const [excelModalVisible, setExcelModalVisible] = useState(false);
   const [expForm, setExpForm] = useState({
-    category: 'shop_operating',
+    category: 'tea_snacks',
     title: '',
+    quantityOrUnit: '',
+    paidTo: '',
     amount: '',
     description: '',
     paymentMethod: 'Cash',
@@ -100,8 +97,10 @@ export default function FinanceReportsScreen() {
       });
       setExpModal(false);
       setExpForm({
-        category: 'shop_operating',
+        category: 'tea_snacks',
         title: '',
+        quantityOrUnit: '',
+        paidTo: '',
         amount: '',
         description: '',
         paymentMethod: 'Cash',
@@ -629,9 +628,21 @@ export default function FinanceReportsScreen() {
                           <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 13.5, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
                             {e.title}
                           </Text>
+                          {e.quantityOrUnit || e.paidTo ? (
+                            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#334155', marginTop: 1 }} numberOfLines={1}>
+                              {e.quantityOrUnit ? `Qty: ${e.quantityOrUnit}` : ''}
+                              {e.quantityOrUnit && e.paidTo ? ' • ' : ''}
+                              {e.paidTo ? `Paid to: ${e.paidTo}` : ''}
+                            </Text>
+                          ) : null}
                           <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                             {meta.label} • {new Date(e.expenseDate).toLocaleDateString('en-IN')} • {e.paymentMethod}
                           </Text>
+                          {e.description ? (
+                            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, color: '#475569', marginTop: 2 }} numberOfLines={2}>
+                              {e.description}
+                            </Text>
+                          ) : null}
                         </View>
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
@@ -651,48 +662,140 @@ export default function FinanceReportsScreen() {
         )}
       </View>
 
-      <AppModal visible={expModal} onClose={() => setExpModal(false)} title="Record Business Expense" icon="receipt-outline">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-          {EXPENSE_CATS.map((cat) => (
-            <TouchableOpacity
-              key={cat.key}
-              onPress={() => setExpForm({ ...expForm, category: cat.key })}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 7,
-                borderRadius: 999,
-                borderWidth: 1,
-                backgroundColor: expForm.category === cat.key ? '#0F172A' : '#FFFFFF',
-                borderColor: expForm.category === cat.key ? '#0F172A' : '#CBD5E1',
-              }}
-            >
-              <Text style={{ fontSize: 12, fontWeight: '600', color: expForm.category === cat.key ? '#FFFFFF' : '#334155' }}>
-                {cat.label}
+      <AppModal visible={expModal} onClose={() => setExpModal(false)} title="Record Detailed Expense" icon="receipt-outline">
+        {(() => {
+          const activeCfg = CATEGORY_CONFIG[expForm.category] || CATEGORY_CONFIG.other;
+          return (
+            <View>
+              <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 }}>
+                Category
               </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-        <InputField
-          label="Expense Title"
-          value={expForm.title}
-          onChangeText={(v) => setExpForm({ ...expForm, title: v })}
-          required
-        />
-        <InputField
-          label="Amount (₹)"
-          value={expForm.amount}
-          onChangeText={(v) => setExpForm({ ...expForm, amount: v })}
-          keyboardType="numeric"
-          required
-        />
-        <InputField
-          label="Description"
-          value={expForm.description}
-          onChangeText={(v) => setExpForm({ ...expForm, description: v })}
-          multiline
-        />
-        <PrimaryButton title="Save Expense" onPress={handleCreateExpense} loading={saving} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {EXPENSE_CATEGORIES.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.key}
+                    onPress={() => {
+                      const prevPresets = CATEGORY_CONFIG[expForm.category]?.presets || [];
+                      const shouldClear = prevPresets.includes(expForm.title);
+                      setExpForm({
+                        ...expForm,
+                        category: cat.key,
+                        title: shouldClear ? '' : expForm.title,
+                      });
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      backgroundColor: expForm.category === cat.key ? '#0F172A' : '#FFFFFF',
+                      borderColor: expForm.category === cat.key ? '#0F172A' : '#CBD5E1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: expForm.category === cat.key ? '#FFFFFF' : '#334155' }}>
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {activeCfg.presets?.length > 0 ? (
+                <View style={{ marginBottom: 10 }}>
+                  <Text style={{ fontSize: 11, color: '#64748B', marginBottom: 5 }}>Quick Select:</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {activeCfg.presets.map((preset) => (
+                      <TouchableOpacity
+                        key={preset}
+                        onPress={() => setExpForm({ ...expForm, title: preset })}
+                        style={{
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 999,
+                          backgroundColor: expForm.title === preset ? '#EEF2FF' : '#F8FAFC',
+                          borderWidth: 1,
+                          borderColor: expForm.title === preset ? '#4F46E5' : '#E2E8F0',
+                        }}
+                      >
+                        <Text style={{ fontSize: 10.5, fontWeight: '600', color: expForm.title === preset ? '#4338CA' : '#475569' }}>
+                          {preset}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              <InputField
+                label={activeCfg.titleLabel}
+                value={expForm.title}
+                onChangeText={(v) => setExpForm({ ...expForm, title: v })}
+                placeholder={activeCfg.titlePlaceholder}
+                required
+              />
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label={activeCfg.qtyLabel}
+                    value={expForm.quantityOrUnit}
+                    onChangeText={(v) => setExpForm({ ...expForm, quantityOrUnit: v })}
+                    placeholder={activeCfg.qtyPlaceholder}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Amount (₹)"
+                    value={expForm.amount}
+                    onChangeText={(v) => setExpForm({ ...expForm, amount: v })}
+                    placeholder="e.g. 120"
+                    keyboardType="numeric"
+                    required
+                  />
+                </View>
+              </View>
+
+              <InputField
+                label={activeCfg.paidToLabel}
+                value={expForm.paidTo}
+                onChangeText={(v) => setExpForm({ ...expForm, paidTo: v })}
+                placeholder={activeCfg.paidToPlaceholder}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 }}>
+                Payment Method
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                {EXPENSE_PAYMENT_METHODS.map((pm) => (
+                  <TouchableOpacity
+                    key={pm}
+                    onPress={() => setExpForm({ ...expForm, paymentMethod: pm })}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 7,
+                      borderWidth: 1,
+                      backgroundColor: expForm.paymentMethod === pm ? '#4F46E5' : '#FFFFFF',
+                      borderColor: expForm.paymentMethod === pm ? '#4F46E5' : '#CBD5E1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '500', color: expForm.paymentMethod === pm ? '#FFFFFF' : '#334155' }}>
+                      {pm}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <InputField
+                label="Detailed Notes / Purpose"
+                value={expForm.description}
+                onChangeText={(v) => setExpForm({ ...expForm, description: v })}
+                placeholder={activeCfg.notesPlaceholder}
+                multiline
+              />
+              <PrimaryButton title="Save Expense" onPress={handleCreateExpense} loading={saving} />
+            </View>
+          );
+        })()}
       </AppModal>
 
       {Platform.OS === 'web' ? (
