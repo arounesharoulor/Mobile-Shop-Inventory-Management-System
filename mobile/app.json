@@ -4,6 +4,7 @@
     "slug": "mobile-shop-erp",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -11,11 +12,18 @@
     "android": {
       "package": "com.a2scommunications.erp",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0A192F"
       }
     },
     "web": {
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "A2S Communications",
+      "shortName": "A2S ERP",
+      "themeColor": "#0A192F",
+      "backgroundColor": "#0A192F",
+      "display": "standalone"
     },
     "plugins": [
       "expo-sharing",
