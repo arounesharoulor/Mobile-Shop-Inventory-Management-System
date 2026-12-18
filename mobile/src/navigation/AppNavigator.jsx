@@ -107,12 +107,15 @@ function MoreNavigator({ isAdmin }) {
 }
 
 function MainTabs() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, commonDivisions } = useAuth();
+  const showService = isAdmin || commonDivisions?.service !== false;
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(8, insets.bottom);
   const tabOrder = isAdmin
     ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance', 'More']
-    : ['Dashboard', 'POS', 'Inventory', 'Repairs', 'More'];
+    : showService
+    ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'More']
+    : ['Dashboard', 'POS', 'Inventory', 'More'];
 
   const panResponder = React.useMemo(
     () =>
@@ -205,7 +208,7 @@ function MainTabs() {
       />
       <Tab.Screen name="POS" component={POSScreen} options={{ title: 'POS Billing', tabBarLabel: 'POS' }} />
       <Tab.Screen name="Inventory" component={InventoryScreen} options={{ tabBarLabel: 'Stock' }} />
-      <Tab.Screen name="Repairs" component={RepairsScreen} options={{ tabBarLabel: 'Repairs' }} />
+      {showService ? <Tab.Screen name="Repairs" component={RepairsScreen} options={{ tabBarLabel: 'Repairs' }} /> : null}
       {isAdmin ? (
         <Tab.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance', tabBarLabel: 'Finance' }} />
       ) : null}
@@ -218,7 +221,9 @@ function MainTabs() {
 }
 
 function WebSidebarShell({ currentRoute }) {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, logout, commonDivisions } = useAuth();
+  const showAcc = isAdmin || commonDivisions?.accessories !== false;
+  const showService = isAdmin || commonDivisions?.service !== false;
 
   const sections = isAdmin
     ? [
@@ -269,22 +274,30 @@ function WebSidebarShell({ currentRoute }) {
             { id: 'Notifications', name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
           ],
         },
-        {
-          title: '1. ACCESSORIES ONLY',
-          items: [
-            { id: 'AccPOS', name: 'POS', label: 'Accessories POS', icon: 'cart-outline' },
-            { id: 'AccStock', name: 'Inventory', label: 'Accessories Stock', icon: 'headset-outline' },
-          ],
-        },
-        {
-          title: '2. REPAIRS & 2ND-HAND',
-          items: [
-            { id: 'Repairs', name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
-            { id: 'UsedMobileSale', name: 'Inventory', label: 'Used Mobile Sale', icon: 'phone-portrait-outline' },
-            { id: 'Inspections', name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
-            { id: 'Customers', name: 'Customers', label: 'Customers', icon: 'people-outline' },
-          ],
-        },
+        ...(showAcc
+          ? [
+              {
+                title: '1. ACCESSORIES ONLY',
+                items: [
+                  { id: 'AccPOS', name: 'POS', label: 'Accessories POS', icon: 'cart-outline' },
+                  { id: 'AccStock', name: 'Inventory', label: 'Accessories Stock', icon: 'headset-outline' },
+                ],
+              },
+            ]
+          : []),
+        ...(showService
+          ? [
+              {
+                title: '2. REPAIRS & 2ND-HAND',
+                items: [
+                  { id: 'Repairs', name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
+                  { id: 'UsedMobileSale', name: 'Inventory', label: 'Used Mobile Sale', icon: 'phone-portrait-outline' },
+                  { id: 'Inspections', name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
+                  { id: 'Customers', name: 'Customers', label: 'Customers', icon: 'people-outline' },
+                ],
+              },
+            ]
+          : []),
         {
           title: 'COMMON (BOTH)',
           items: [

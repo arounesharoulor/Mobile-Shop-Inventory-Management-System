@@ -15,7 +15,15 @@ import { useAuth } from '../context/AuthContext';
 import { Card, StatCard, StatusBadge, LoadingView, SectionHeader } from '../components/UI';
 
 export default function EmployeeDashboardScreen({ navigation }) {
-  const { user, logout } = useAuth();
+  const { user, logout, commonDivisions, toggleCommonDivision } = useAuth();
+  const showAcc = commonDivisions?.accessories !== false;
+  const showService = commonDivisions?.service !== false;
+  const handleToggleDivision = async (key) => {
+    const ok = await toggleCommonDivision(key);
+    if (!ok) {
+      Alert.alert('Division Required', 'At least one division must remain enabled.');
+    }
+  };
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -149,7 +157,47 @@ export default function EmployeeDashboardScreen({ navigation }) {
       </View>
 
       {/* Split Workspace: 2 Halves + Common Expenses */}
-      <SectionHeader title="Shop Workspace — 2 Divisions" />
+      <SectionHeader title="Shop Workspace — Enable / Disable Divisions" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+        {[
+          { key: 'accessories', label: 'Accessories Desk', active: showAcc, icon: 'headset-outline' },
+          { key: 'service', label: 'Repairs & 2nd-Hand', active: showService, icon: 'construct-outline' },
+        ].map((d) => (
+          <TouchableOpacity
+            key={d.key}
+            onPress={() => handleToggleDivision(d.key)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: d.active ? '#0A192F' : '#FFFFFF',
+              borderWidth: 1,
+              borderColor: d.active ? '#C6A96B' : '#DCD7CD',
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 999,
+              gap: 6,
+            }}
+          >
+            <Ionicons name={d.icon} size={14} color={d.active ? '#C6A96B' : '#64748B'} />
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: d.active ? '#FFFFFF' : '#475569' }}>
+              {d.label}
+            </Text>
+            <View
+              style={{
+                backgroundColor: d.active ? '#C6A96B' : '#E2E8F0',
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: 999,
+              }}
+            >
+              <Text style={{ fontSize: 9.5, fontWeight: '800', color: d.active ? '#0A192F' : '#64748B' }}>
+                {d.active ? 'ON' : 'OFF'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+
       <View
         style={{
           flexDirection: isWeb ? 'row' : 'column',
@@ -158,6 +206,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
         }}
       >
         {/* HALF 1: ACCESSORIES ONLY */}
+        {showAcc ? (
         <Card
           style={{
             flex: isWeb ? 1 : undefined,
@@ -245,8 +294,10 @@ export default function EmployeeDashboardScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         </Card>
+        ) : null}
 
         {/* HALF 2: REPAIRS & SECOND-HAND MOBILE SALE */}
+        {showService ? (
         <Card
           style={{
             flex: isWeb ? 1 : undefined,
@@ -376,6 +427,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         </Card>
+        ) : null}
       </View>
 
       {/* COMMON TO BOTH HALVES: SHOP EXPENSES */}
@@ -454,73 +506,83 @@ export default function EmployeeDashboardScreen({ navigation }) {
           color="indigo"
           onPress={() => goToModule('Expenses')}
         />
-        <StatCard
-          title="Ready for Sale"
-          value={String(stats.readyForSaleMobilesCount || 0)}
-          subtitle="Used mobiles"
-          icon="checkmark-circle-outline"
-          color="emerald"
-          onPress={() => navigation.navigate('Inventory')}
-        />
-        <StatCard
-          title="Pending Repairs"
-          value={String(stats.pendingRepairsCount || 0)}
-          subtitle="Active jobs"
-          icon="construct-outline"
-          color="amber"
-          onPress={() => navigation.navigate('Repairs')}
-        />
-        <StatCard
-          title="Pending Inspection"
-          value={String(stats.inspectionPendingCount || 0)}
-          icon="search-outline"
-          color="slate"
-          onPress={() => goToModule('Inspections')}
-        />
-        <StatCard
-          title="Low Stock Alerts"
-          value={String(stats.lowStockCount || 0)}
-          icon="alert-circle-outline"
-          color="rose"
-          onPress={() => navigation.navigate('Inventory')}
-        />
+        {showService ? (
+          <>
+            <StatCard
+              title="Ready for Sale"
+              value={String(stats.readyForSaleMobilesCount || 0)}
+              subtitle="Used mobiles"
+              icon="checkmark-circle-outline"
+              color="emerald"
+              onPress={() => navigation.navigate('Inventory')}
+            />
+            <StatCard
+              title="Pending Repairs"
+              value={String(stats.pendingRepairsCount || 0)}
+              subtitle="Active jobs"
+              icon="construct-outline"
+              color="amber"
+              onPress={() => navigation.navigate('Repairs')}
+            />
+            <StatCard
+              title="Pending Inspection"
+              value={String(stats.inspectionPendingCount || 0)}
+              icon="search-outline"
+              color="slate"
+              onPress={() => goToModule('Inspections')}
+            />
+          </>
+        ) : null}
+        {showAcc ? (
+          <StatCard
+            title="Low Stock Alerts"
+            value={String(stats.lowStockCount || 0)}
+            icon="alert-circle-outline"
+            color="rose"
+            onPress={() => navigation.navigate('Inventory')}
+          />
+        ) : null}
       </View>
 
-      <SectionHeader
-        title={`Active Repair Queue (${activeRepairsList.length})`}
-        actionLabel="View All"
-        onAction={() => navigation.navigate('Repairs')}
-      />
-      {activeRepairsList.length === 0 ? (
-        <Card>
-          <Text style={{ fontSize: 12, color: '#64748B' }}>
-            All caught up! No pending repair jobs right now.
-          </Text>
-        </Card>
-      ) : (
-        activeRepairsList.map((rep) => (
-          <Card key={rep._id} onPress={() => navigation.navigate('Repairs')}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, marginRight: 8 }}>
-                <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
-                  {rep.mobileModel}
-                </Text>
-                <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
-                  {rep.defectDescription}
-                </Text>
-                <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
-                  {rep.isCustomerOwned
-                    ? `Customer: ${rep.customer?.fullName || 'Walk-in'} (${rep.customer?.phone || '-'})`
-                    : 'Shop Used Mobile (For Resale)'}
-                </Text>
-              </View>
-              <StatusBadge status={rep.status} />
-            </View>
-          </Card>
-        ))
-      )}
+      {showService ? (
+        <>
+          <SectionHeader
+            title={`Active Repair Queue (${activeRepairsList.length})`}
+            actionLabel="View All"
+            onAction={() => navigation.navigate('Repairs')}
+          />
+          {activeRepairsList.length === 0 ? (
+            <Card>
+              <Text style={{ fontSize: 12, color: '#64748B' }}>
+                All caught up! No pending repair jobs right now.
+              </Text>
+            </Card>
+          ) : (
+            activeRepairsList.map((rep) => (
+              <Card key={rep._id} onPress={() => navigation.navigate('Repairs')}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <View style={{ flex: 1, marginRight: 8 }}>
+                    <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
+                      {rep.mobileModel}
+                    </Text>
+                    <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
+                      {rep.defectDescription}
+                    </Text>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                      {rep.isCustomerOwned
+                        ? `Customer: ${rep.customer?.fullName || 'Walk-in'} (${rep.customer?.phone || '-'})`
+                        : 'Shop Used Mobile (For Resale)'}
+                    </Text>
+                  </View>
+                  <StatusBadge status={rep.status} />
+                </View>
+              </Card>
+            ))
+          )}
+        </>
+      ) : null}
 
-      {lowStockList.length > 0 ? (
+      {showAcc && lowStockList.length > 0 ? (
         <>
           <SectionHeader
             title={`Low Stock — Notify Admin (${lowStockList.length})`}

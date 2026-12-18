@@ -1,10 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, Alert } from 'react-native';
+import { View, Text, FlatList, Alert, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { ScreenWrapper, Card, EmptyState, LoadingView } from '../components/UI';
 
-export default function NotificationsScreen() {
+export default function NotificationsScreen({ navigation }) {
+  const { isAdmin } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,12 +27,47 @@ export default function NotificationsScreen() {
     }, [])
   );
 
-  const markRead = async (id) => {
+  const resolveTargetScreen = (item) => {
+    const t = (item?.type || '').toLowerCase();
+    const txt = `${item?.title || ''} ${item?.message || ''}`.toLowerCase();
+    if (t.includes('repair') || txt.includes('repair')) {
+      return t === 'repair_invoice_generated' && isAdmin ? 'Invoices' : 'Repairs';
+    }
+    if (t.includes('invoice') || txt.includes('invoice') || txt.includes('bill') || txt.includes('due')) {
+      return isAdmin ? 'Invoices' : 'POS';
+    }
+    if (t.includes('stock') || t.includes('restock') || txt.includes('stock') || txt.includes('inventory')) {
+      return 'Inventory';
+    }
+    if (t.includes('inspection') || txt.includes('inspection')) {
+      return 'Inspections';
+    }
+    if (t.includes('expense') || txt.includes('expense')) {
+      return 'Expenses';
+    }
+    if (t.includes('vendor') || txt.includes('vendor')) {
+      return isAdmin ? 'Vendors' : 'Dashboard';
+    }
+    if (t.includes('customer') || txt.includes('customer')) {
+      return 'Customers';
+    }
+    return 'Dashboard';
+  };
+
+  const handlePressNotification = async (item) => {
     try {
-      await apiClient.put(`/notifications/${id}/read`);
-      loadNotifications();
+      await apiClient.put(`/notifications/${item._id}/read`);
     } catch {
       // ignore
+    }
+    const target = resolveTargetScreen(item);
+    const tabScreens = new Set(['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance']);
+    if (Platform.OS === 'web') {
+      navigation.navigate(target);
+    } else if (tabScreens.has(target)) {
+      navigation.getParent()?.navigate(target);
+    } else {
+      navigation.navigate(target);
     }
   };
 
@@ -53,7 +90,7 @@ export default function NotificationsScreen() {
               const titleColor = isInvoiceAlert ? '#047857' : '#172C48';
               return (
                 <Card
-                  onPress={() => markRead(item._id)}
+                  onPress={() => handlePressNotification(item)}
                   style={
                     item.isRead
                       ? { opacity: 0.72 }

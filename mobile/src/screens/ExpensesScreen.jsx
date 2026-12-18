@@ -135,13 +135,15 @@ export default function ExpensesScreen() {
     <ScreenWrapper>
       <View style={{ paddingHorizontal: isWeb ? 24 : 14, paddingTop: isWeb ? 16 : 10, flex: 1 }}>
         {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <View style={{ flex: 1, marginRight: 10 }}>
-            <Text style={{ fontSize: isWeb ? 20 : 16, fontWeight: '800', color: '#0A192F' }}>
-              Shop Expenses
-            </Text>
-            <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-              Tea, snacks, courier, spare parts & daily shop bills
+            {isWeb ? (
+              <Text style={{ fontSize: 20, fontWeight: '800', color: '#0A192F' }}>
+                Shop Expenses
+              </Text>
+            ) : null}
+            <Text style={{ fontSize: 11.5, color: '#475569', marginTop: isWeb ? 2 : 0 }}>
+              Tea, snacks, courier, spare parts & daily bills
             </Text>
           </View>
           <TouchableOpacity
@@ -165,114 +167,120 @@ export default function ExpensesScreen() {
         </View>
 
         {/* KPI Cards */}
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+        <View style={{ flexDirection: 'row', gap: isWeb ? 10 : 8, marginBottom: 10 }}>
           <View
             style={{
               flex: 1,
               backgroundColor: '#0A192F',
-              borderRadius: 14,
-              padding: isWeb ? 14 : 11,
+              borderRadius: 12,
+              padding: isWeb ? 14 : 10,
               borderWidth: 1,
               borderColor: '#172C48',
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: isWeb ? 'row' : 'column',
+              alignItems: isWeb ? 'center' : 'flex-start',
               justifyContent: 'space-between',
             }}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 10, fontWeight: '600', color: '#EAE7DF', opacity: 0.8 }}>
-                Total Recorded
+            <View style={{ flex: isWeb ? 1 : undefined }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#EAE7DF', opacity: 0.85 }} numberOfLines={1}>
+                {isWeb ? 'Total Recorded' : 'Total'}
               </Text>
               <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#C6A96B', marginTop: 3 }} numberOfLines={1}>
                 ₹{totalAmount.toLocaleString('en-IN')}
               </Text>
             </View>
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: '#172C48',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="wallet-outline" size={17} color="#C6A96B" />
-            </View>
+            {isWeb ? (
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  backgroundColor: '#172C48',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="wallet-outline" size={17} color="#C6A96B" />
+              </View>
+            ) : null}
           </View>
 
           <View
             style={{
               flex: 1,
               backgroundColor: '#FFFFFF',
-              borderRadius: 14,
-              padding: isWeb ? 14 : 11,
+              borderRadius: 12,
+              padding: isWeb ? 14 : 10,
               borderWidth: 1,
               borderColor: '#DCD7CD',
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: isWeb ? 'row' : 'column',
+              alignItems: isWeb ? 'center' : 'flex-start',
               justifyContent: 'space-between',
             }}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }}>
-                Today's Spend
+            <View style={{ flex: isWeb ? 1 : undefined }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }} numberOfLines={1}>
+                {isWeb ? "Today's Spend" : 'Today'}
               </Text>
               <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#0A192F', marginTop: 3 }} numberOfLines={1}>
                 ₹{todayAmount.toLocaleString('en-IN')}
               </Text>
             </View>
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: '#F7F1E3',
-                borderWidth: 1,
-                borderColor: '#E5D5B0',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="today-outline" size={17} color="#9A7B3E" />
-            </View>
+            {isWeb ? (
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  backgroundColor: '#F7F1E3',
+                  borderWidth: 1,
+                  borderColor: '#E5D5B0',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="today-outline" size={17} color="#9A7B3E" />
+              </View>
+            ) : null}
           </View>
 
           <View
             style={{
-              flex: isWeb ? 0.8 : 0.75,
+              flex: 0.75,
               backgroundColor: '#FFFFFF',
-              borderRadius: 14,
-              padding: isWeb ? 14 : 11,
+              borderRadius: 12,
+              padding: isWeb ? 14 : 10,
               borderWidth: 1,
               borderColor: '#DCD7CD',
-              flexDirection: 'row',
-              alignItems: 'center',
+              flexDirection: isWeb ? 'row' : 'column',
+              alignItems: isWeb ? 'center' : 'flex-start',
               justifyContent: 'space-between',
             }}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }}>
+            <View style={{ flex: isWeb ? 1 : undefined }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }} numberOfLines={1}>
                 Entries
               </Text>
               <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#0A192F', marginTop: 3 }} numberOfLines={1}>
                 {filteredExpenses.length}
               </Text>
             </View>
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
-                backgroundColor: '#E6ECF5',
-                borderWidth: 1,
-                borderColor: '#C7D3E3',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="receipt-outline" size={17} color="#0A192F" />
-            </View>
+            {isWeb ? (
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 10,
+                  backgroundColor: '#E6ECF5',
+                  borderWidth: 1,
+                  borderColor: '#C7D3E3',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="receipt-outline" size={17} color="#0A192F" />
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -282,8 +290,8 @@ export default function ExpensesScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, marginBottom: 10 }}
-          contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+          style={{ flexGrow: 0, height: 38, marginBottom: 8 }}
+          contentContainerStyle={{ gap: 6, alignItems: 'center', paddingVertical: 2 }}
         >
           {[{ key: 'all', label: 'All Categories' }, ...EXPENSE_CATEGORIES].map((c) => {
             const active = categoryFilter === c.key;

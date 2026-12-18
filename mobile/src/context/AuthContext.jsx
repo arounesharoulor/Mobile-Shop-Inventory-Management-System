@@ -8,6 +8,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [commonDivisions, setCommonDivisions] = useState({ accessories: true, service: true });
 
   useEffect(() => {
     wakeUpServer();
@@ -22,6 +23,16 @@ export const AuthProvider = ({ children }) => {
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(JSON.parse(storedUser));
+        }
+        const storedDivs = await AsyncStorage.getItem('erp_common_divisions');
+        if (storedDivs) {
+          const parsed = JSON.parse(storedDivs);
+          if (parsed && (parsed.accessories || parsed.service)) {
+            setCommonDivisions({
+              accessories: parsed.accessories !== false,
+              service: parsed.service !== false,
+            });
+          }
         }
       } catch (err) {
         console.error('Failed to restore session:', err);
@@ -59,12 +70,37 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const toggleCommonDivision = async (key) => {
+    const next = { ...commonDivisions, [key]: !commonDivisions[key] };
+    if (!next.accessories && !next.service) {
+      return false;
+    }
+    setCommonDivisions(next);
+    try {
+      await AsyncStorage.setItem('erp_common_divisions', JSON.stringify(next));
+    } catch {
+      // ignore storage error
+    }
+    return true;
+  };
+
   const isAdmin = user?.role === 'admin';
   const isEmployee = user?.role === 'employee';
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, register, logout, isAdmin, isEmployee }}
+      value={{
+        user,
+        token,
+        loading,
+        login,
+        register,
+        logout,
+        isAdmin,
+        isEmployee,
+        commonDivisions,
+        toggleCommonDivision,
+      }}
     >
       {children}
     </AuthContext.Provider>
