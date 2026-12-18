@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Alert,
   Platform,
+  Animated,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,6 +27,24 @@ export default function AdminDashboardScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [chartTab, setChartTab] = useState('daily');
+  const [heroSlide, setHeroSlide] = useState(0);
+  const slideFade = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % 4);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    slideFade.setValue(0.35);
+    Animated.timing(slideFade, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [heroSlide]);
 
   const fetchDashboard = async () => {
     try {
@@ -72,11 +91,63 @@ export default function AdminDashboardScreen({ navigation }) {
     profitStreams.reduce((sum, p) => sum + Math.max(0, p.value || 0), 0)
   );
 
+  const heroSlides = [
+    {
+      tag: '01 / 04 • FINANCIAL PULSE',
+      items: [
+        { label: 'SALES TODAY', value: fmt(kpis.totalSalesToday), color: '#FFFFFF' },
+        {
+          label: 'GROSS PROFIT',
+          value: fmt(kpis.grossProfit),
+          color: (kpis.grossProfit || 0) >= 0 ? '#34D399' : '#FB7185',
+        },
+        {
+          label: 'NET PROFIT',
+          value: fmt(kpis.netProfit),
+          color: (kpis.netProfit || 0) >= 0 ? '#C6A96B' : '#FB7185',
+        },
+      ],
+    },
+    {
+      tag: '02 / 04 • REVENUE & STOCK',
+      items: [
+        { label: 'SALES THIS MONTH', value: fmt(kpis.totalSalesThisMonth), color: '#FFFFFF' },
+        { label: 'INVENTORY VALUE', value: fmt(kpis.inventoryValue), color: '#C6A96B' },
+        { label: 'ACCESSORIES SOLD', value: String(kpis.totalAccessoriesSold || 0), color: '#34D399' },
+      ],
+    },
+    {
+      tag: '03 / 04 • OPERATIONS & LAB',
+      items: [
+        {
+          label: 'REPAIRS (OPEN / ALL)',
+          value: `${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`,
+          color: '#FFFFFF',
+        },
+        {
+          label: 'MOBILES (BUY / SELL)',
+          value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`,
+          color: '#34D399',
+        },
+        { label: 'LOW STOCK ALERTS', value: String(lowStockProducts.length), color: lowStockProducts.length > 0 ? '#FBBF24' : '#EAE7DF' },
+      ],
+    },
+    {
+      tag: '04 / 04 • DUES & EXPENSES',
+      items: [
+        { label: 'CUSTOMER DUES', value: fmt(kpis.pendingCustomerPayments), color: '#FBBF24' },
+        { label: 'VENDOR DUES', value: fmt(kpis.vendorOutstandingPayments), color: '#FB7185' },
+        { label: 'BUSINESS EXPENSES', value: fmt(kpis.totalBusinessExpenses), color: '#EAE7DF' },
+      ],
+    },
+  ];
+  const activeHeroSlide = heroSlides[heroSlide] || heroSlides[0];
+
   return (
     <ScrollView
       style={{
         flex: 1,
-        backgroundColor: isWeb ? 'transparent' : '#F1F5F9',
+        backgroundColor: isWeb ? 'transparent' : '#EAE7DF',
         paddingHorizontal: isWeb ? 24 : 16,
         paddingTop: isWeb ? 14 : 12,
       }}
@@ -188,66 +259,111 @@ export default function AdminDashboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Recessed Financial Summary Strip */}
+        {/* Interactive Hero Screen Carousel */}
         <View
           style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            backgroundColor: 'rgba(255, 255, 255, 0.06)',
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
             borderWidth: 1,
-            borderColor: 'rgba(255, 255, 255, 0.12)',
+            borderColor: 'rgba(198, 169, 107, 0.25)',
             borderRadius: 14,
-            paddingVertical: isWeb ? 14 : 10,
-            paddingHorizontal: isWeb ? 18 : 12,
-            marginTop: isWeb ? 18 : 12,
+            paddingVertical: isWeb ? 12 : 10,
+            paddingHorizontal: isWeb ? 16 : 12,
+            marginTop: isWeb ? 16 : 12,
           }}
         >
-          <View style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8', fontWeight: isWeb ? '600' : '400' }}>
-              SALES TODAY
-            </Text>
+          {/* Carousel Header: Slide Tag + Dots + Prev/Next */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: isWeb ? 10 : 8,
+            }}
+          >
             <Text
               maxFontSizeMultiplier={1.15}
-              adjustsFontSizeToFit
+              style={{ fontSize: 9.5, fontWeight: '700', color: '#C6A96B', letterSpacing: 0.7 }}
               numberOfLines={1}
-              style={{ fontSize: isWeb ? 20 : 14, fontWeight: isWeb ? '800' : '700', color: '#FFFFFF', marginTop: 2 }}
             >
-              {fmt(kpis.totalSalesToday)}
+              {activeHeroSlide.tag}
             </Text>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 4 }}>
+                {heroSlides.map((_, idx) => {
+                  const active = idx === heroSlide;
+                  return (
+                    <TouchableOpacity
+                      key={idx}
+                      onPress={() => setHeroSlide(idx)}
+                      style={{
+                        width: active ? 18 : 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: active ? '#C6A96B' : 'rgba(234, 231, 223, 0.28)',
+                      }}
+                    />
+                  );
+                })}
+              </View>
+              <TouchableOpacity
+                onPress={() => setHeroSlide((prev) => (prev + heroSlides.length - 1) % heroSlides.length)}
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 6,
+                  backgroundColor: '#172C48',
+                  borderWidth: 1,
+                  borderColor: 'rgba(198, 169, 107, 0.30)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="chevron-back" size={12} color="#EAE7DF" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: 6,
+                  backgroundColor: '#172C48',
+                  borderWidth: 1,
+                  borderColor: 'rgba(198, 169, 107, 0.30)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="chevron-forward" size={12} color="#EAE7DF" />
+              </TouchableOpacity>
+            </View>
           </View>
-          <View style={{ width: 1, backgroundColor: '#334155', marginHorizontal: 8 }} />
-          <View style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8', fontWeight: isWeb ? '600' : '400' }}>
-              GROSS PROFIT
-            </Text>
-            <Text
-              maxFontSizeMultiplier={1.15}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-              style={{ fontSize: isWeb ? 20 : 14, fontWeight: isWeb ? '800' : '700', color: (kpis.grossProfit || 0) >= 0 ? '#34D399' : '#FB7185', marginTop: 2 }}
-            >
-              {fmt(kpis.grossProfit)}
-            </Text>
-          </View>
-          <View style={{ width: 1, backgroundColor: '#334155', marginHorizontal: 8 }} />
-          <View style={{ flex: 1 }}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8', fontWeight: isWeb ? '600' : '400' }}>
-              NET PROFIT
-            </Text>
-            <Text
-              maxFontSizeMultiplier={1.15}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-              style={{
-                fontSize: isWeb ? 20 : 14,
-                fontWeight: isWeb ? '800' : '700',
-                color: kpis.netProfit >= 0 ? '#60A5FA' : '#FB7185',
-                marginTop: 2,
-              }}
-            >
-              {fmt(kpis.netProfit)}
-            </Text>
-          </View>
+
+          {/* Animated Slide Content */}
+          <Animated.View style={{ flexDirection: 'row', justifyContent: 'space-between', opacity: slideFade }}>
+            {activeHeroSlide.items.map((item, idx) => (
+              <React.Fragment key={item.label}>
+                {idx > 0 ? <View style={{ width: 1, backgroundColor: 'rgba(234, 231, 223, 0.14)', marginHorizontal: 8 }} /> : null}
+                <View style={{ flex: 1 }}>
+                  <Text
+                    maxFontSizeMultiplier={1.15}
+                    style={{ fontSize: 10, color: '#EAE7DF', opacity: 0.72, fontWeight: isWeb ? '600' : '500' }}
+                    numberOfLines={1}
+                  >
+                    {item.label}
+                  </Text>
+                  <Text
+                    maxFontSizeMultiplier={1.15}
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={{ fontSize: isWeb ? 20 : 14.5, fontWeight: isWeb ? '800' : '700', color: item.color, marginTop: 2 }}
+                  >
+                    {item.value}
+                  </Text>
+                </View>
+              </React.Fragment>
+            ))}
+          </Animated.View>
         </View>
 
         {/* Quick Action Pills — horizontal scroll on mobile so hero stays uncluttered */}
