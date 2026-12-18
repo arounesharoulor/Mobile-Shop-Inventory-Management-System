@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../api/client';
 import { InputField, PrimaryButton } from '../components/UI';
@@ -35,6 +36,7 @@ const FEATURES = [
 export default function LoginScreen() {
   const { login, register } = useAuth();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
   const isWideWeb = isWeb && width >= 860;
 
@@ -105,11 +107,11 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       style={{
         flex: 1,
-        backgroundColor: isWeb ? '#EEF2FF' : '#F1F5F9',
+        backgroundColor: isWeb ? '#ECEAE4' : '#F6F5F1',
         ...(isWeb
           ? {
               minHeight: '100vh',
-              backgroundImage: 'linear-gradient(135deg, #E0E7FF 0%, #F8FAFC 50%, #DBEAFE 100%)',
+              backgroundImage: 'linear-gradient(135deg, #ECEAE4 0%, #F7F6F2 55%, #E7E5DF 100%)',
             }
           : {}),
       }}
@@ -120,7 +122,7 @@ export default function LoginScreen() {
           flexGrow: 1,
           ...(isWideWeb
             ? { minHeight: '100vh', width: '100%' }
-            : { backgroundColor: '#F1F5F9', paddingBottom: 18 }),
+            : { backgroundColor: '#F6F5F1', paddingBottom: Math.max(insets.bottom + 10, 14) }),
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -139,7 +141,7 @@ export default function LoginScreen() {
                   flex: 1,
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  backgroundColor: '#F1F5F9',
+                  backgroundColor: '#F6F5F1',
                 }),
           }}
         >
@@ -147,19 +149,19 @@ export default function LoginScreen() {
           <View
             style={{
               flex: isWideWeb ? 1 : undefined,
-              backgroundColor: '#0F172A',
+              backgroundColor: '#09090B',
               overflow: 'hidden',
               position: 'relative',
               ...(isWideWeb
-                ? { backgroundImage: 'linear-gradient(145deg, #090D16 0%, #0F172A 55%, #1E293B 100%)' }
+                ? { backgroundImage: 'linear-gradient(145deg, #09090B 0%, #18181B 60%, #27272A 100%)' }
                 : {
-                    paddingTop: 44,
-                    paddingBottom: 42,
+                    paddingTop: Math.max(insets.top + 14, 24),
+                    paddingBottom: 28,
                     paddingHorizontal: 20,
-                    borderBottomLeftRadius: 30,
-                    borderBottomRightRadius: 30,
+                    borderBottomLeftRadius: 24,
+                    borderBottomRightRadius: 24,
                   }),
-              ...(isWideWeb ? { padding: 56 } : {}),
+              ...(isWideWeb ? { padding: 48 } : {}),
               justifyContent: 'center',
             }}
           >
@@ -169,24 +171,24 @@ export default function LoginScreen() {
                   pointerEvents="none"
                   style={{
                     position: 'absolute',
-                    top: -40,
-                    right: -30,
-                    width: 150,
-                    height: 150,
-                    borderRadius: 75,
-                    backgroundColor: 'rgba(37, 99, 235, 0.16)',
+                    top: -36,
+                    right: -28,
+                    width: 130,
+                    height: 130,
+                    borderRadius: 65,
+                    backgroundColor: 'rgba(217, 119, 6, 0.16)',
                   }}
                 />
                 <View
                   pointerEvents="none"
                   style={{
                     position: 'absolute',
-                    bottom: -45,
+                    bottom: -40,
                     left: -25,
-                    width: 120,
-                    height: 120,
-                    borderRadius: 60,
-                    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                    width: 100,
+                    height: 100,
+                    borderRadius: 50,
+                    backgroundColor: 'rgba(245, 158, 11, 0.10)',
                   }}
                 />
               </>
@@ -196,18 +198,18 @@ export default function LoginScreen() {
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                  backgroundColor: 'rgba(217, 119, 6, 0.16)',
                   borderWidth: 1,
-                  borderColor: 'rgba(59, 130, 246, 0.35)',
+                  borderColor: 'rgba(245, 158, 11, 0.35)',
                   paddingHorizontal: 10,
-                  paddingVertical: 4,
+                  paddingVertical: 3.5,
                   borderRadius: 999,
                   alignSelf: 'flex-start',
-                  marginBottom: isWideWeb ? 16 : 10,
+                  marginBottom: isWideWeb ? 14 : 8,
                 }}
               >
-                <Ionicons name="storefront-outline" size={12} color="#60A5FA" />
-                <Text style={{ color: '#93C5FD', fontSize: 10, fontWeight: '700', marginLeft: 5 }}>
+                <Ionicons name="storefront-outline" size={11} color="#FBBF24" />
+                <Text style={{ color: '#FDE68A', fontSize: 9.5, fontWeight: '700', marginLeft: 5, letterSpacing: 0.4 }}>
                   ENTERPRISE RETAIL & REPAIR ERP
                 </Text>
               </View>
@@ -215,10 +217,10 @@ export default function LoginScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <View
                   style={{
-                    width: isWideWeb ? 46 : 38,
-                    height: isWideWeb ? 46 : 38,
-                    borderRadius: 12,
-                    backgroundColor: '#2563EB',
+                    width: isWideWeb ? 44 : 36,
+                    height: isWideWeb ? 44 : 36,
+                    borderRadius: 11,
+                    backgroundColor: '#D97706',
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: 12,
@@ -229,49 +231,20 @@ export default function LoginScreen() {
                 <View style={{ flex: 1 }}>
                   <Text
                     maxFontSizeMultiplier={1.15}
-                    style={{ fontSize: isWideWeb ? 22 : 19.5, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 }}
+                    style={{ fontSize: isWideWeb ? 22 : 18.5, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 }}
                     numberOfLines={1}
                   >
                     A2S Communications
                   </Text>
                   <Text
                     maxFontSizeMultiplier={1.15}
-                    style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2 }}
+                    style={{ fontSize: 11, color: '#A1A1AA', marginTop: 2 }}
                     numberOfLines={1}
                   >
-                    {isWideWeb ? 'Billing • Used Mobiles • Repairs • Inventory' : 'Retail • Used Mobiles • Repairs'}
+                    {isWideWeb ? 'Billing â€¢ Used Mobiles â€¢ Repairs â€¢ Inventory' : 'Retail â€¢ Used Mobiles â€¢ Repairs'}
                   </Text>
                 </View>
               </View>
-
-              {!isWideWeb ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
-                  {[
-                    { icon: 'cart-outline', label: 'POS Billing', color: '#60A5FA' },
-                    { icon: 'phone-portrait-outline', label: 'Used Mobiles', color: '#34D399' },
-                    { icon: 'construct-outline', label: 'Repairs', color: '#FBBF24' },
-                  ].map((pill) => (
-                    <View
-                      key={pill.label}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        backgroundColor: 'rgba(255, 255, 255, 0.07)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255, 255, 255, 0.12)',
-                        paddingHorizontal: 9,
-                        paddingVertical: 4,
-                        borderRadius: 999,
-                      }}
-                    >
-                      <Ionicons name={pill.icon} size={11} color={pill.color} />
-                      <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, fontWeight: '600', color: '#E2E8F0', marginLeft: 4 }}>
-                        {pill.label}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
 
               {isWideWeb ? (
                 <>
@@ -283,10 +256,10 @@ export default function LoginScreen() {
                   {/* Adaptive ERP Module Icon Grid */}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 24 }}>
                     {[
-                      { icon: 'cart-outline', label: 'POS & GST Billing', color: '#3B82F6', bg: 'rgba(59,130,246,0.14)' },
-                      { icon: 'phone-portrait-outline', label: 'Used Mobile IMEI', color: '#10B981', bg: 'rgba(16,185,129,0.14)' },
+                      { icon: 'cart-outline', label: 'POS & GST Billing', color: '#FBBF24', bg: 'rgba(217,119,6,0.16)' },
+                      { icon: 'phone-portrait-outline', label: 'Used Mobile IMEI', color: '#34D399', bg: 'rgba(16,185,129,0.14)' },
                       { icon: 'construct-outline', label: 'Repair Tracking', color: '#F59E0B', bg: 'rgba(245,158,11,0.14)' },
-                      { icon: 'cube-outline', label: 'Stock & Alerts', color: '#8B5CF6', bg: 'rgba(139,92,246,0.14)' },
+                      { icon: 'cube-outline', label: 'Stock & Alerts', color: '#A78BFA', bg: 'rgba(139,92,246,0.14)' },
                     ].map((mod) => (
                       <View
                         key={mod.label}
@@ -339,7 +312,7 @@ export default function LoginScreen() {
                         marginRight: 12,
                       }}
                     >
-                      <Ionicons name={f.icon} size={17} color="#60A5FA" />
+                      <Ionicons name={f.icon} size={17} color="#FBBF24" />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 13, fontWeight: '700', color: '#F8FAFC' }}>
@@ -359,15 +332,15 @@ export default function LoginScreen() {
           <View
             style={{
               flex: isWideWeb ? 1 : undefined,
-              backgroundColor: isWideWeb ? '#F1F5F9' : 'transparent',
+              backgroundColor: isWideWeb ? '#F6F5F1' : 'transparent',
               ...(isWideWeb
                 ? {
-                    backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 55%, #E2E8F0 100%)',
+                    backgroundImage: 'linear-gradient(135deg, #F7F6F2 0%, #EFECE6 100%)',
                   }
                 : {}),
-              paddingHorizontal: isWideWeb ? 40 : 16,
-              paddingVertical: isWideWeb ? 40 : 0,
-              marginTop: isWideWeb ? 0 : -24,
+              paddingHorizontal: isWideWeb ? 36 : 16,
+              paddingVertical: isWideWeb ? 28 : 0,
+              marginTop: isWideWeb ? 0 : -14,
               justifyContent: 'center',
               alignItems: isWideWeb ? 'center' : undefined,
             }}
@@ -377,24 +350,24 @@ export default function LoginScreen() {
                 width: '100%',
                 ...(isWideWeb
                   ? {
-                      maxWidth: 430,
+                      maxWidth: 420,
                       backgroundColor: '#FFFFFF',
-                      borderRadius: 22,
-                      padding: 32,
+                      borderRadius: 20,
+                      padding: 26,
                       borderWidth: 1,
-                      borderColor: '#E2E8F0',
-                      shadowColor: '#0F172A',
-                      shadowOffset: { width: 0, height: 14 },
+                      borderColor: '#E4E4E7',
+                      shadowColor: '#09090B',
+                      shadowOffset: { width: 0, height: 12 },
                       shadowOpacity: 0.08,
-                      shadowRadius: 28,
-                      elevation: 8,
+                      shadowRadius: 24,
+                      elevation: 6,
                     }
                   : {
                       backgroundColor: '#FFFFFF',
-                      borderRadius: 22,
-                      padding: 20,
+                      borderRadius: 20,
+                      padding: 18,
                       borderWidth: 1,
-                      borderColor: '#E2E8F0',
+                      borderColor: '#E4E4E7',
                       shadowOpacity: 0,
                       elevation: 0,
                     }),
@@ -543,11 +516,11 @@ export default function LoginScreen() {
 
                 {/* 2-Step Register Progress Header */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <Text style={{ fontSize: 19, fontWeight: '800', color: '#0F172A' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: '#18181B' }}>
                     {regStep === 1 ? 'Personal Details' : 'Account & Role'}
                   </Text>
-                  <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>
+                  <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#B45309' }}>
                       Step {regStep} of 2
                     </Text>
                   </View>
@@ -555,13 +528,13 @@ export default function LoginScreen() {
 
                 {/* Step Progress Bar */}
                 <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
-                  <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: '#2563EB' }} />
+                  <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: '#18181B' }} />
                   <View
                     style={{
                       flex: 1,
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: regStep === 2 ? '#2563EB' : '#E2E8F0',
+                      backgroundColor: regStep === 2 ? '#18181B' : '#E2E8F0',
                     }}
                   />
                 </View>
@@ -656,50 +629,13 @@ export default function LoginScreen() {
             <View
               style={{
                 paddingHorizontal: 20,
-                paddingTop: 18,
-                paddingBottom: 10,
+                paddingTop: 12,
+                paddingBottom: 4,
                 alignItems: 'center',
-                gap: 8,
               }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: '#FFFFFF',
-                    borderWidth: 1,
-                    borderColor: '#E2E8F0',
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Ionicons name="shield-checkmark-outline" size={12} color="#2563EB" />
-                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#334155', marginLeft: 4 }}>
-                    Admin Console
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: '#FFFFFF',
-                    borderWidth: 1,
-                    borderColor: '#E2E8F0',
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                  }}
-                >
-                  <Ionicons name="storefront-outline" size={12} color="#059669" />
-                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#334155', marginLeft: 4 }}>
-                    Shop Common Login
-                  </Text>
-                </View>
-              </View>
-              <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#64748B', textAlign: 'center' }}>
-                A2S Communications • Puducherry
+              <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#71717A', textAlign: 'center' }}>
+                A2S Communications â€¢ Puducherry
               </Text>
             </View>
           ) : null}

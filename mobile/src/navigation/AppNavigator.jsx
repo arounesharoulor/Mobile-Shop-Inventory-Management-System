@@ -156,19 +156,19 @@ function MainTabs() {
                 </TouchableOpacity>
               )
             : undefined,
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: '#18181B',
+        tabBarInactiveTintColor: '#71717A',
         tabBarLabelStyle: { fontSize: 10.5, fontWeight: '600', marginTop: 2 },
         tabBarStyle: {
           paddingTop: 6,
           paddingBottom: bottomPad,
           height: 58 + bottomPad,
           backgroundColor: '#FFFFFF',
-          borderTopColor: '#E2E8F0',
+          borderTopColor: '#E4E4E7',
           borderTopWidth: 1,
           borderTopLeftRadius: 18,
           borderTopRightRadius: 18,
-          shadowColor: '#0F172A',
+          shadowColor: '#09090B',
           shadowOffset: { width: 0, height: -4 },
           shadowOpacity: 0.06,
           shadowRadius: 12,
@@ -189,10 +189,10 @@ function MainTabs() {
                 paddingHorizontal: 12,
                 paddingVertical: 4,
                 borderRadius: 10,
-                backgroundColor: focused ? '#EFF6FF' : 'transparent',
+                backgroundColor: focused ? '#FEF3C7' : 'transparent',
               }}
             >
-              <Ionicons name={icons[route.name] || 'ellipse'} size={19} color={color} />
+              <Ionicons name={icons[route.name] || 'ellipse'} size={19} color={focused ? '#B45309' : color} />
             </View>
           );
         },
@@ -272,14 +272,14 @@ function WebSidebarShell({ currentRoute }) {
   };
 
   return (
-    <View style={{ flex: 1, flexDirection: 'row', minHeight: '100vh', backgroundColor: '#EDF2FA' }}>
+    <View style={{ flex: 1, flexDirection: 'row', minHeight: '100vh', backgroundColor: '#F6F5F1' }}>
       {/* Fixed Left Sidebar */}
       <View
         style={{
           width: 260,
-          backgroundColor: '#0F172A',
+          backgroundColor: '#09090B',
           borderRightWidth: 1,
-          borderRightColor: '#1E293B',
+          borderRightColor: '#27272A',
           justifyContent: 'space-between',
         }}
       >
@@ -290,7 +290,7 @@ function WebSidebarShell({ currentRoute }) {
               paddingHorizontal: 20,
               paddingVertical: 18,
               borderBottomWidth: 1,
-              borderBottomColor: '#1E293B',
+              borderBottomColor: '#27272A',
               flexDirection: 'row',
               alignItems: 'center',
             }}
@@ -300,7 +300,7 @@ function WebSidebarShell({ currentRoute }) {
                 width: 38,
                 height: 38,
                 borderRadius: 10,
-                backgroundColor: '#2563EB',
+                backgroundColor: '#D97706',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginRight: 10,
@@ -312,7 +312,7 @@ function WebSidebarShell({ currentRoute }) {
               <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
                 A2S Communications
               </Text>
-              <Text style={{ fontSize: 10, fontWeight: '600', color: '#60A5FA', textTransform: 'uppercase' }}>
+              <Text style={{ fontSize: 10, fontWeight: '700', color: '#FBBF24', textTransform: 'uppercase' }}>
                 {isAdmin ? 'Admin Console' : 'Shop Common Portal'}
               </Text>
             </View>
@@ -347,21 +347,21 @@ function WebSidebarShell({ currentRoute }) {
                         paddingHorizontal: 12,
                         borderRadius: 10,
                         marginBottom: 3,
-                        backgroundColor: active ? 'rgba(37, 99, 235, 0.16)' : 'transparent',
+                        backgroundColor: active ? 'rgba(217, 119, 6, 0.16)' : 'transparent',
                         borderWidth: 1,
-                        borderColor: active ? 'rgba(59, 130, 246, 0.40)' : 'transparent',
+                        borderColor: active ? 'rgba(245, 158, 11, 0.42)' : 'transparent',
                       }}
                     >
                       <Ionicons
                         name={item.icon}
                         size={18}
-                        color={active ? '#FFFFFF' : '#94A3B8'}
+                        color={active ? '#FBBF24' : '#A1A1AA'}
                       />
                       <Text
                         style={{
                           fontSize: 13,
                           fontWeight: active ? '700' : '500',
-                          color: active ? '#FFFFFF' : '#CBD5E1',
+                          color: active ? '#FFFFFF' : '#D4D4D8',
                           marginLeft: 10,
                         }}
                       >
@@ -380,23 +380,23 @@ function WebSidebarShell({ currentRoute }) {
           style={{
             padding: 14,
             borderTopWidth: 1,
-            borderTopColor: '#1E293B',
-            backgroundColor: '#0B1120',
+            borderTopColor: '#27272A',
+            backgroundColor: '#09090B',
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#F8FAFC' }} numberOfLines={1}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#FAFAFA' }} numberOfLines={1}>
                 {user?.name}
               </Text>
-              <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
+              <Text style={{ fontSize: 11, color: '#A1A1AA' }} numberOfLines={1}>
                 {user?.email}
               </Text>
             </View>
             <TouchableOpacity
               onPress={logout}
               style={{
-                backgroundColor: '#1E293B',
+                backgroundColor: '#27272A',
                 padding: 8,
                 borderRadius: 10,
               }}
@@ -411,7 +411,7 @@ function WebSidebarShell({ currentRoute }) {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#F8FAFC',
+          backgroundColor: '#F6F5F1',
         }}
       >
         {/* Top Bar */}
@@ -420,7 +420,7 @@ function WebSidebarShell({ currentRoute }) {
             height: 62,
             backgroundColor: '#FFFFFF',
             borderBottomWidth: 1,
-            borderBottomColor: '#E2E8F0',
+            borderBottomColor: '#E4E4E7',
             paddingHorizontal: 24,
             flexDirection: 'row',
             alignItems: 'center',
@@ -449,7 +449,7 @@ function WebSidebarShell({ currentRoute }) {
             <TouchableOpacity
               onPress={() => navigateTo('POS')}
               style={{
-                backgroundColor: '#2563EB',
+                backgroundColor: '#18181B',
                 paddingHorizontal: 14,
                 paddingVertical: 8,
                 borderRadius: 10,
@@ -457,7 +457,7 @@ function WebSidebarShell({ currentRoute }) {
                 alignItems: 'center',
               }}
             >
-              <Ionicons name="add-circle-outline" size={16} color="#FFFFFF" />
+              <Ionicons name="add-circle-outline" size={16} color="#FBBF24" />
               <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
                 POS Billing (Sell)
               </Text>

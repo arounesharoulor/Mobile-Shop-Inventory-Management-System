@@ -53,16 +53,16 @@ const getInvoiceOrderMeta = (inv) => {
       key: 'accessories',
       label: 'Mobile & Accessories',
       orderId: inv.sale?.saleId || '',
-      bg: '#EFF6FF',
-      fg: '#1D4ED8',
+      bg: '#FEF3C7',
+      fg: '#09090B',
     };
   }
   return {
     key: 'accessories',
     label: 'Accessories / POS',
     orderId: inv.sale?.saleId || '',
-    bg: '#EFF6FF',
-    fg: '#1D4ED8',
+    bg: '#FEF3C7',
+    fg: '#09090B',
   };
 };
 
@@ -223,10 +223,10 @@ export default function InvoicesScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#2563EB' }}>{item.invoiceNumber}</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#18181B' }}>{item.invoiceNumber}</Text>
                       <View style={{ backgroundColor: meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
                         <Text style={{ fontSize: 9.5, fontWeight: '700', color: meta.fg }}>
-                          {meta.label}{meta.orderId ? ` • ${meta.orderId}` : ''}
+                          {meta.label}{meta.orderId ? ` â€¢ ${meta.orderId}` : ''}
                         </Text>
                       </View>
                     </View>
@@ -265,11 +265,11 @@ export default function InvoicesScreen() {
                 >
                   <View>
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }}>
-                      Total: ₹{item.totalAmount}
+                      Total: â‚¹{item.totalAmount}
                     </Text>
                     {item.pendingAmount > 0 ? (
                       <Text style={{ fontSize: 11, color: '#E11D48', fontWeight: '600' }}>
-                        Pending: ₹{item.pendingAmount}
+                        Pending: â‚¹{item.pendingAmount}
                       </Text>
                     ) : null}
                   </View>
@@ -324,7 +324,7 @@ export default function InvoicesScreen() {
       <AppModal
         visible={Boolean(selectedInvoice)}
         onClose={() => setSelectedInvoice(null)}
-        title={`Bill • ${selectedInvoice?.invoiceNumber || ''}`}
+        title={`Bill â€¢ ${selectedInvoice?.invoiceNumber || ''}`}
         icon="receipt-outline"
       >
         {selectedInvoice ? (
@@ -345,7 +345,7 @@ export default function InvoicesScreen() {
               </Text>
               <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
                 Type: {getInvoiceOrderMeta(selectedInvoice).label}
-                {selectedInvoice.createdBy?.name ? ` • By ${selectedInvoice.createdBy.name}` : ''}
+                {selectedInvoice.createdBy?.name ? ` â€¢ By ${selectedInvoice.createdBy.name}` : ''}
               </Text>
             </View>
 
@@ -364,12 +364,12 @@ export default function InvoicesScreen() {
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>{line.name}</Text>
                   <Text style={{ fontSize: 10.5, color: '#64748B' }}>
-                    Qty: {line.quantity || 1} × ₹{line.unitPrice || 0}
-                    {line.hsnSac ? ` • HSN: ${line.hsnSac}` : ''}
+                    Qty: {line.quantity || 1} Ã— â‚¹{line.unitPrice || 0}
+                    {line.hsnSac ? ` â€¢ HSN: ${line.hsnSac}` : ''}
                   </Text>
                 </View>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                  ₹{line.total || (line.quantity || 1) * (line.unitPrice || 0)}
+                  â‚¹{line.total || (line.quantity || 1) * (line.unitPrice || 0)}
                 </Text>
               </View>
             ))}
@@ -377,32 +377,32 @@ export default function InvoicesScreen() {
             <View style={{ marginTop: 12, backgroundColor: '#0F172A', borderRadius: 12, padding: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                 <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Subtotal</Text>
-                <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.subtotal || 0}</Text>
+                <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>â‚¹{selectedInvoice.subtotal || 0}</Text>
               </View>
               {(selectedInvoice.discount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                   <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Discount</Text>
-                  <Text style={{ fontSize: 11.5, color: '#FDA4AF' }}>-₹{selectedInvoice.discount}</Text>
+                  <Text style={{ fontSize: 11.5, color: '#FDA4AF' }}>-â‚¹{selectedInvoice.discount}</Text>
                 </View>
               ) : null}
               {(selectedInvoice.taxAmount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                   <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Tax ({selectedInvoice.taxRate || 0}%)</Text>
-                  <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.taxAmount}</Text>
+                  <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>â‚¹{selectedInvoice.taxAmount}</Text>
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Net Amount</Text>
-                <Text style={{ fontSize: 14, fontWeight: '800', color: '#34D399' }}>₹{selectedInvoice.totalAmount || 0}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#34D399' }}>â‚¹{selectedInvoice.totalAmount || 0}</Text>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
                 <Text style={{ fontSize: 11, color: '#94A3B8' }}>Paid ({selectedInvoice.paymentMethod || 'Cash'})</Text>
-                <Text style={{ fontSize: 11, color: '#CBD5E1' }}>₹{selectedInvoice.paidAmount || 0}</Text>
+                <Text style={{ fontSize: 11, color: '#CBD5E1' }}>â‚¹{selectedInvoice.paidAmount || 0}</Text>
               </View>
               {(selectedInvoice.pendingAmount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
                   <Text style={{ fontSize: 11, color: '#FB7185' }}>Pending Due</Text>
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FB7185' }}>₹{selectedInvoice.pendingAmount}</Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#FB7185' }}>â‚¹{selectedInvoice.pendingAmount}</Text>
                 </View>
               ) : null}
             </View>

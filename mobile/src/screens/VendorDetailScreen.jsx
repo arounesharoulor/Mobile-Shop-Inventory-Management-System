@@ -200,7 +200,7 @@ export default function VendorDetailScreen({ route }) {
           <View style={{ flex: 1, marginRight: 8 }}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: '#0F172A' }}>{vendor.fullName}</Text>
             <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
-              {vendor.vendorId} • {vendor.phone}
+              {vendor.vendorId} â€¢ {vendor.phone}
             </Text>
             {vendor.address ? (
               <Text style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>{vendor.address}</Text>
@@ -222,19 +222,19 @@ export default function VendorDetailScreen({ route }) {
             <View>
               <Text style={{ fontSize: 11, color: '#94A3B8' }}>Total Bills</Text>
               <Text style={{ fontSize: 16, fontWeight: '800', color: '#FFFFFF' }}>
-                ₹{financials.totalBillAmount ?? financials.totalPurchaseAmount}
+                â‚¹{financials.totalBillAmount ?? financials.totalPurchaseAmount}
               </Text>
             </View>
             <View>
               <Text style={{ fontSize: 11, color: '#94A3B8' }}>Paid</Text>
               <Text style={{ fontSize: 16, fontWeight: '800', color: '#34D399' }}>
-                ₹{financials.totalBillPaid ?? financials.totalPaidAmount}
+                â‚¹{financials.totalBillPaid ?? financials.totalPaidAmount}
               </Text>
             </View>
             <View>
               <Text style={{ fontSize: 11, color: '#94A3B8' }}>Pending</Text>
               <Text style={{ fontSize: 16, fontWeight: '800', color: '#FBBF24' }}>
-                ₹{financials.totalBillPending ?? financials.totalPendingAmount}
+                â‚¹{financials.totalBillPending ?? financials.totalPendingAmount}
               </Text>
             </View>
           </View>
@@ -249,7 +249,7 @@ export default function VendorDetailScreen({ route }) {
           <TouchableOpacity
             onPress={openBillModal}
             style={{
-              backgroundColor: '#2563EB',
+              backgroundColor: '#18181B',
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 9,
@@ -284,13 +284,13 @@ export default function VendorDetailScreen({ route }) {
                     {b.materialCategory || 'Parts & Accessories'}
                   </Text>
                   {b.billNumber ? (
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#2563EB' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#18181B' }}>
                       #{b.billNumber}
                     </Text>
                   ) : null}
                 </View>
                 <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
-                  {new Date(b.billDate || b.createdAt).toLocaleDateString()} • {b.billId}
+                  {new Date(b.billDate || b.createdAt).toLocaleDateString()} â€¢ {b.billId}
                 </Text>
                 {b.itemsDescription ? (
                   <Text style={{ fontSize: 12, color: '#334155', marginTop: 4 }}>{b.itemsDescription}</Text>
@@ -298,7 +298,7 @@ export default function VendorDetailScreen({ route }) {
                 {isAdmin ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
                     <Text style={{ fontSize: 13, fontWeight: '800', color: '#0F172A' }}>
-                      ₹{b.totalAmount}
+                      â‚¹{b.totalAmount}
                     </Text>
                     <StatusBadge status={b.paymentStatus} />
                     <Text style={{ fontSize: 11, color: '#64748B' }}>{b.paymentMethod}</Text>
@@ -314,7 +314,7 @@ export default function VendorDetailScreen({ route }) {
                       style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' }}
                       resizeMode="cover"
                     />
-                    <Text style={{ fontSize: 10, color: '#2563EB', textAlign: 'center', marginTop: 2, fontWeight: '600' }}>
+                    <Text style={{ fontSize: 10, color: '#18181B', textAlign: 'center', marginTop: 2, fontWeight: '600' }}>
                       View Bill
                     </Text>
                   </TouchableOpacity>
@@ -344,7 +344,7 @@ export default function VendorDetailScreen({ route }) {
               <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>IMEI: {m.imei}</Text>
               {isAdmin && m.purchaseCost !== undefined ? (
                 <Text style={{ fontSize: 12, fontWeight: '600', color: '#1E293B', marginTop: 2 }}>
-                  Purchase Cost: ₹{m.purchaseCost}
+                  Purchase Cost: â‚¹{m.purchaseCost}
                 </Text>
               ) : null}
             </Card>
@@ -365,7 +365,7 @@ export default function VendorDetailScreen({ route }) {
                       {p.brand} {p.model} ({p.purchaseId})
                     </Text>
                     <Text style={{ fontSize: 11, color: '#B45309', marginTop: 2 }}>
-                      Pending: ₹{p.pendingAmount}
+                      Pending: â‚¹{p.pendingAmount}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -401,7 +401,7 @@ export default function VendorDetailScreen({ route }) {
           </View>
           <View style={{ flex: 1 }}>
             <InputField
-              label="Total Bill Amount (₹)"
+              label="Total Bill Amount (â‚¹)"
               value={billForm.totalAmount}
               onChangeText={(v) => setBillForm({ ...billForm, totalAmount: v })}
               keyboardType="numeric"
@@ -412,7 +412,7 @@ export default function VendorDetailScreen({ route }) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <InputField
-              label="Paid Amount (₹)"
+              label="Paid Amount (â‚¹)"
               value={billForm.paidAmount}
               onChangeText={(v) => setBillForm({ ...billForm, paidAmount: v })}
               placeholder="Leave blank if paid full"
@@ -455,7 +455,7 @@ export default function VendorDetailScreen({ route }) {
           <Ionicons
             name={billForm.billImageUrl ? 'checkmark-circle' : 'cloud-upload-outline'}
             size={20}
-            color={billForm.billImageUrl ? '#059669' : '#2563EB'}
+            color={billForm.billImageUrl ? '#059669' : '#18181B'}
           />
           <Text
             style={{

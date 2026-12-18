@@ -233,7 +233,7 @@ export default function CustomersScreen({ navigation }) {
       const fullIssue = form.problemNotes.trim()
         ? form.mobileProblem === 'Other Problem'
           ? form.problemNotes.trim()
-          : `${form.mobileProblem} — ${form.problemNotes.trim()}`
+          : `${form.mobileProblem} â€” ${form.problemNotes.trim()}`
         : form.mobileProblem;
 
       let targetCustomerId = editingId;
@@ -367,7 +367,7 @@ export default function CustomersScreen({ navigation }) {
       fetchCustomers();
       if (generatedInvoice) {
         showToast(
-          `Invoice ${generatedInvoice.invoiceNumber} generated (₹${Number(
+          `Invoice ${generatedInvoice.invoiceNumber} generated (â‚¹${Number(
             generatedInvoice.totalAmount || 0
           ).toLocaleString('en-IN')})`,
           'success',
@@ -412,7 +412,7 @@ export default function CustomersScreen({ navigation }) {
         amount: saleObj.pendingAmount,
         paymentMethod: 'Cash',
       });
-      showToast(`Collected ₹${saleObj.pendingAmount} due`, 'success', 'Due Collected');
+      showToast(`Collected â‚¹${saleObj.pendingAmount} due`, 'success', 'Due Collected');
       fetchCustomers();
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -483,13 +483,13 @@ export default function CustomersScreen({ navigation }) {
               Customer & Repair Register
             </Text>
             <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#64748B' }}>
-              {customers.length} customers • Track drop-off, return dates & payments
+              {customers.length} customers â€¢ Track drop-off, return dates & payments
             </Text>
           </View>
           <TouchableOpacity
             onPress={openAdd}
             style={{
-              backgroundColor: '#2563EB',
+              backgroundColor: '#18181B',
               paddingHorizontal: 13,
               paddingVertical: 8,
               borderRadius: 10,
@@ -590,7 +590,7 @@ export default function CustomersScreen({ navigation }) {
                   Total Customer Dues (Sorted by Highest Due Priority)
                 </Text>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: '#E11D48', marginTop: 1 }}>
-                  ₹{totalPendingDues.toLocaleString('en-IN')}
+                  â‚¹{totalPendingDues.toLocaleString('en-IN')}
                 </Text>
               </View>
               <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#9F1239' }}>
@@ -614,7 +614,7 @@ export default function CustomersScreen({ navigation }) {
                       ? { label: 'High Priority', bg: '#FFE4E6', fg: '#9F1239' }
                       : dueAmt >= 1000
                       ? { label: 'Medium Priority', bg: '#FEF3C7', fg: '#92400E' }
-                      : { label: 'Normal', bg: '#DBEAFE', fg: '#1E40AF' };
+                      : { label: 'Normal', bg: '#FDE68A', fg: '#1E40AF' };
                   const hasRepairDue = (c.latestRepair?.pendingAmount || 0) > 0;
                   const hasSaleDue = (c.latestSale?.pendingAmount || 0) > 0;
                   return (
@@ -647,7 +647,7 @@ export default function CustomersScreen({ navigation }) {
                           </View>
                         </View>
                         <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-                          {c.phone} • Date: {fmtDate(c.dueDate || c.createdAt)}
+                          {c.phone} â€¢ Date: {fmtDate(c.dueDate || c.createdAt)}
                         </Text>
                         <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                           {hasRepairDue ? `Repair: ${c.latestRepair.mobileModel}` : ''}
@@ -657,7 +657,7 @@ export default function CustomersScreen({ navigation }) {
                       </TouchableOpacity>
                       <View style={{ alignItems: 'flex-end', gap: 6 }}>
                         <Text style={{ fontSize: 14, fontWeight: '800', color: '#E11D48' }}>
-                          Due: ₹{dueAmt.toLocaleString('en-IN')}
+                          Due: â‚¹{dueAmt.toLocaleString('en-IN')}
                         </Text>
                         {hasRepairDue ? (
                           <TouchableOpacity
@@ -746,18 +746,18 @@ export default function CustomersScreen({ navigation }) {
                     const s = item.latestSale;
                     const isEven = idx % 2 === 0;
                     const isReturned = r?.status === 'Delivered';
-                    const displayModel = r?.mobileModel || u?.fullModel || s?.itemsSummary || '—';
+                    const displayModel = r?.mobileModel || u?.fullModel || s?.itemsSummary || 'â€”';
                     const displayProblem =
                       r?.defectDescription ||
                       u?.defectDescription ||
-                      (s ? `Invoice / Sale (${s.saleId})` : '—');
+                      (s ? `Invoice / Sale (${s.saleId})` : 'â€”');
                     const displayDateGiven = r
                       ? fmtDate(r.repairStartDate)
                       : u
                       ? fmtDate(u.createdAt)
                       : s
                       ? fmtDate(s.saleDate)
-                      : '—';
+                      : 'â€”';
                     const displayStatus = r?.status || u?.status || s?.paymentStatus || null;
                     const typeLabel =
                       r && u
@@ -769,7 +769,7 @@ export default function CustomersScreen({ navigation }) {
                         : s
                         ? 'Purchased'
                         : '';
-                    const typeColor = r ? '#2563EB' : u ? '#7C3AED' : '#059669';
+                    const typeColor = r ? '#18181B' : u ? '#7C3AED' : '#059669';
                     const paidValue = r
                       ? r.paidAmount || 0
                       : s
@@ -794,7 +794,7 @@ export default function CustomersScreen({ navigation }) {
                           onPress={() => navigation.navigate('CustomerDetail', { id: item._id })}
                           style={{ width: COL_W.customer, paddingRight: 8 }}
                         >
-                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }} numberOfLines={1}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#18181B' }} numberOfLines={1}>
                             {item.fullName}
                           </Text>
                           <Text style={{ fontSize: 10, color: '#94A3B8' }} numberOfLines={1}>
@@ -842,7 +842,7 @@ export default function CustomersScreen({ navigation }) {
                             ? 'Resale Stock'
                             : s
                             ? 'Delivered'
-                            : '—'}
+                            : 'â€”'}
                         </Text>
 
                         <View style={{ width: COL_W.status, paddingRight: 8 }}>
@@ -851,11 +851,11 @@ export default function CustomersScreen({ navigation }) {
 
                         <View style={{ width: COL_W.paid, paddingRight: 8 }}>
                           <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>
-                            ₹{paidValue}
+                            â‚¹{paidValue}
                           </Text>
                           {pendingValue > 0 ? (
                             <Text style={{ fontSize: 10, color: '#E11D48', fontWeight: '500' }}>
-                              Due: ₹{pendingValue}
+                              Due: â‚¹{pendingValue}
                             </Text>
                           ) : null}
                         </View>
@@ -877,7 +877,7 @@ export default function CustomersScreen({ navigation }) {
                             </TouchableOpacity>
                           ) : null}
                           <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 4 }}>
-                            <Ionicons name="create-outline" size={16} color="#2563EB" />
+                            <Ionicons name="create-outline" size={16} color="#18181B" />
                           </TouchableOpacity>
                           {isAdmin ? (
                             <TouchableOpacity onPress={() => handleDeleteCustomer(item)} style={{ padding: 4 }}>
@@ -957,14 +957,14 @@ export default function CustomersScreen({ navigation }) {
             ) : null}
             <View style={{ flexDirection: 'row', gap: 14, marginTop: 6, flexWrap: 'wrap' }}>
               <Text style={{ fontSize: 11.5, color: '#334155' }}>
-                Total: <Text style={{ fontWeight: '700' }}>₹{editingSale.totalAmount}</Text>
+                Total: <Text style={{ fontWeight: '700' }}>â‚¹{editingSale.totalAmount}</Text>
               </Text>
               <Text style={{ fontSize: 11.5, color: '#059669' }}>
-                Paid: <Text style={{ fontWeight: '700' }}>₹{editingSale.paidAmount}</Text>
+                Paid: <Text style={{ fontWeight: '700' }}>â‚¹{editingSale.paidAmount}</Text>
               </Text>
               {editingSale.pendingAmount > 0 ? (
                 <Text style={{ fontSize: 11.5, color: '#E11D48' }}>
-                  Due: <Text style={{ fontWeight: '700' }}>₹{editingSale.pendingAmount}</Text>
+                  Due: <Text style={{ fontWeight: '700' }}>â‚¹{editingSale.pendingAmount}</Text>
                 </Text>
               ) : null}
             </View>
@@ -1048,7 +1048,7 @@ export default function CustomersScreen({ navigation }) {
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <InputField
-                    label="Estimated Charge (₹)"
+                    label="Estimated Charge (â‚¹)"
                     value={form.customerServiceCharge}
                     onChangeText={(v) => setForm({ ...form, customerServiceCharge: v })}
                     placeholder="e.g. 1500"
@@ -1059,7 +1059,7 @@ export default function CustomersScreen({ navigation }) {
                 {(!editingId || isAdmin) ? (
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Money Paid (₹)"
+                      label="Money Paid (â‚¹)"
                       value={form.paidAmount}
                       onChangeText={(v) => setForm({ ...form, paidAmount: v })}
                       placeholder="e.g. 500"
@@ -1129,7 +1129,7 @@ export default function CustomersScreen({ navigation }) {
                 />
               ) : null}
               <InputField
-                label="IMEI Number (Optional — can add later)"
+                label="IMEI Number (Optional â€” can add later)"
                 value={form.saleImei}
                 onChangeText={(v) => setForm({ ...form, saleImei: v })}
                 placeholder="15-digit IMEI (leave blank if unknown)"
@@ -1153,7 +1153,7 @@ export default function CustomersScreen({ navigation }) {
               ) : null}
               {!editingUsedMobileId || isAdmin ? (
                 <InputField
-                  label="Purchase Cost (₹)"
+                  label="Purchase Cost (â‚¹)"
                   value={form.salePurchaseAmount}
                   onChangeText={(v) => setForm({ ...form, salePurchaseAmount: v })}
                   keyboardType="numeric"
@@ -1190,22 +1190,22 @@ export default function CustomersScreen({ navigation }) {
             {returnModal?.customer?.fullName} ({returnModal?.customer?.phone})
           </Text>
           <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
-            {returnModal?.repair?.mobileModel} • {returnModal?.repair?.defectDescription}
+            {returnModal?.repair?.mobileModel} â€¢ {returnModal?.repair?.defectDescription}
           </Text>
           <Text style={{ fontSize: 11, color: '#64748B', marginTop: 4 }}>
-            Given: {fmtDate(returnModal?.repair?.repairStartDate)} • Returning Today: {fmtDate(new Date())}
+            Given: {fmtDate(returnModal?.repair?.repairStartDate)} â€¢ Returning Today: {fmtDate(new Date())}
           </Text>
         </View>
 
         <InputField
-          label="Total Repair Bill / Service Charge (₹)"
+          label="Total Repair Bill / Service Charge (â‚¹)"
           value={returnForm.customerServiceCharge}
           onChangeText={(v) => setReturnForm({ ...returnForm, customerServiceCharge: v })}
           keyboardType="numeric"
           required
         />
         <InputField
-          label="Total Money Paid (₹)"
+          label="Total Money Paid (â‚¹)"
           value={returnForm.paidAmount}
           onChangeText={(v) => setReturnForm({ ...returnForm, paidAmount: v })}
           keyboardType="numeric"
@@ -1225,8 +1225,8 @@ export default function CustomersScreen({ navigation }) {
                 paddingVertical: 7,
                 borderRadius: 9,
                 borderWidth: 1,
-                backgroundColor: returnForm.paymentMethod === pm ? '#2563EB' : '#FFFFFF',
-                borderColor: returnForm.paymentMethod === pm ? '#2563EB' : '#CBD5E1',
+                backgroundColor: returnForm.paymentMethod === pm ? '#18181B' : '#FFFFFF',
+                borderColor: returnForm.paymentMethod === pm ? '#18181B' : '#CBD5E1',
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '600', color: returnForm.paymentMethod === pm ? '#FFFFFF' : '#334155' }}>

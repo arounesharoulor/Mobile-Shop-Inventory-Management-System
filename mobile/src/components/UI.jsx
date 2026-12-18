@@ -18,7 +18,7 @@ import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-nativ
 export const ScreenWrapper = ({ children, scrollable = false }) => {
   const wrapperStyle = {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F6F5F1',
   };
   if (scrollable) {
     return (
@@ -82,11 +82,11 @@ export const Card = ({ children, style = {}, onPress }) => {
       borderRadius: isWeb ? 16 : 14,
       padding: isWeb ? 18 : 12,
       borderWidth: 1,
-      borderColor: '#E2E8F0',
+      borderColor: '#E4E4E7',
       marginBottom: isWeb ? 14 : 9,
       ...(isWeb
         ? {
-            shadowColor: '#0F172A',
+            shadowColor: '#09090B',
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.04,
             shadowRadius: 8,
@@ -133,12 +133,12 @@ export const Card = ({ children, style = {}, onPress }) => {
 
 export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress, style = {} }) => {
   const palette = {
-    blue: { bg: '#EFF6FF', border: '#DBEAFE', fg: '#2563EB', accent: '#3B82F6' },
+    blue: { bg: '#FEF3C7', border: '#FDE68A', fg: '#B45309', accent: '#D97706' },
     emerald: { bg: '#ECFDF5', border: '#D1FAE5', fg: '#059669', accent: '#10B981' },
     amber: { bg: '#FFFBEB', border: '#FDE68A', fg: '#D97706', accent: '#F59E0B' },
     rose: { bg: '#FFF1F2', border: '#FECDD3', fg: '#E11D48', accent: '#F43F5E' },
-    indigo: { bg: '#EEF2FF', border: '#E0E7FF', fg: '#4F46E5', accent: '#6366F1' },
-    slate: { bg: '#F1F5F9', border: '#E2E8F0', fg: '#334155', accent: '#64748B' },
+    indigo: { bg: '#F4F4F5', border: '#E4E4E7', fg: '#18181B', accent: '#3F3F46' },
+    slate: { bg: '#F4F4F5', border: '#E4E4E7', fg: '#27272A', accent: '#52525B' },
   };
   const p = palette[color] || palette.blue;
   const isWeb = Platform.OS === 'web';
@@ -237,9 +237,9 @@ export const StatusBadge = ({ status }) => {
     text = '#92400E';
     dot = '#D97706';
   } else if (['under repair', 'repair in progress', 'testing', 'reserved', 'repair required', 'defects identified'].includes(s)) {
-    bg = '#DBEAFE';
+    bg = '#FDE68A';
     text = '#1E40AF';
-    dot = '#2563EB';
+    dot = '#18181B';
   } else if (s === 'sold') {
     bg = '#E0E7FF';
     text = '#3730A3';
@@ -278,11 +278,12 @@ export const PrimaryButton = ({
   style = {},
 }) => {
   const bgHex = {
-    primary: '#2563EB',
+    primary: '#18181B',
+    gold: '#D97706',
     success: '#059669',
     danger: '#E11D48',
     outline: '#FFFFFF',
-    dark: '#0F172A',
+    dark: '#09090B',
   };
 
   return (
@@ -300,9 +301,9 @@ export const PrimaryButton = ({
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: variant === 'outline' ? 1 : 0,
-          borderColor: '#CBD5E1',
+          borderColor: '#D4D4D8',
           opacity: disabled || loading ? 0.65 : 1,
-          shadowColor: variant === 'primary' ? '#2563EB' : '#0F172A',
+          shadowColor: '#09090B',
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: variant === 'outline' ? 0 : 0.14,
           shadowRadius: 4,
@@ -458,14 +459,14 @@ export const SectionHeader = ({ title, actionLabel, onAction }) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#2563EB' }} />
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }}>
+        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#D97706' }} />
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#18181B' }}>
           {title}
         </Text>
       </View>
       {actionLabel && onAction ? (
         <TouchableOpacity onPress={onAction}>
-          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#4F46E5' }}>
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#B45309' }}>
             {actionLabel}
           </Text>
         </TouchableOpacity>
@@ -497,23 +498,23 @@ export const EmptyState = ({ icon = 'folder-open-outline', title, subtitle }) =>
 );
 
 export const LoadingView = ({ message = 'Loading...' }) => (
-  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5F9' }}>
-    <ActivityIndicator size="large" color="#2563EB" />
-    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 8 }}>{message}</Text>
+  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F6F5F1' }}>
+    <ActivityIndicator size="large" color="#18181B" />
+    <Text style={{ fontSize: 12, color: '#71717A', marginTop: 8 }}>{message}</Text>
   </View>
 );
 
-export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = '#2563EB' }) => {
+export const SimpleBarChart = ({ title, data = [], currency = 'â‚¹', barColor = '#18181B' }) => {
   const maxVal = Math.max(1, ...data.map((d) => Math.abs(d.value || 0)));
   const isWeb = Platform.OS === 'web';
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 14, fontWeight: '700', color: '#18181B', flex: 1, marginRight: 8 }} numberOfLines={1}>
           {title}
         </Text>
-        <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: '#2563EB' }}>LIVE</Text>
+        <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: '#B45309' }}>LIVE</Text>
         </View>
       </View>
       {data.length === 0 ? (
@@ -564,8 +565,8 @@ export const LineGraphChart = ({
   title,
   subtitle,
   data = [],
-  currency = '₹',
-  lineColor = '#2563EB',
+  currency = 'â‚¹',
+  lineColor = '#18181B',
   badge = 'GRAPH',
 }) => {
   const [plotWidth, setPlotWidth] = React.useState(0);
@@ -663,7 +664,7 @@ export const LineGraphChart = ({
             {title}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'wrap' }}>
-            <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 5 }}>
+            <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 5 }}>
               <Text style={{ fontSize: 9, fontWeight: isWeb ? '700' : '600', color: lineColor }}>{badge}</Text>
             </View>
             {subtitle ? (
@@ -1102,7 +1103,7 @@ export const DropdownSelect = ({
           justifyContent: 'space-between',
           backgroundColor: '#FFFFFF',
           borderWidth: 1,
-          borderColor: open ? '#2563EB' : '#CBD5E1',
+          borderColor: open ? '#18181B' : '#CBD5E1',
           borderRadius: 10,
           paddingHorizontal: 10,
           paddingVertical: isWeb ? 9 : 8,
@@ -1179,7 +1180,7 @@ export const DropdownSelect = ({
                   style={{
                     paddingVertical: 9,
                     paddingHorizontal: 12,
-                    backgroundColor: selected ? '#EFF6FF' : '#FFFFFF',
+                    backgroundColor: selected ? '#FEF3C7' : '#FFFFFF',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
@@ -1191,13 +1192,13 @@ export const DropdownSelect = ({
                     style={{
                       fontSize: 13,
                       fontWeight: selected ? '600' : '400',
-                      color: selected ? '#1D4ED8' : '#0F172A',
+                      color: selected ? '#09090B' : '#0F172A',
                       flex: 1,
                     }}
                   >
                     {opt}
                   </Text>
-                  {selected ? <Ionicons name="checkmark" size={15} color="#2563EB" /> : null}
+                  {selected ? <Ionicons name="checkmark" size={15} color="#18181B" /> : null}
                 </TouchableOpacity>
               );
             })}

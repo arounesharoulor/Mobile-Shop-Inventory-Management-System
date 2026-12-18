@@ -116,13 +116,13 @@ export default function EmployeesScreen() {
               Employees & Logins
             </Text>
             <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-              {users.length} staff • {loggedInEmployees.length} logged in
+              {users.length} staff â€¢ {loggedInEmployees.length} logged in
             </Text>
           </View>
           <TouchableOpacity
             onPress={() => setModalVisible(true)}
             style={{
-              backgroundColor: '#2563EB',
+              backgroundColor: '#18181B',
               paddingHorizontal: 12,
               paddingVertical: 8,
               borderRadius: 10,
@@ -208,10 +208,10 @@ export default function EmployeesScreen() {
                       </View>
                     </View>
                     <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
-                      {item.employeeId} • {item.email}
+                      {item.employeeId} â€¢ {item.email}
                     </Text>
                     <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-                      {item.phone} {item.salary ? `• Salary: ₹${item.salary}` : ''}
+                      {item.phone} {item.salary ? `â€¢ Salary: â‚¹${item.salary}` : ''}
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
                       <Ionicons
@@ -251,7 +251,7 @@ export default function EmployeesScreen() {
         <InputField label="Email" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} keyboardType="email-address" required />
         <InputField label="Password" value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} secureTextEntry required />
         <InputField label="Address" value={form.address} onChangeText={(v) => setForm({ ...form, address: v })} />
-        <InputField label="Monthly Salary (₹)" value={form.salary} onChangeText={(v) => setForm({ ...form, salary: v })} keyboardType="numeric" />
+        <InputField label="Monthly Salary (â‚¹)" value={form.salary} onChangeText={(v) => setForm({ ...form, salary: v })} keyboardType="numeric" />
         <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
           {['employee', 'admin'].map((r) => (
             <TouchableOpacity
@@ -262,12 +262,12 @@ export default function EmployeesScreen() {
                 paddingVertical: 10,
                 borderRadius: 10,
                 borderWidth: 1,
-                borderColor: form.role === r ? '#2563EB' : '#CBD5E1',
-                backgroundColor: form.role === r ? '#EFF6FF' : '#F8FAFC',
+                borderColor: form.role === r ? '#18181B' : '#CBD5E1',
+                backgroundColor: form.role === r ? '#FEF3C7' : '#F8FAFC',
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: form.role === r ? '#1D4ED8' : '#475569' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: form.role === r ? '#09090B' : '#475569' }}>
                 {r.toUpperCase()}
               </Text>
             </TouchableOpacity>
@@ -284,14 +284,14 @@ export default function EmployeesScreen() {
         icon="person-outline"
       >
         <Text style={{ fontSize: 11.5, color: '#64748B', marginBottom: 10 }}>
-          ID: {detailModal?.user?.employeeId} • {detailModal?.user?.email}
+          ID: {detailModal?.user?.employeeId} â€¢ {detailModal?.user?.email}
         </Text>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#F8FAFC', padding: 12, borderRadius: 12, marginBottom: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
           <View>
             <Text style={{ fontSize: 10, color: '#64748B' }}>Sales</Text>
             <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>
-              {detailModal?.metrics?.totalSalesCount || 0} (₹{detailModal?.metrics?.totalSalesAmount || 0})
+              {detailModal?.metrics?.totalSalesCount || 0} (â‚¹{detailModal?.metrics?.totalSalesAmount || 0})
             </Text>
           </View>
           <View>
@@ -302,7 +302,7 @@ export default function EmployeesScreen() {
           </View>
           <View>
             <Text style={{ fontSize: 10, color: '#64748B' }}>Purchases</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#2563EB' }}>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#18181B' }}>
               {detailModal?.metrics?.totalPurchasesRegistered || 0}
             </Text>
           </View>
@@ -317,7 +317,7 @@ export default function EmployeesScreen() {
           detailModal.activities.map((a) => (
             <View key={a._id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>{a.action}</Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#18181B' }}>{a.action}</Text>
                 <Text style={{ fontSize: 10, color: '#94A3B8' }}>
                   {new Date(a.createdAt).toLocaleString()}
                 </Text>

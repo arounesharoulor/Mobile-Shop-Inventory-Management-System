@@ -84,14 +84,14 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: '#EFF6FF',
+            backgroundColor: '#FEF3C7',
             paddingHorizontal: 9,
             paddingVertical: 4,
             borderRadius: 7,
           }}
         >
-          <Ionicons name="add-circle-outline" size={13} color="#2563EB" />
-          <Text style={{ fontSize: 11, fontWeight: '500', color: '#2563EB', marginLeft: 4 }}>
+          <Ionicons name="add-circle-outline" size={13} color="#18181B" />
+          <Text style={{ fontSize: 11, fontWeight: '500', color: '#18181B', marginLeft: 4 }}>
             Add Material
           </Text>
         </TouchableOpacity>
@@ -197,7 +197,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
               </View>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Amount (₹)"
+                  label="Amount (â‚¹)"
                   value={String(item.amount)}
                   onChangeText={(v) => updateItem(idx, { amount: v })}
                   keyboardType="numeric"
@@ -225,7 +225,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           <Text style={{ fontSize: 11, fontWeight: '500', color: '#065F46' }}>
             Total Materials Amount
           </Text>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>₹{sum}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>â‚¹{sum}</Text>
         </View>
       ) : null}
     </View>

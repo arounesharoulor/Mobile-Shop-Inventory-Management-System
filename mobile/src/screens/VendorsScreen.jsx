@@ -301,7 +301,7 @@ export default function VendorsScreen({ navigation }) {
             <TouchableOpacity
               onPress={openModal}
               style={{
-                backgroundColor: '#2563EB',
+                backgroundColor: '#18181B',
                 paddingHorizontal: 10,
                 paddingVertical: 7,
                 borderRadius: 8,
@@ -340,7 +340,7 @@ export default function VendorsScreen({ navigation }) {
                     </Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '400', color: '#475569', marginTop: 1 }}>
                       {item.phone}
-                      {item.address ? ` • ${item.address}` : ''}
+                      {item.address ? ` â€¢ ${item.address}` : ''}
                     </Text>
                     {item.recentItemsSummary?.length > 0 ? (
                       <Text style={{ fontSize: 10.5, fontWeight: '400', color: '#64748B', marginTop: 2 }} numberOfLines={1}>
@@ -350,19 +350,19 @@ export default function VendorsScreen({ navigation }) {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
                       <View
                         style={{
-                          backgroundColor: '#EFF6FF',
+                          backgroundColor: '#FEF3C7',
                           paddingHorizontal: 7,
                           paddingVertical: 2,
                           borderRadius: 5,
                         }}
                       >
-                        <Text style={{ fontSize: 10, fontWeight: '500', color: '#1D4ED8' }}>
+                        <Text style={{ fontSize: 10, fontWeight: '500', color: '#09090B' }}>
                           {item.billCount || 0} {(item.billCount || 0) === 1 ? 'Bill' : 'Bills'}
                         </Text>
                       </View>
                       {isAdmin && item.totalBillAmount > 0 ? (
                         <Text style={{ fontSize: 11, fontWeight: '500', color: '#0F172A' }}>
-                          Total: ₹{item.totalBillAmount}
+                          Total: â‚¹{item.totalBillAmount}
                         </Text>
                       ) : null}
                     </View>
@@ -371,7 +371,7 @@ export default function VendorsScreen({ navigation }) {
                     <StatusBadge status={item.verificationStatus} />
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
                       <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 3 }}>
-                        <Ionicons name="create-outline" size={16} color="#2563EB" />
+                        <Ionicons name="create-outline" size={16} color="#18181B" />
                       </TouchableOpacity>
                       {isAdmin ? (
                         <TouchableOpacity onPress={() => handleDelete(item)} style={{ padding: 3 }}>
@@ -470,7 +470,7 @@ export default function VendorsScreen({ navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Total Bill Amount (₹)"
+                  label="Total Bill Amount (â‚¹)"
                   value={form.totalAmount}
                   onChangeText={(v) => setForm({ ...form, totalAmount: v })}
                   keyboardType="numeric"
@@ -481,7 +481,7 @@ export default function VendorsScreen({ navigation }) {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Paid Amount (₹)"
+                  label="Paid Amount (â‚¹)"
                   value={form.paidAmount}
                   onChangeText={(v) => setForm({ ...form, paidAmount: v })}
                   placeholder="Blank = Paid Full"
@@ -517,7 +517,7 @@ export default function VendorsScreen({ navigation }) {
               <Ionicons
                 name={form.billImageUrl ? 'checkmark-circle' : 'cloud-upload-outline'}
                 size={18}
-                color={form.billImageUrl ? '#059669' : '#2563EB'}
+                color={form.billImageUrl ? '#059669' : '#18181B'}
               />
               <Text
                 style={{
@@ -590,8 +590,8 @@ export default function VendorsScreen({ navigation }) {
                 <Text style={{ width: 140, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Categories</Text>
                 <Text style={{ width: 220, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Materials Bought</Text>
                 <Text style={{ width: 55, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Bills</Text>
-                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Total (₹)</Text>
-                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Pending (₹)</Text>
+                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Total (â‚¹)</Text>
+                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Pending (â‚¹)</Text>
               </View>
               {vendors.map((v, idx) => (
                 <View
@@ -616,10 +616,10 @@ export default function VendorsScreen({ navigation }) {
                   </Text>
                   <Text style={{ width: 55, fontSize: 11, color: '#0F172A' }}>{v.billCount || 0}</Text>
                   <Text style={{ width: 90, fontSize: 11, fontWeight: '700', color: '#059669' }}>
-                    ₹{v.totalBillAmount || 0}
+                    â‚¹{v.totalBillAmount || 0}
                   </Text>
                   <Text style={{ width: 90, fontSize: 11, fontWeight: '700', color: '#D97706' }}>
-                    ₹{v.pendingBillAmount || 0}
+                    â‚¹{v.pendingBillAmount || 0}
                   </Text>
                 </View>
               ))}
