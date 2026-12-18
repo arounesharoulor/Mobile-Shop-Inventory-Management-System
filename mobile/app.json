@@ -20,6 +20,12 @@
     "plugins": [
       "expo-sharing",
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e4f6ce37-1116-43d0-bf0a-ef9a2f3582cd"
+      }
+    },
+    "owner": "aroumougam"
   }
 }
