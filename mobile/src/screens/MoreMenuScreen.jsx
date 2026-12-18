@@ -1,17 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ScreenWrapper, Card, InputField, PrimaryButton, SectionHeader } from '../components/UI';
 
-const VAULT_KEY = 'erp_shop_profile_vault';
-
 export default function MoreMenuScreen({ navigation }) {
-  const { user, isAdmin, logout, commonDivisions } = useAuth();
+  const { user, isAdmin, logout, commonDivisions, updateUserLocal } = useAuth();
   const { showToast } = useToast();
   const isWeb = Platform.OS === 'web';
   const showService = isAdmin || commonDivisions?.service !== false;
@@ -30,17 +27,23 @@ export default function MoreMenuScreen({ navigation }) {
   });
 
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [savedEmail, setSavedEmail] = useState(user?.email || '');
-  const [savedPassword, setSavedPassword] = useState('');
-  const [savedNotes, setSavedNotes] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || '',
+    phone: user?.phone || '',
+    email: user?.email || '',
+    address: user?.address || '',
+    shopNotes: user?.shopNotes || '',
+  });
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [savingVault, setSavingVault] = useState(false);
 
   const loadProfileData = async () => {
     try {
-      const [settingsRes, vaultRaw] = await Promise.all([
+      const [settingsRes, meRes] = await Promise.all([
         apiClient.get('/settings').catch(() => null),
-        AsyncStorage.getItem(VAULT_KEY).catch(() => null),
+        apiClient.get('/auth/me').catch(() => null),
       ]);
       if (settingsRes?.data?.data) {
         const s = settingsRes.data.data;
@@ -54,13 +57,16 @@ export default function MoreMenuScreen({ navigation }) {
           invoicePrefix: s.invoicePrefix || 'INV',
         });
       }
-      if (vaultRaw) {
-        const v = JSON.parse(vaultRaw);
-        setSavedEmail(v.email || user?.email || '');
-        setSavedPassword(v.password || '');
-        setSavedNotes(v.notes || '');
-      } else {
-        setSavedEmail(user?.email || '');
+      const me = meRes?.data?.data;
+      if (me) {
+        updateUserLocal(me);
+        setProfileForm({
+          name: me.name || '',
+          phone: me.phone || '',
+          email: me.email || '',
+          address: me.address || '',
+          shopNotes: me.shopNotes || '',
+        });
       }
     } catch {
       // ignore
@@ -98,17 +104,27 @@ export default function MoreMenuScreen({ navigation }) {
   const handleSaveVault = async () => {
     setSavingVault(true);
     try {
-      await AsyncStorage.setItem(
-        VAULT_KEY,
-        JSON.stringify({
-          email: savedEmail.trim(),
-          password: savedPassword,
-          notes: savedNotes.trim(),
-        })
-      );
-      showToast('Saved credentials & shop notes updated', 'success');
-    } catch {
-      showToast('Failed to save details', 'error');
+      const res = await apiClient.put('/auth/profile', {
+        name: profileForm.name.trim(),
+        phone: profileForm.phone.trim(),
+        email: profileForm.email.trim(),
+        address: profileForm.address.trim(),
+        shopNotes: profileForm.shopNotes.trim(),
+      });
+      if (res?.data?.data) {
+        await updateUserLocal(res.data.data);
+      }
+      if (currentPassword && newPassword) {
+        await apiClient.put('/auth/change-password', {
+          currentPassword,
+          newPassword,
+        });
+        setCurrentPassword('');
+        setNewPassword('');
+      }
+      showToast('Account & shop details saved to server', 'success');
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'error');
     } finally {
       setSavingVault(false);
     }
@@ -376,10 +392,10 @@ export default function MoreMenuScreen({ navigation }) {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#0A192F' }}>
-                Saved Mail, Password & Notes
+                Account, Password & Shop Notes
               </Text>
               <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
-                Tap to view or edit saved login & shop details
+                Synced with backend • Tap to view or update
               </Text>
             </View>
           </View>
@@ -389,18 +405,48 @@ export default function MoreMenuScreen({ navigation }) {
         {vaultOpen ? (
           <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1EFEA' }}>
             <InputField
-              label="Saved Login Email"
-              value={savedEmail}
-              onChangeText={setSavedEmail}
+              label="Full Name"
+              value={profileForm.name}
+              onChangeText={(v) => setProfileForm({ ...profileForm, name: v })}
+              placeholder="Your name"
+              leftIcon="person-outline"
+            />
+            <InputField
+              label="Phone Number"
+              value={profileForm.phone}
+              onChangeText={(v) => setProfileForm({ ...profileForm, phone: v })}
+              placeholder="Phone number"
+              keyboardType="phone-pad"
+              leftIcon="call-outline"
+            />
+            <InputField
+              label="Login Email"
+              value={profileForm.email}
+              onChangeText={(v) => setProfileForm({ ...profileForm, email: v })}
               placeholder="name@yourshop.com"
               keyboardType="email-address"
               leftIcon="mail-outline"
             />
             <InputField
-              label="Saved Password"
-              value={savedPassword}
-              onChangeText={setSavedPassword}
-              placeholder="Save login password for quick reference"
+              label="Address"
+              value={profileForm.address}
+              onChangeText={(v) => setProfileForm({ ...profileForm, address: v })}
+              placeholder="Address"
+              leftIcon="location-outline"
+            />
+            <InputField
+              label="Other Shop Details (Wi-Fi / Bank / UPI / Notes)"
+              value={profileForm.shopNotes}
+              onChangeText={(v) => setProfileForm({ ...profileForm, shopNotes: v })}
+              placeholder="Store UPI ID, bank details, Wi-Fi password, or notes..."
+              multiline
+              leftIcon="document-text-outline"
+            />
+            <InputField
+              label="Current Password (only to change password)"
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              placeholder="Enter current password"
               secureTextEntry={!showPass}
               leftIcon="lock-closed-outline"
               rightElement={
@@ -410,16 +456,16 @@ export default function MoreMenuScreen({ navigation }) {
               }
             />
             <InputField
-              label="Other Shop Details (Wi-Fi / Bank / UPI / Notes)"
-              value={savedNotes}
-              onChangeText={setSavedNotes}
-              placeholder="Store UPI ID, bank details, Wi-Fi password, or notes..."
-              multiline
-              leftIcon="document-text-outline"
+              label="New Password (min 6 chars)"
+              value={newPassword}
+              onChangeText={setNewPassword}
+              placeholder="Enter new password"
+              secureTextEntry={!showPass}
+              leftIcon="key-outline"
             />
             <PrimaryButton
-              title="Save Credentials & Notes"
-              icon="save-outline"
+              title="Save to Backend"
+              icon="cloud-upload-outline"
               onPress={handleSaveVault}
               loading={savingVault}
             />

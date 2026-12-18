@@ -147,6 +147,8 @@ const login = async (req, res, next) => {
         name: user.name,
         email: user.email,
         phone: user.phone,
+        address: user.address || '',
+        shopNotes: user.shopNotes || '',
         role: user.role,
         isActive: user.isActive,
         joiningDate: user.joiningDate,
@@ -201,6 +203,51 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+// @desc    Update current logged-in user profile & notes
+// @route   PUT /api/auth/profile
+// @access  Private
+const updateProfile = async (req, res, next) => {
+  try {
+    const { name, phone, email, address, shopNotes } = req.body;
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    if (email && email.toLowerCase().trim() !== user.email) {
+      const taken = await User.findOne({ email: email.toLowerCase().trim(), _id: { $ne: user._id } });
+      if (taken) {
+        return res.status(400).json({ success: false, message: 'Email is already in use' });
+      }
+      user.email = email.toLowerCase().trim();
+    }
+    if (name !== undefined && name.trim()) user.name = name.trim();
+    if (phone !== undefined && phone.trim()) user.phone = phone.trim();
+    if (address !== undefined) user.address = String(address).trim();
+    if (shopNotes !== undefined) user.shopNotes = String(shopNotes).trim();
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Profile updated in backend',
+      data: {
+        _id: user._id,
+        employeeId: user.employeeId,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        address: user.address || '',
+        shopNotes: user.shopNotes || '',
+        role: user.role,
+        isActive: user.isActive,
+        joiningDate: user.joiningDate,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // @desc    Check if an Admin account already exists
 // @route   GET /api/auth/admin-exists
 // @access  Public
@@ -213,4 +260,4 @@ const adminExists = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, getMe, changePassword, adminExists };
+module.exports = { register, login, getMe, changePassword, updateProfile, adminExists };

@@ -84,6 +84,15 @@ export const AuthProvider = ({ children }) => {
     return true;
   };
 
+  const updateUserLocal = async (nextUser) => {
+    setUser(nextUser);
+    try {
+      await AsyncStorage.setItem('erp_user', JSON.stringify(nextUser));
+    } catch {
+      // ignore
+    }
+  };
+
   const isAdmin = user?.role === 'admin';
   const isEmployee = user?.role === 'employee';
 
@@ -100,6 +109,7 @@ export const AuthProvider = ({ children }) => {
         isEmployee,
         commonDivisions,
         toggleCommonDivision,
+        updateUserLocal,
       }}
     >
       {children}

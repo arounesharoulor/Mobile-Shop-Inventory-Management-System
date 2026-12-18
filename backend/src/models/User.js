@@ -37,6 +37,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    shopNotes: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     joiningDate: {
       type: Date,
       default: Date.now,
