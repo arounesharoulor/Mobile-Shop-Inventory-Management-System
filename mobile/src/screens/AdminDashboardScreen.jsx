@@ -76,7 +76,7 @@ export default function AdminDashboardScreen({ navigation }) {
     <ScrollView
       style={{
         flex: 1,
-        backgroundColor: isWeb ? 'transparent' : '#F8FAFC',
+        backgroundColor: isWeb ? 'transparent' : '#F1F5F9',
         paddingHorizontal: isWeb ? 24 : 16,
         paddingTop: isWeb ? 14 : 12,
       }}
@@ -200,7 +200,12 @@ export default function AdminDashboardScreen({ navigation }) {
             <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8', fontWeight: isWeb ? '600' : '400' }}>
               SALES TODAY
             </Text>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 20 : 14.5, fontWeight: isWeb ? '800' : '600', color: '#FFFFFF', marginTop: 2 }}>
+            <Text
+              maxFontSizeMultiplier={1.15}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{ fontSize: isWeb ? 20 : 14, fontWeight: isWeb ? '800' : '700', color: '#FFFFFF', marginTop: 2 }}
+            >
               {fmt(kpis.totalSalesToday)}
             </Text>
           </View>
@@ -209,7 +214,12 @@ export default function AdminDashboardScreen({ navigation }) {
             <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, color: '#94A3B8', fontWeight: isWeb ? '600' : '400' }}>
               GROSS PROFIT
             </Text>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 20 : 14.5, fontWeight: isWeb ? '800' : '600', color: '#34D399', marginTop: 2 }}>
+            <Text
+              maxFontSizeMultiplier={1.15}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={{ fontSize: isWeb ? 20 : 14, fontWeight: isWeb ? '800' : '700', color: (kpis.grossProfit || 0) >= 0 ? '#34D399' : '#FB7185', marginTop: 2 }}
+            >
               {fmt(kpis.grossProfit)}
             </Text>
           </View>
@@ -220,9 +230,11 @@ export default function AdminDashboardScreen({ navigation }) {
             </Text>
             <Text
               maxFontSizeMultiplier={1.15}
+              adjustsFontSizeToFit
+              numberOfLines={1}
               style={{
-                fontSize: isWeb ? 20 : 14.5,
-                fontWeight: isWeb ? '800' : '600',
+                fontSize: isWeb ? 20 : 14,
+                fontWeight: isWeb ? '800' : '700',
                 color: kpis.netProfit >= 0 ? '#60A5FA' : '#FB7185',
                 marginTop: 2,
               }}
@@ -366,10 +378,10 @@ export default function AdminDashboardScreen({ navigation }) {
           contentContainerStyle={{ gap: 10 }}
         >
           {[
-            { title: 'Vendor Dues', value: fmt(kpis.vendorOutstandingPayments), color: '#D97706', onPress: () => goToModule('Vendors') },
-            { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#2563EB' },
-            { title: 'Mobiles (Buy/Sell)', value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`, color: '#059669' },
-            { title: 'Repairs (Open/All)', value: `${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`, color: '#E11D48', onPress: () => navigation.navigate('Repairs') },
+            { title: 'Vendor Dues', value: fmt(kpis.vendorOutstandingPayments), color: '#D97706', bg: '#FFFBEB', icon: 'business-outline', onPress: () => goToModule('Vendors') },
+            { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#2563EB', bg: '#EFF6FF', icon: 'headset-outline' },
+            { title: 'Mobiles (Buy/Sell)', value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`, color: '#059669', bg: '#ECFDF5', icon: 'phone-portrait-outline' },
+            { title: 'Repairs (Open/All)', value: `${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`, color: '#E11D48', bg: '#FFF1F2', icon: 'construct-outline', onPress: () => navigation.navigate('Repairs') },
           ].map((item) => (
             <TouchableOpacity
               key={item.title}
@@ -380,18 +392,24 @@ export default function AdminDashboardScreen({ navigation }) {
                 borderWidth: 1,
                 borderColor: '#E2E8F0',
                 borderRadius: 15,
-                paddingHorizontal: 14,
+                paddingHorizontal: 13,
                 paddingVertical: 11,
-                minWidth: 138,
+                minWidth: 146,
                 shadowColor: '#0F172A',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.04,
+                shadowOffset: { width: 0, height: 3 },
+                shadowOpacity: 0.05,
                 shadowRadius: 8,
                 elevation: 2,
               }}
             >
-              <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }}>{item.title}</Text>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: item.color, marginTop: 3 }}>{item.value}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '500', marginRight: 8 }}>{item.title}</Text>
+                <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: item.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={item.icon} size={13} color={item.color} />
+                </View>
+              </View>
+              <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>{item.value}</Text>
+              <View style={{ width: 22, height: 2.5, borderRadius: 2, backgroundColor: item.color, marginTop: 7 }} />
             </TouchableOpacity>
           ))}
         </ScrollView>

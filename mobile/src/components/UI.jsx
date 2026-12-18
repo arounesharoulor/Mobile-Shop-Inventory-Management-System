@@ -144,30 +144,47 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
         width: isWeb ? '23.8%' : '48.8%',
         minWidth: isWeb ? 180 : undefined,
         marginBottom: isWeb ? 14 : 10,
-        padding: isWeb ? 16 : 12,
+        padding: isWeb ? 16 : 13,
         borderRadius: 16,
         backgroundColor: '#FFFFFF',
         borderColor: '#E2E8F0',
         shadowColor: '#0F172A',
-        shadowOpacity: isWeb ? 0.04 : 0.05,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isWeb ? 0.04 : 0.06,
         shadowRadius: 10,
-        elevation: 2,
+        elevation: 3,
         ...style,
       }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: isWeb ? 10 : 8,
-        }}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <Text
+            maxFontSizeMultiplier={1.15}
+            style={{ fontSize: isWeb ? 12 : 11, fontWeight: '500', color: '#64748B' }}
+            numberOfLines={1}
+          >
+            {title}
+          </Text>
+          <Text
+            maxFontSizeMultiplier={1.15}
+            adjustsFontSizeToFit
+            style={{
+              fontSize: isWeb ? 21 : 17,
+              fontWeight: '800',
+              color: '#0F172A',
+              marginTop: 4,
+              letterSpacing: -0.3,
+            }}
+            numberOfLines={1}
+          >
+            {value}
+          </Text>
+        </View>
         <View
           style={{
-            width: isWeb ? 36 : 32,
-            height: isWeb ? 36 : 32,
-            borderRadius: 10,
+            width: isWeb ? 38 : 34,
+            height: isWeb ? 38 : 34,
+            borderRadius: 11,
             backgroundColor: p.bg,
             borderWidth: 1,
             borderColor: p.border,
@@ -177,29 +194,13 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
         >
           <Ionicons name={icon || 'stats-chart'} size={isWeb ? 18 : 16} color={p.fg} />
         </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+        <View style={{ width: 26, height: 3, borderRadius: 2, backgroundColor: p.accent }} />
         {onPress ? (
-          <Ionicons name="chevron-forward" size={14} color="#CBD5E1" />
+          <Ionicons name="arrow-forward" size={12} color="#94A3B8" />
         ) : null}
       </View>
-      <Text
-        maxFontSizeMultiplier={1.15}
-        style={{ fontSize: isWeb ? 12 : 11, fontWeight: '500', color: '#64748B' }}
-        numberOfLines={1}
-      >
-        {title}
-      </Text>
-      <Text
-        maxFontSizeMultiplier={1.15}
-        style={{
-          fontSize: isWeb ? 20 : 15.5,
-          fontWeight: isWeb ? '800' : '700',
-          color: '#0F172A',
-          marginTop: 2,
-        }}
-        numberOfLines={1}
-      >
-        {value}
-      </Text>
       {subtitle ? (
         <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
           {subtitle}
