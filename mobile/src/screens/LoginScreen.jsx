@@ -120,7 +120,7 @@ export default function LoginScreen() {
           flexGrow: 1,
           ...(isWideWeb
             ? { minHeight: '100vh', width: '100%' }
-            : { backgroundColor: '#F8FAFC', paddingBottom: 36 }),
+            : { backgroundColor: '#F1F5F9', paddingBottom: 18 }),
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -138,7 +138,8 @@ export default function LoginScreen() {
               : {
                   flex: 1,
                   flexDirection: 'column',
-                  backgroundColor: '#F8FAFC',
+                  justifyContent: 'space-between',
+                  backgroundColor: '#F1F5F9',
                 }),
           }}
         >
@@ -147,19 +148,49 @@ export default function LoginScreen() {
             style={{
               flex: isWideWeb ? 1 : undefined,
               backgroundColor: '#0F172A',
+              overflow: 'hidden',
+              position: 'relative',
               ...(isWideWeb
                 ? { backgroundImage: 'linear-gradient(145deg, #090D16 0%, #0F172A 55%, #1E293B 100%)' }
                 : {
-                    paddingTop: 48,
-                    paddingBottom: 34,
-                    paddingHorizontal: 22,
-                    borderBottomLeftRadius: 28,
-                    borderBottomRightRadius: 28,
+                    paddingTop: 44,
+                    paddingBottom: 42,
+                    paddingHorizontal: 20,
+                    borderBottomLeftRadius: 30,
+                    borderBottomRightRadius: 30,
                   }),
               ...(isWideWeb ? { padding: 56 } : {}),
               justifyContent: 'center',
             }}
           >
+            {!isWideWeb ? (
+              <>
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    top: -40,
+                    right: -30,
+                    width: 150,
+                    height: 150,
+                    borderRadius: 75,
+                    backgroundColor: 'rgba(37, 99, 235, 0.16)',
+                  }}
+                />
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    bottom: -45,
+                    left: -25,
+                    width: 120,
+                    height: 120,
+                    borderRadius: 60,
+                    backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                  }}
+                />
+              </>
+            ) : null}
             <View>
               <View
                 style={{
@@ -196,14 +227,51 @@ export default function LoginScreen() {
                   <Ionicons name="phone-portrait-outline" size={isWideWeb ? 24 : 20} color="#FFFFFF" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: isWideWeb ? 22 : 18.5, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
+                  <Text
+                    maxFontSizeMultiplier={1.15}
+                    style={{ fontSize: isWideWeb ? 22 : 19.5, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 }}
+                    numberOfLines={1}
+                  >
                     A2S Communications
                   </Text>
-                  <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }} numberOfLines={1}>
-                    Billing • Used Mobiles • Repairs • Inventory
+                  <Text
+                    maxFontSizeMultiplier={1.15}
+                    style={{ fontSize: 11.5, color: '#94A3B8', marginTop: 2 }}
+                    numberOfLines={1}
+                  >
+                    {isWideWeb ? 'Billing • Used Mobiles • Repairs • Inventory' : 'Retail • Used Mobiles • Repairs'}
                   </Text>
                 </View>
               </View>
+
+              {!isWideWeb ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
+                  {[
+                    { icon: 'cart-outline', label: 'POS Billing', color: '#60A5FA' },
+                    { icon: 'phone-portrait-outline', label: 'Used Mobiles', color: '#34D399' },
+                    { icon: 'construct-outline', label: 'Repairs', color: '#FBBF24' },
+                  ].map((pill) => (
+                    <View
+                      key={pill.label}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: 'rgba(255, 255, 255, 0.07)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.12)',
+                        paddingHorizontal: 9,
+                        paddingVertical: 4,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Ionicons name={pill.icon} size={11} color={pill.color} />
+                      <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, fontWeight: '600', color: '#E2E8F0', marginLeft: 4 }}>
+                        {pill.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
 
               {isWideWeb ? (
                 <>
@@ -297,8 +365,9 @@ export default function LoginScreen() {
                     backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 55%, #E2E8F0 100%)',
                   }
                 : {}),
-              padding: isWideWeb ? 40 : 16,
-              marginTop: isWideWeb ? 0 : -20,
+              paddingHorizontal: isWideWeb ? 40 : 16,
+              paddingVertical: isWideWeb ? 40 : 0,
+              marginTop: isWideWeb ? 0 : -24,
               justifyContent: 'center',
               alignItems: isWideWeb ? 'center' : undefined,
             }}
@@ -326,11 +395,8 @@ export default function LoginScreen() {
                       padding: 20,
                       borderWidth: 1,
                       borderColor: '#E2E8F0',
-                      shadowColor: '#0F172A',
-                      shadowOffset: { width: 0, height: 8 },
-                      shadowOpacity: 0.08,
-                      shadowRadius: 18,
-                      elevation: 5,
+                      shadowOpacity: 0,
+                      elevation: 0,
                     }),
               }}
             >
@@ -359,10 +425,10 @@ export default function LoginScreen() {
                       borderRadius: 9,
                       alignItems: 'center',
                       backgroundColor: active ? '#FFFFFF' : 'transparent',
-                      shadowColor: active ? '#0F172A' : 'transparent',
-                      shadowOpacity: active ? 0.08 : 0,
-                      shadowRadius: 4,
-                      elevation: active ? 2 : 0,
+                      borderWidth: active ? 1 : 0,
+                      borderColor: active ? '#E2E8F0' : 'transparent',
+                      shadowOpacity: 0,
+                      elevation: 0,
                     }}
                   >
                     <Text
@@ -585,6 +651,58 @@ export default function LoginScreen() {
             )}
             </View>
           </View>
+
+          {!isWideWeb ? (
+            <View
+              style={{
+                paddingHorizontal: 20,
+                paddingTop: 18,
+                paddingBottom: 10,
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Ionicons name="shield-checkmark-outline" size={12} color="#2563EB" />
+                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#334155', marginLeft: 4 }}>
+                    Admin Console
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                  }}
+                >
+                  <Ionicons name="storefront-outline" size={12} color="#059669" />
+                  <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#334155', marginLeft: 4 }}>
+                    Shop Common Login
+                  </Text>
+                </View>
+              </View>
+              <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#64748B', textAlign: 'center' }}>
+                A2S Communications • Puducherry
+              </Text>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
