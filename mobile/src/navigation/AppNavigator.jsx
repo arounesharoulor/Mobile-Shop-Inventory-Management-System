@@ -56,7 +56,7 @@ const ROUTE_TITLES = {
   CustomerDetail: 'Customer Profile & History',
   Vendors: 'Vendor Management',
   VendorDetail: 'Vendor Profile & Payables',
-  Finance: 'Finance, Expenses & Reports',
+  Finance: 'Finance & Reports',
   Expenses: 'Shop Expenses',
   Employees: 'Employee Management',
   Notifications: 'Notifications & Alerts',
