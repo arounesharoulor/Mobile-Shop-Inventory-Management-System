@@ -53,7 +53,12 @@ export default function EmployeeDashboardScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#EDF2FA', paddingHorizontal: 16, paddingTop: 14 }}
+      style={{
+        flex: 1,
+        backgroundColor: Platform.OS === 'web' ? 'transparent' : '#EDF2FA',
+        paddingHorizontal: 16,
+        paddingTop: 14,
+      }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -68,6 +73,9 @@ export default function EmployeeDashboardScreen({ navigation }) {
       <View
         style={{
           backgroundColor: '#111827',
+          ...(Platform.OS === 'web'
+            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 52%, #312E81 100%)' }
+            : {}),
           borderRadius: Platform.OS === 'web' ? 20 : 14,
           padding: Platform.OS === 'web' ? 20 : 12,
           marginBottom: Platform.OS === 'web' ? 16 : 10,

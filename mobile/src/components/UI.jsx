@@ -15,9 +15,17 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-native-svg';
 
 export const ScreenWrapper = ({ children, scrollable = false }) => {
+  const isWeb = Platform.OS === 'web';
+  const wrapperStyle = {
+    flex: 1,
+    backgroundColor: '#EDF2FA',
+    ...(isWeb
+      ? { backgroundImage: 'linear-gradient(135deg, #EEF2FF 0%, #F0F9FF 50%, #F5F3FF 100%)' }
+      : {}),
+  };
   if (scrollable) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#EDF2FA' }} edges={['bottom']}>
+      <SafeAreaView style={wrapperStyle} edges={['bottom']}>
         <ScrollView style={{ flex: 1, paddingHorizontal: 16, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
           {children}
           <View style={{ height: 32 }} />
@@ -26,7 +34,7 @@ export const ScreenWrapper = ({ children, scrollable = false }) => {
     );
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#EDF2FA' }} edges={['bottom']}>
+    <SafeAreaView style={wrapperStyle} edges={['bottom']}>
       {children}
     </SafeAreaView>
   );
@@ -225,6 +233,9 @@ export const PrimaryButton = ({
       style={StyleSheet.flatten([
         {
           backgroundColor: bgHex[variant] || bgHex.primary,
+          ...(Platform.OS === 'web' && variant === 'primary'
+            ? { backgroundImage: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' }
+            : {}),
           borderRadius: 10,
           paddingVertical: Platform.OS === 'web' ? 12 : 10,
           paddingHorizontal: 16,

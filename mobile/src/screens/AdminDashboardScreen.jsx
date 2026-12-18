@@ -73,7 +73,12 @@ export default function AdminDashboardScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#EDF2FA', paddingHorizontal: isWeb ? 24 : 16, paddingTop: isWeb ? 14 : 12 }}
+      style={{
+        flex: 1,
+        backgroundColor: isWeb ? 'transparent' : '#EDF2FA',
+        paddingHorizontal: isWeb ? 24 : 16,
+        paddingTop: isWeb ? 14 : 12,
+      }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -89,6 +94,9 @@ export default function AdminDashboardScreen({ navigation }) {
       <View
         style={{
           backgroundColor: '#111827',
+          ...(isWeb
+            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 52%, #312E81 100%)' }
+            : {}),
           borderRadius: isWeb ? 22 : 16,
           padding: isWeb ? 24 : 16,
           marginBottom: isWeb ? 18 : 16,
