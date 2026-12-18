@@ -504,7 +504,7 @@ export const LoadingView = ({ message = 'Loading...' }) => (
   </View>
 );
 
-export const SimpleBarChart = ({ title, data = [], currency = 'â‚¹', barColor = '#18181B' }) => {
+export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = '#18181B' }) => {
   const maxVal = Math.max(1, ...data.map((d) => Math.abs(d.value || 0)));
   const isWeb = Platform.OS === 'web';
   return (
@@ -565,7 +565,7 @@ export const LineGraphChart = ({
   title,
   subtitle,
   data = [],
-  currency = 'â‚¹',
+  currency = '₹',
   lineColor = '#18181B',
   badge = 'GRAPH',
 }) => {

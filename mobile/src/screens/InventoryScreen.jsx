@@ -541,7 +541,7 @@ export default function InventoryScreen({ navigation }) {
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                             <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 }}>
                               <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>
-                                Buy â‚¹{item.purchasePrice}
+                                Buy ₹{item.purchasePrice}
                               </Text>
                             </View>
                             <View
@@ -553,13 +553,13 @@ export default function InventoryScreen({ navigation }) {
                               }}
                             >
                               <Text style={{ fontSize: 10, fontWeight: '700', color: unitProfit >= 0 ? '#059669' : '#E11D48' }}>
-                                Margin â‚¹{unitProfit}
+                                Margin ₹{unitProfit}
                               </Text>
                             </View>
                           </View>
                         ) : (
                           <Text style={{ fontSize: 10, fontWeight: '600', color: unitProfit >= 0 ? '#059669' : '#E11D48', marginTop: 3 }} numberOfLines={1}>
-                            Buy â‚¹{item.purchasePrice} â€¢ Margin â‚¹{unitProfit}
+                            Buy ₹{item.purchasePrice} • Margin ₹{unitProfit}
                           </Text>
                         )
                       ) : null}
@@ -578,7 +578,7 @@ export default function InventoryScreen({ navigation }) {
                         <View>
                           <Text style={{ fontSize: 9.5, color: '#94A3B8', fontWeight: '600' }}>PRICE</Text>
                           <Text style={{ fontSize: 15.5, fontWeight: '800', color: '#0F172A' }}>
-                            â‚¹{item.sellingPrice}
+                            ₹{item.sellingPrice}
                           </Text>
                         </View>
                         <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
@@ -685,7 +685,7 @@ export default function InventoryScreen({ navigation }) {
                   Used Mobile Sale Flow Cycle
                 </Text>
                 <Text style={{ fontSize: 11, color: '#1E3A8A', lineHeight: 16 }}>
-                  1. Intake (Customers / Buy Used Mobile) â†’ 2. Inspections / Repair Orders â†’ 3. Ready for Sale (Admin sets Price) â†’ 4. Sold (POS / Direct Sale)
+                  1. Intake (Customers / Buy Used Mobile) → 2. Inspections / Repair Orders → 3. Ready for Sale (Admin sets Price) → 4. Sold (POS / Direct Sale)
                 </Text>
               </View>
             }
@@ -698,10 +698,10 @@ export default function InventoryScreen({ navigation }) {
                       {item.brand} {item.model}
                     </Text>
                     <Text className="text-xs text-slate-500 mt-0.5">
-                      IMEI: {item.imei} â€¢ {item.ram} / {item.storage}
+                      IMEI: {item.imei} • {item.ram} / {item.storage}
                     </Text>
                     <Text className="text-xs font-semibold text-blue-600 mt-1">
-                      Expected Price: â‚¹{item.expectedSellingPrice || 0}
+                      Expected Price: ₹{item.expectedSellingPrice || 0}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 6 }}>
@@ -755,7 +755,7 @@ export default function InventoryScreen({ navigation }) {
                 {isAdmin && item.purchaseCost !== undefined ? (
                   <View className="mt-2 pt-2 border-t border-slate-100 flex-row justify-between">
                     <Text className="text-[11px] text-slate-500">
-                      Buy: â‚¹{item.purchaseCost} | Repair: â‚¹{item.repairExpenses || 0}
+                      Buy: ₹{item.purchaseCost} | Repair: ₹{item.repairExpenses || 0}
                     </Text>
                     {item.status === 'Sold' ? (
                       <Text
@@ -763,7 +763,7 @@ export default function InventoryScreen({ navigation }) {
                           item.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
                         }`}
                       >
-                        Net Profit: â‚¹{item.netProfit}
+                        Net Profit: ₹{item.netProfit}
                       </Text>
                     ) : null}
                   </View>
@@ -875,7 +875,7 @@ export default function InventoryScreen({ navigation }) {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Purchase Price (â‚¹)"
+                  label="Purchase Price (₹)"
                   value={v.purchasePrice}
                   onChangeText={(val) => updateVariant(idx, { purchasePrice: val })}
                   keyboardType="numeric"
@@ -884,7 +884,7 @@ export default function InventoryScreen({ navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Selling Price (â‚¹)"
+                  label="Selling Price (₹)"
                   value={v.sellingPrice}
                   onChangeText={(val) => updateVariant(idx, { sellingPrice: val })}
                   keyboardType="numeric"
@@ -990,7 +990,7 @@ export default function InventoryScreen({ navigation }) {
           required
         />
         <InputField
-          label="Final Selling Price (â‚¹)"
+          label="Final Selling Price (₹)"
           value={sellForm.sellingPrice}
           onChangeText={(v) => setSellForm({ ...sellForm, sellingPrice: v })}
           keyboardType="numeric"
@@ -1025,7 +1025,7 @@ export default function InventoryScreen({ navigation }) {
           keyboardType="numeric"
         />
         <InputField
-          label="Expected Sale Price (â‚¹)"
+          label="Expected Sale Price (₹)"
           value={priceInput}
           onChangeText={setPriceInput}
           placeholder="e.g. 19500"

@@ -241,7 +241,7 @@ export default function LoginScreen() {
                     style={{ fontSize: 11, color: '#A1A1AA', marginTop: 2 }}
                     numberOfLines={1}
                   >
-                    {isWideWeb ? 'Billing â€¢ Used Mobiles â€¢ Repairs â€¢ Inventory' : 'Retail â€¢ Used Mobiles â€¢ Repairs'}
+                    {isWideWeb ? 'Billing • Used Mobiles • Repairs • Inventory' : 'Retail • Used Mobiles • Repairs'}
                   </Text>
                 </View>
               </View>
@@ -635,7 +635,7 @@ export default function LoginScreen() {
               }}
             >
               <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10.5, fontWeight: '600', color: '#71717A', textAlign: 'center' }}>
-                A2S Communications â€¢ Puducherry
+                A2S Communications • Puducherry
               </Text>
             </View>
           ) : null}

@@ -305,7 +305,7 @@ export default function POSScreen({ route, navigation }) {
       setDiscount('0');
       setPaidAmount('');
       loadPosData();
-      showToast(`Invoice ${invoice.invoiceNumber} generated for â‚¹${invoice.totalAmount}`, 'success', 'Bill Generated');
+      showToast(`Invoice ${invoice.invoiceNumber} generated for ₹${invoice.totalAmount}`, 'success', 'Bill Generated');
       if (Platform.OS === 'web') {
         printInvoiceHtml(invoice);
       }
@@ -323,7 +323,7 @@ export default function POSScreen({ route, navigation }) {
           <EmptyState
             icon="desktop-outline"
             title="Web-Only Bill Generation"
-            subtitle="POS & invoice bill generation is available on the Web view only. Admin can view all stored bills in More â†’ Invoices."
+            subtitle="POS & invoice bill generation is available on the Web view only. Admin can view all stored bills in More → Invoices."
           />
         </View>
       </ScreenWrapper>
@@ -375,7 +375,7 @@ export default function POSScreen({ route, navigation }) {
             >
               <Ionicons name="cart-outline" size={13} color="#FFF" />
               <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
-                Checkout ({cart.length}) â€¢ â‚¹{totalAmount}
+                Checkout ({cart.length}) • ₹{totalAmount}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -497,7 +497,7 @@ export default function POSScreen({ route, navigation }) {
                         }}
                       >
                         <Text style={{ fontSize: 14, fontWeight: '800', color: '#18181B' }}>
-                          â‚¹{p.sellingPrice}
+                          ₹{p.sellingPrice}
                         </Text>
                         <View
                           style={{
@@ -538,17 +538,17 @@ export default function POSScreen({ route, navigation }) {
                     </Text>
                     <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
                       IMEI: {m.imei}
-                      {m.storage ? ` â€¢ ${m.storage}` : ''}
+                      {m.storage ? ` • ${m.storage}` : ''}
                     </Text>
                     {isAdmin && m.purchaseCost !== undefined ? (
                       <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }}>
-                        Buy: â‚¹{m.purchaseCost} | Repair: â‚¹{m.repairExpenses || 0}
+                        Buy: ₹{m.purchaseCost} | Repair: ₹{m.repairExpenses || 0}
                       </Text>
                     ) : null}
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#18181B' }}>
-                      â‚¹{m.expectedSellingPrice || 0}
+                      ₹{m.expectedSellingPrice || 0}
                     </Text>
                     <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
                   </View>
@@ -637,7 +637,7 @@ export default function POSScreen({ route, navigation }) {
                   <View style={{ flex: 1 }}>
                     <Text className="text-xs font-bold text-slate-900">{item.name}</Text>
                     <Text className="text-[11px] text-slate-500">
-                      Qty: {item.quantity} â€¢ {item.skuOrImei}
+                      Qty: {item.quantity} • {item.skuOrImei}
                     </Text>
                   </View>
                   <View style={{ width: 96 }}>
@@ -657,7 +657,7 @@ export default function POSScreen({ route, navigation }) {
               <View className="flex-row gap-2 mt-3">
                 <View className="flex-1">
                   <InputField
-                    label="Discount (â‚¹)"
+                    label="Discount (₹)"
                     value={discount}
                     onChangeText={setDiscount}
                     keyboardType="numeric"
@@ -675,7 +675,7 @@ export default function POSScreen({ route, navigation }) {
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <Text style={{ fontSize: 11, fontWeight: '500', color: '#475569' }}>
-                  Paid Amount (â‚¹)
+                  Paid Amount (₹)
                 </Text>
                 {Number(paidAmount) !== totalAmount ? (
                   <TouchableOpacity
@@ -685,7 +685,7 @@ export default function POSScreen({ route, navigation }) {
                     }}
                   >
                     <Text style={{ fontSize: 11, fontWeight: '600', color: '#18181B' }}>
-                      Match Total (â‚¹{totalAmount})
+                      Match Total (₹{totalAmount})
                     </Text>
                   </TouchableOpacity>
                 ) : null}
@@ -724,7 +724,7 @@ export default function POSScreen({ route, navigation }) {
               <View style={{ backgroundColor: '#0F172A', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={{ fontSize: 11.5, color: '#CBD5E1' }}>Payable Total</Text>
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>â‚¹{totalAmount}</Text>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#FFFFFF' }}>₹{totalAmount}</Text>
                 </View>
               </View>
 
@@ -769,7 +769,7 @@ export default function POSScreen({ route, navigation }) {
           </View>
           <View style={{ flex: 1 }}>
             <InputField
-              label="Rate (â‚¹)"
+              label="Rate (₹)"
               value={manualForm.unitSellingPrice}
               onChangeText={(v) => setManualForm({ ...manualForm, unitSellingPrice: v })}
               placeholder="e.g. 150"

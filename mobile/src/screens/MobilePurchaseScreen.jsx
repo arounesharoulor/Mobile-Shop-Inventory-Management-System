@@ -176,10 +176,10 @@ export default function MobilePurchaseScreen() {
                       {item.brand} {item.model}
                     </Text>
                     <Text className="text-xs text-slate-500 mt-0.5">
-                      IMEI: {item.imei} â€¢ {item.storage || '-'}
+                      IMEI: {item.imei} • {item.storage || '-'}
                     </Text>
                     <Text className="text-[11px] text-slate-400 mt-0.5">
-                      Vendor: {item.vendor?.fullName || '-'} â€¢ By: {item.registeredBy?.name || '-'}
+                      Vendor: {item.vendor?.fullName || '-'} • By: {item.registeredBy?.name || '-'}
                     </Text>
                   </View>
                   <StatusBadge status={item.usedMobile?.status || item.paymentStatus} />
@@ -187,7 +187,7 @@ export default function MobilePurchaseScreen() {
                 {isAdmin && item.purchaseAmount !== undefined ? (
                   <View className="mt-2 pt-2 border-t border-slate-100 flex-row justify-between">
                     <Text className="text-xs font-semibold text-slate-700">
-                      Cost: â‚¹{item.purchaseAmount}
+                      Cost: ₹{item.purchaseAmount}
                     </Text>
                     <Text className="text-xs text-slate-500">
                       {item.paymentMethod} ({item.paymentStatus})
@@ -302,7 +302,7 @@ export default function MobilePurchaseScreen() {
               <View className="flex-row gap-2">
                 <View className="flex-1">
                   <InputField
-                    label="Purchase Amount (â‚¹)"
+                    label="Purchase Amount (₹)"
                     value={form.purchaseAmount}
                     onChangeText={(v) => setForm({ ...form, purchaseAmount: v })}
                     keyboardType="numeric"
@@ -311,7 +311,7 @@ export default function MobilePurchaseScreen() {
                 </View>
                 <View className="flex-1">
                   <InputField
-                    label="Expected Resale (â‚¹)"
+                    label="Expected Resale (₹)"
                     value={form.expectedSellingPrice}
                     onChangeText={(v) => setForm({ ...form, expectedSellingPrice: v })}
                     keyboardType="numeric"

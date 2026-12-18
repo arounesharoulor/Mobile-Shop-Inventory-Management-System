@@ -176,7 +176,7 @@ export default function FinanceReportsScreen() {
                         marginTop: 2,
                       }}
                     >
-                      â‚¹
+                      ₹
                       {Number(
                         reportData.rows.find(
                           (r) => r.metric === (selectedReport === 'revenue' ? 'Total Revenue' : 'Net Profit')
@@ -187,19 +187,19 @@ export default function FinanceReportsScreen() {
                       <View>
                         <Text style={{ fontSize: 10, color: '#94A3B8' }}>Total Revenue</Text>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
-                          â‚¹{Number(reportData.rows.find((r) => r.metric === 'Total Revenue')?.amount || 0).toLocaleString('en-IN')}
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Total Revenue')?.amount || 0).toLocaleString('en-IN')}
                         </Text>
                       </View>
                       <View>
                         <Text style={{ fontSize: 10, color: '#94A3B8' }}>Gross Profit</Text>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: '#60A5FA' }}>
-                          â‚¹{Number(reportData.rows.find((r) => r.metric === 'Gross Profit')?.amount || 0).toLocaleString('en-IN')}
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Gross Profit')?.amount || 0).toLocaleString('en-IN')}
                         </Text>
                       </View>
                       <View>
                         <Text style={{ fontSize: 10, color: '#94A3B8' }}>Expenses</Text>
                         <Text style={{ fontSize: 13, fontWeight: '700', color: '#FBBF24' }}>
-                          â‚¹{Number(reportData.rows.find((r) => r.metric === 'Operating & Salary Expenses')?.amount || 0).toLocaleString('en-IN')}
+                          ₹{Number(reportData.rows.find((r) => r.metric === 'Operating & Salary Expenses')?.amount || 0).toLocaleString('en-IN')}
                         </Text>
                       </View>
                     </View>
@@ -295,7 +295,7 @@ export default function FinanceReportsScreen() {
                               color: val < 0 ? '#E11D48' : isTotal ? '#059669' : '#0F172A',
                             }}
                           >
-                            â‚¹{val.toLocaleString('en-IN')}
+                            ₹{val.toLocaleString('en-IN')}
                           </Text>
                         </View>
                       );
@@ -392,7 +392,7 @@ export default function FinanceReportsScreen() {
                                     }}
                                     numberOfLines={2}
                                   >
-                                    {isMoney ? `â‚¹${Number(rawVal || 0).toLocaleString('en-IN')}` : String(rawVal ?? '-')}
+                                    {isMoney ? `₹${Number(rawVal || 0).toLocaleString('en-IN')}` : String(rawVal ?? '-')}
                                   </Text>
                                 );
                               })}
@@ -431,16 +431,16 @@ export default function FinanceReportsScreen() {
                                 <View style={{ flex: 1, marginRight: 8 }}>
                                   <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>
                                     {item.name}
-                                    {item.quantity > 1 ? ` (Ã—${item.quantity})` : ''}
+                                    {item.quantity > 1 ? ` (×${item.quantity})` : ''}
                                   </Text>
                                   <Text style={{ fontSize: 11, color: '#475569', marginTop: 1 }}>
                                     Customer: {item.customerName}
-                                    {item.customerPhone ? ` â€¢ ${item.customerPhone}` : ''}
+                                    {item.customerPhone ? ` • ${item.customerPhone}` : ''}
                                   </Text>
                                   <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
                                     {item.date ? new Date(item.date).toLocaleDateString('en-IN') : ''}
-                                    {item.skuOrImei ? ` â€¢ ${item.skuOrImei}` : ''}
-                                    {item.repairId ? ` â€¢ ${item.repairId}` : ''}
+                                    {item.skuOrImei ? ` • ${item.skuOrImei}` : ''}
+                                    {item.repairId ? ` • ${item.repairId}` : ''}
                                   </Text>
                                 </View>
                                 <View style={{ alignItems: 'flex-end' }}>
@@ -451,10 +451,10 @@ export default function FinanceReportsScreen() {
                                       color: item.profit >= 0 ? '#059669' : '#E11D48',
                                     }}
                                   >
-                                    {item.profit >= 0 ? '+' : ''}â‚¹{Number(item.profit || 0).toLocaleString('en-IN')}
+                                    {item.profit >= 0 ? '+' : ''}₹{Number(item.profit || 0).toLocaleString('en-IN')}
                                   </Text>
                                   <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 1 }}>
-                                    Sell: â‚¹{item.sellingPrice} | Cost: â‚¹{item.costPrice}
+                                    Sell: ₹{item.sellingPrice} | Cost: ₹{item.costPrice}
                                   </Text>
                                 </View>
                               </View>
@@ -474,7 +474,7 @@ export default function FinanceReportsScreen() {
         <AppModal
           visible={excelModalVisible}
           onClose={() => setExcelModalVisible(false)}
-          title={`${reportData?.title || 'Report'} â€” Excel View`}
+          title={`${reportData?.title || 'Report'} — Excel View`}
           icon="grid-outline"
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>

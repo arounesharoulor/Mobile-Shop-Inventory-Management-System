@@ -108,7 +108,7 @@ export default function InspectionScreen() {
       await apiClient.post('/inspections', {
         usedMobile: mobile._id,
         defectCategories: [],
-        defectDescription: 'Passed quick inspection â€” no defects',
+        defectDescription: 'Passed quick inspection — no defects',
         inspectionResult: 'Ready for resale',
         inspectionStatus: 'No Repair Required',
       });
@@ -189,7 +189,7 @@ export default function InspectionScreen() {
             Used Mobile Resale Cycle
           </Text>
           <Text style={{ fontSize: 11, color: '#1E3A8A', lineHeight: 16 }}>
-            1. Intake (Customers / Buy Used Mobile)  â†’  2. Inspect Here (No Repair â†’ Ready for Sale | Defect â†’ Repair Orders)  â†’  3. Admin Fixes Selling Price  â†’  4. POS Sale
+            1. Intake (Customers / Buy Used Mobile)  →  2. Inspect Here (No Repair → Ready for Sale | Defect → Repair Orders)  →  3. Admin Fixes Selling Price  →  4. POS Sale
           </Text>
         </View>
 
@@ -245,7 +245,7 @@ export default function InspectionScreen() {
                       {item.brand} {item.model}
                     </Text>
                     <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
-                      {item.mobileId} â€¢ IMEI: {item.imei}
+                      {item.mobileId} • IMEI: {item.imei}
                     </Text>
                   </View>
                   <StatusBadge status={item.status} />
@@ -262,7 +262,7 @@ export default function InspectionScreen() {
                     }}
                   >
                     <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '600' }}>
-                      No Defect â†’ Ready for Sale
+                      No Defect → Ready for Sale
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -297,7 +297,7 @@ export default function InspectionScreen() {
                       {item.usedMobile?.brand} {item.usedMobile?.model}
                     </Text>
                     <Text className="text-xs text-slate-500 mt-0.5">
-                      IMEI: {item.imei} â€¢ {item.inspectionId}
+                      IMEI: {item.imei} • {item.inspectionId}
                     </Text>
                   </View>
                   <StatusBadge status={item.inspectionStatus} />

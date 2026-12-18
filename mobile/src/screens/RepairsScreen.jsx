@@ -164,7 +164,7 @@ export default function RepairsScreen() {
       showToast(`Repair status updated to ${selectedStatus}`, 'success', 'Repair Updated');
       if (generatedInvoice && selectedStatus === 'Delivered') {
         showToast(
-          `Invoice ${generatedInvoice.invoiceNumber} generated (â‚¹${Number(
+          `Invoice ${generatedInvoice.invoiceNumber} generated (₹${Number(
             generatedInvoice.totalAmount || 0
           ).toLocaleString('en-IN')})`,
           'success',
@@ -246,7 +246,7 @@ export default function RepairsScreen() {
         {repairTab === 'used_mobile' ? (
           <View style={{ backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 10, padding: 10, marginBottom: 10 }}>
             <Text style={{ fontSize: 11.5, color: '#1E40AF', fontWeight: '600' }}>
-              Vendor phones under repair: Tap any order and set status to Completed when fixed â€” it automatically moves to Ready for Sale in Inventory & POS.
+              Vendor phones under repair: Tap any order and set status to Completed when fixed — it automatically moves to Ready for Sale in Inventory & POS.
             </Text>
           </View>
         ) : null}
@@ -281,7 +281,7 @@ export default function RepairsScreen() {
                   <View className="flex-1">
                     <Text className="text-sm font-bold text-slate-900">{item.mobileModel}</Text>
                     <Text className="text-xs text-slate-500 mt-0.5">
-                      {item.repairId} â€¢ IMEI: {item.imei}
+                      {item.repairId} • IMEI: {item.imei}
                     </Text>
                     <Text className="text-xs text-slate-700 mt-1">{item.defectDescription}</Text>
                     <Text className="text-[11px] text-slate-400 mt-1">
@@ -296,11 +296,11 @@ export default function RepairsScreen() {
                 {isAdmin && item.totalRepairExpense !== undefined ? (
                   <View style={{ marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F1F5F9', flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#334155' }}>
-                      Repair Expense: â‚¹{item.totalRepairExpense}
+                      Repair Expense: ₹{item.totalRepairExpense}
                     </Text>
                     {item.isCustomerOwned ? (
                       <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>
-                        Service Charge: â‚¹{item.customerServiceCharge}
+                        Service Charge: ₹{item.customerServiceCharge}
                       </Text>
                     ) : null}
                   </View>
@@ -455,7 +455,7 @@ export default function RepairsScreen() {
               />
               {isAdmin ? (
                 <InputField
-                  label="Labour Charges (â‚¹)"
+                  label="Labour Charges (₹)"
                   value={form.labourCharges}
                   onChangeText={(v) => setForm({ ...form, labourCharges: v })}
                   keyboardType="numeric"
@@ -463,7 +463,7 @@ export default function RepairsScreen() {
               ) : null}
               {form.isCustomerOwned ? (
                 <InputField
-                  label="Estimated Charge (â‚¹)"
+                  label="Estimated Charge (₹)"
                   value={form.customerServiceCharge}
                   onChangeText={(v) => setForm({ ...form, customerServiceCharge: v })}
                   placeholder="Initial estimate before repair"
@@ -486,19 +486,19 @@ export default function RepairsScreen() {
             {statusModal?.mobileModel}
           </Text>
           <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
-            {statusModal?.repairId} â€¢ {statusModal?.isCustomerOwned ? 'Customer Phone' : 'Used Mobile for Resale'}
+            {statusModal?.repairId} • {statusModal?.isCustomerOwned ? 'Customer Phone' : 'Used Mobile for Resale'}
           </Text>
           <Text style={{ fontSize: 11.5, color: '#18181B', fontWeight: '600', marginTop: 6 }}>
             {statusModal?.isCustomerOwned
               ? 'Tip: Tap Completed when fixed, then Delivered when returned to the customer.'
               : isAdmin
-              ? 'Tip: Set the Selling Price below and tap Completed â€” it will move to Ready for Sale in Inventory.'
-              : 'Tip: Tap Completed when fixed â€” it moves to Ready for Sale so Admin can fix the resale price.'}
+              ? 'Tip: Set the Selling Price below and tap Completed — it will move to Ready for Sale in Inventory.'
+              : 'Tip: Tap Completed when fixed — it moves to Ready for Sale so Admin can fix the resale price.'}
           </Text>
         </View>
         {isAdmin && !statusModal?.isCustomerOwned ? (
           <InputField
-            label="Set Resale Selling Price (â‚¹)"
+            label="Set Resale Selling Price (₹)"
             value={resalePriceInput}
             onChangeText={setResalePriceInput}
             placeholder="e.g. 18500 (fixed price after repair)"
@@ -567,7 +567,7 @@ export default function RepairsScreen() {
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <InputField
-                    label="Service Charge (â‚¹)"
+                    label="Service Charge (₹)"
                     value={serviceChargeInput}
                     onChangeText={setServiceChargeInput}
                     placeholder="e.g. 2500"
@@ -576,7 +576,7 @@ export default function RepairsScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <InputField
-                    label="Money Paid (â‚¹)"
+                    label="Money Paid (₹)"
                     value={paidAmountInput}
                     onChangeText={setPaidAmountInput}
                     placeholder="e.g. 2500"

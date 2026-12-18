@@ -106,7 +106,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
               Hello, {user?.name}
             </Text>
             <Text maxFontSizeMultiplier={1.15} style={{ fontSize: Platform.OS === 'web' ? 12 : 10.5, color: '#94A3B8', marginTop: 1 }}>
-              {user?.employeeId} â€¢ Daily Billing, Repairs & Stock
+              {user?.employeeId} • Daily Billing, Repairs & Stock
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -208,7 +208,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
         </View>
       </View>
 
-      <SectionHeader title="Quick Guide â€” What would you like to do?" />
+      <SectionHeader title="Quick Guide — What would you like to do?" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 6 }}>
         {[
           {
@@ -349,7 +349,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
       {lowStockList.length > 0 ? (
         <>
           <SectionHeader
-            title={`Low Stock â€” Notify Admin (${lowStockList.length})`}
+            title={`Low Stock — Notify Admin (${lowStockList.length})`}
             actionLabel="Open Stock"
             onAction={() => navigation.navigate('Inventory')}
           />
@@ -361,7 +361,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
                     {p.name}
                   </Text>
                   <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                    SKU: {p.sku} â€¢ Price: â‚¹{p.sellingPrice}
+                    SKU: {p.sku} • Price: ₹{p.sellingPrice}
                   </Text>
                 </View>
                 <View style={{ backgroundColor: '#FFE4E6', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 }}>

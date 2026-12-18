@@ -197,7 +197,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
               </View>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Amount (â‚¹)"
+                  label="Amount (₹)"
                   value={String(item.amount)}
                   onChangeText={(v) => updateItem(idx, { amount: v })}
                   keyboardType="numeric"
@@ -225,7 +225,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           <Text style={{ fontSize: 11, fontWeight: '500', color: '#065F46' }}>
             Total Materials Amount
           </Text>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>â‚¹{sum}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>₹{sum}</Text>
         </View>
       ) : null}
     </View>

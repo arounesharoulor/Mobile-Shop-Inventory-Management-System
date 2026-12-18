@@ -340,7 +340,7 @@ export default function VendorsScreen({ navigation }) {
                     </Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '400', color: '#475569', marginTop: 1 }}>
                       {item.phone}
-                      {item.address ? ` â€¢ ${item.address}` : ''}
+                      {item.address ? ` • ${item.address}` : ''}
                     </Text>
                     {item.recentItemsSummary?.length > 0 ? (
                       <Text style={{ fontSize: 10.5, fontWeight: '400', color: '#64748B', marginTop: 2 }} numberOfLines={1}>
@@ -362,7 +362,7 @@ export default function VendorsScreen({ navigation }) {
                       </View>
                       {isAdmin && item.totalBillAmount > 0 ? (
                         <Text style={{ fontSize: 11, fontWeight: '500', color: '#0F172A' }}>
-                          Total: â‚¹{item.totalBillAmount}
+                          Total: ₹{item.totalBillAmount}
                         </Text>
                       ) : null}
                     </View>
@@ -470,7 +470,7 @@ export default function VendorsScreen({ navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Total Bill Amount (â‚¹)"
+                  label="Total Bill Amount (₹)"
                   value={form.totalAmount}
                   onChangeText={(v) => setForm({ ...form, totalAmount: v })}
                   keyboardType="numeric"
@@ -481,7 +481,7 @@ export default function VendorsScreen({ navigation }) {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <InputField
-                  label="Paid Amount (â‚¹)"
+                  label="Paid Amount (₹)"
                   value={form.paidAmount}
                   onChangeText={(v) => setForm({ ...form, paidAmount: v })}
                   placeholder="Blank = Paid Full"
@@ -590,8 +590,8 @@ export default function VendorsScreen({ navigation }) {
                 <Text style={{ width: 140, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Categories</Text>
                 <Text style={{ width: 220, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Materials Bought</Text>
                 <Text style={{ width: 55, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Bills</Text>
-                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Total (â‚¹)</Text>
-                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Pending (â‚¹)</Text>
+                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Total (₹)</Text>
+                <Text style={{ width: 90, color: '#FFF', fontSize: 11, fontWeight: '700' }}>Pending (₹)</Text>
               </View>
               {vendors.map((v, idx) => (
                 <View
@@ -616,10 +616,10 @@ export default function VendorsScreen({ navigation }) {
                   </Text>
                   <Text style={{ width: 55, fontSize: 11, color: '#0F172A' }}>{v.billCount || 0}</Text>
                   <Text style={{ width: 90, fontSize: 11, fontWeight: '700', color: '#059669' }}>
-                    â‚¹{v.totalBillAmount || 0}
+                    ₹{v.totalBillAmount || 0}
                   </Text>
                   <Text style={{ width: 90, fontSize: 11, fontWeight: '700', color: '#D97706' }}>
-                    â‚¹{v.pendingBillAmount || 0}
+                    ₹{v.pendingBillAmount || 0}
                   </Text>
                 </View>
               ))}

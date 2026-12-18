@@ -50,7 +50,7 @@ export default function AdminDashboardScreen({ navigation }) {
   const kpis = data?.kpis || {};
   const charts = data?.charts || {};
   const lowStockProducts = data?.lowStockProducts || [];
-  const fmt = (n) => `â‚¹${Number(n || 0).toLocaleString('en-IN')}`;
+  const fmt = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
   const isWeb = Platform.OS === 'web';
   const goToModule = (screen) => {
     if (isWeb) {
@@ -250,7 +250,7 @@ export default function AdminDashboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Quick Action Pills â€” horizontal scroll on mobile so hero stays uncluttered */}
+        {/* Quick Action Pills — horizontal scroll on mobile so hero stays uncluttered */}
         {isWeb ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {[
@@ -485,7 +485,7 @@ export default function AdminDashboardScreen({ navigation }) {
         </View>
       )}
 
-      {/* Profit Breakdown by Stream â€” Segmented Share + Stream Tiles */}
+      {/* Profit Breakdown by Stream — Segmented Share + Stream Tiles */}
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <View style={{ flex: 1, marginRight: 8 }}>
