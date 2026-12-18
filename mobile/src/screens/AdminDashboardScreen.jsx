@@ -541,8 +541,7 @@ export default function AdminDashboardScreen({ navigation }) {
               subtitle="Live POS & repair collections"
               data={charts.dailySalesChart || []}
               lineColor="#0A192F"
-              fillColor="rgba(37, 99, 235, 0.10)"
-              badge="7D GRAPH"
+              fillColor="rgba(10, 25, 47, 0.12)"
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -550,9 +549,8 @@ export default function AdminDashboardScreen({ navigation }) {
               title="Monthly Revenue (6 Months)"
               subtitle="6-month revenue trajectory"
               data={charts.monthlyRevenueChart || []}
-              lineColor="#4F46E5"
-              fillColor="rgba(79, 70, 229, 0.10)"
-              badge="6M TREND"
+              lineColor="#C6A96B"
+              fillColor="rgba(198, 169, 107, 0.18)"
             />
           </View>
         </View>
@@ -595,8 +593,8 @@ export default function AdminDashboardScreen({ navigation }) {
             title={chartTab === 'daily' ? 'Daily Sales (Last 7 Days)' : 'Monthly Revenue (6 Months)'}
             subtitle={chartTab === 'daily' ? 'Live POS & repair collections' : '6-month revenue trajectory'}
             data={chartTab === 'daily' ? charts.dailySalesChart || [] : charts.monthlyRevenueChart || []}
-            lineColor={chartTab === 'daily' ? '#0A192F' : '#4F46E5'}
-            badge={chartTab === 'daily' ? '7D GRAPH' : '6M TREND'}
+            lineColor={chartTab === 'daily' ? '#0A192F' : '#C6A96B'}
+            fillColor={chartTab === 'daily' ? 'rgba(10, 25, 47, 0.12)' : 'rgba(198, 169, 107, 0.18)'}
           />
         </View>
       )}
