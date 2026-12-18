@@ -422,7 +422,7 @@ export default function InventoryScreen({ navigation }) {
             {products.length === 0 ? (
               <EmptyState title="No accessories found" />
             ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Platform.OS === 'web' ? 12 : 10 }}>
                 {products.map((item) => {
                   const isLow = item.availableQuantity <= item.minimumStockLevel;
                   const unitProfit =
@@ -438,22 +438,22 @@ export default function InventoryScreen({ navigation }) {
                           : undefined
                       }
                       style={{
-                        width: Platform.OS === 'web' ? 245 : '48%',
+                        width: Platform.OS === 'web' ? 210 : '48.3%',
                         marginBottom: 0,
-                        padding: 12,
-                        borderRadius: 16,
-                        borderColor: '#E2E8F0',
+                        padding: Platform.OS === 'web' ? 10 : 9,
+                        borderRadius: 14,
+                        borderColor: '#DCD7CD',
                       }}
                     >
                       <View
                         style={{
                           position: 'relative',
-                          marginBottom: 10,
-                          backgroundColor: '#F8FAFC',
-                          borderRadius: 12,
-                          padding: 10,
+                          marginBottom: 7,
+                          backgroundColor: '#F7F5F0',
+                          borderRadius: 10,
+                          padding: Platform.OS === 'web' ? 8 : 6,
                           borderWidth: 1,
-                          borderColor: '#F1F5F9',
+                          borderColor: '#EAE7DF',
                         }}
                       >
                         {item.image?.url ? (
@@ -461,8 +461,8 @@ export default function InventoryScreen({ navigation }) {
                             source={{ uri: item.image.url }}
                             style={{
                               width: '100%',
-                              height: Platform.OS === 'web' ? 132 : 84,
-                              marginTop: Platform.OS === 'web' ? 0 : 20,
+                              height: Platform.OS === 'web' ? 102 : 62,
+                              marginTop: Platform.OS === 'web' ? 0 : 16,
                               borderRadius: 8,
                             }}
                             resizeMode="contain"
@@ -471,14 +471,14 @@ export default function InventoryScreen({ navigation }) {
                           <View
                             style={{
                               width: '100%',
-                              height: Platform.OS === 'web' ? 132 : 84,
-                              marginTop: Platform.OS === 'web' ? 0 : 20,
+                              height: Platform.OS === 'web' ? 102 : 62,
+                              marginTop: Platform.OS === 'web' ? 0 : 16,
                               borderRadius: 8,
                               alignItems: 'center',
                               justifyContent: 'center',
                             }}
                           >
-                            <Ionicons name="cube-outline" size={30} color="#94A3B8" />
+                            <Ionicons name="cube-outline" size={24} color="#94A3B8" />
                           </View>
                         )}
                         {Platform.OS === 'web' ? (
@@ -525,17 +525,17 @@ export default function InventoryScreen({ navigation }) {
 
                       <Text
                         style={{
-                          fontSize: Platform.OS === 'web' ? 13.5 : 12.5,
+                          fontSize: Platform.OS === 'web' ? 12.5 : 11.5,
                           fontWeight: '700',
-                          color: '#0F172A',
+                          color: '#0A192F',
                           textTransform: 'capitalize',
                           letterSpacing: -0.2,
                         }}
-                        numberOfLines={2}
+                        numberOfLines={1}
                       >
                         {item.name}
                       </Text>
-                      <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
+                      <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
                         {item.compatibleModel ? `Fits: ${item.compatibleModel}` : `SKU: ${item.sku}`}
                       </Text>
                       {isAdmin && item.purchasePrice !== undefined ? (
@@ -568,25 +568,19 @@ export default function InventoryScreen({ navigation }) {
 
                       <View
                         style={{
-                          flexDirection: Platform.OS === 'web' ? 'row' : 'column',
+                          flexDirection: 'row',
                           justifyContent: 'space-between',
-                          alignItems: Platform.OS === 'web' ? 'center' : 'stretch',
-                          gap: Platform.OS === 'web' ? 0 : 8,
-                          marginTop: 10,
-                          paddingTop: 9,
+                          alignItems: 'center',
+                          marginTop: 7,
+                          paddingTop: 7,
                           borderTopWidth: 1,
                           borderTopColor: '#EAE7DF',
                         }}
                       >
-                        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                          <View>
-                            <Text style={{ fontSize: 9, color: '#64748B', fontWeight: '700', letterSpacing: 0.5 }}>PRICE</Text>
-                            <Text style={{ fontSize: 16, fontWeight: '800', color: '#0A192F' }}>
-                              ₹{item.sellingPrice}
-                            </Text>
-                          </View>
-                        </View>
-                        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: Platform.OS === 'web' ? 'flex-end' : 'space-between' }}>
+                        <Text style={{ fontSize: Platform.OS === 'web' ? 15 : 14, fontWeight: '800', color: '#0A192F' }}>
+                          ₹{item.sellingPrice}
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
                           {Platform.OS === 'web' && item.availableQuantity > 0 ? (
                             <TouchableOpacity
                               onPress={() =>
@@ -594,15 +588,15 @@ export default function InventoryScreen({ navigation }) {
                               }
                               style={{
                                 backgroundColor: '#0A192F',
-                                paddingHorizontal: 9,
-                                paddingVertical: 6,
-                                borderRadius: 8,
+                                paddingHorizontal: 8,
+                                paddingVertical: 5,
+                                borderRadius: 7,
                                 flexDirection: 'row',
                                 alignItems: 'center',
                               }}
                             >
-                              <Ionicons name="cart-outline" size={12} color="#C6A96B" />
-                              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginLeft: 3 }}>
+                              <Ionicons name="cart-outline" size={11} color="#C6A96B" />
+                              <Text style={{ color: '#FFFFFF', fontSize: 10.5, fontWeight: '700', marginLeft: 3 }}>
                                 Sell
                               </Text>
                             </TouchableOpacity>
@@ -612,60 +606,56 @@ export default function InventoryScreen({ navigation }) {
                               style={{
                                 flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'space-between',
-                                flex: Platform.OS === 'web' ? undefined : 1,
                                 backgroundColor: '#F7F5F0',
                                 borderWidth: 1,
                                 borderColor: '#DCD7CD',
-                                borderRadius: 8,
-                                padding: 3,
-                                gap: 4,
+                                borderRadius: 7,
+                                padding: 2,
+                                gap: 3,
                               }}
                             >
                               <TouchableOpacity
                                 onPress={() => handleRestock(item._id, -1)}
                                 style={{
                                   backgroundColor: '#FFFFFF',
-                                  width: Platform.OS === 'web' ? 24 : 32,
-                                  height: 26,
-                                  borderRadius: 6,
+                                  width: 22,
+                                  height: 22,
+                                  borderRadius: 5,
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                 }}
                               >
-                                <Text style={{ fontWeight: '700', color: '#0A192F', fontSize: 13 }}>-</Text>
+                                <Text style={{ fontWeight: '700', color: '#0A192F', fontSize: 12 }}>-</Text>
                               </TouchableOpacity>
                               <TouchableOpacity
                                 onPress={() => handleRestock(item._id, 1)}
                                 style={{
                                   backgroundColor: '#0A192F',
-                                  width: Platform.OS === 'web' ? 24 : 32,
-                                  height: 26,
-                                  borderRadius: 6,
+                                  width: 22,
+                                  height: 22,
+                                  borderRadius: 5,
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                 }}
                               >
-                                <Text style={{ fontWeight: '700', color: '#C6A96B', fontSize: 13 }}>+</Text>
+                                <Text style={{ fontWeight: '700', color: '#C6A96B', fontSize: 12 }}>+</Text>
                               </TouchableOpacity>
                             </View>
                           ) : (
                             <TouchableOpacity
                               onPress={() => handleRequestRestock(item)}
                               style={{
-                                flex: Platform.OS === 'web' ? undefined : 1,
                                 backgroundColor: isLow ? '#E11D48' : '#0A192F',
-                                paddingHorizontal: 10,
-                                paddingVertical: 7,
-                                borderRadius: 9,
+                                paddingHorizontal: 8,
+                                paddingVertical: 5,
+                                borderRadius: 7,
                                 flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
                               }}
                             >
-                              <Ionicons name="notifications-outline" size={12} color={isLow ? '#FFFFFF' : '#C6A96B'} />
-                              <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '700', marginLeft: 5 }}>
-                                Restock Alert
+                              <Ionicons name="notifications-outline" size={11} color={isLow ? '#FFFFFF' : '#C6A96B'} />
+                              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700', marginLeft: 3 }}>
+                                Restock
                               </Text>
                             </TouchableOpacity>
                           )}
