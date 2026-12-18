@@ -42,6 +42,10 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    commonDivisions: {
+      accessories: { type: Boolean, default: true },
+      service: { type: Boolean, default: true },
+    },
     joiningDate: {
       type: Date,
       default: Date.now,

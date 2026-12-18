@@ -21,8 +21,15 @@ export const AuthProvider = ({ children }) => {
         const storedToken = await AsyncStorage.getItem('erp_token');
         const storedUser = await AsyncStorage.getItem('erp_user');
         if (storedToken && storedUser) {
+          const parsedUser = JSON.parse(storedUser);
           setToken(storedToken);
-          setUser(JSON.parse(storedUser));
+          setUser(parsedUser);
+          if (parsedUser?.commonDivisions) {
+            setCommonDivisions({
+              accessories: parsedUser.commonDivisions.accessories !== false,
+              service: parsedUser.commonDivisions.service !== false,
+            });
+          }
         }
         const storedDivs = await AsyncStorage.getItem('erp_common_divisions');
         if (storedDivs) {
@@ -50,6 +57,12 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem('erp_user', JSON.stringify(userData));
     setToken(newToken);
     setUser(userData);
+    if (userData?.commonDivisions) {
+      setCommonDivisions({
+        accessories: userData.commonDivisions.accessories !== false,
+        service: userData.commonDivisions.service !== false,
+      });
+    }
     return userData;
   };
 
@@ -60,6 +73,12 @@ export const AuthProvider = ({ children }) => {
     await AsyncStorage.setItem('erp_user', JSON.stringify(userData));
     setToken(newToken);
     setUser(userData);
+    if (userData?.commonDivisions) {
+      setCommonDivisions({
+        accessories: userData.commonDivisions.accessories !== false,
+        service: userData.commonDivisions.service !== false,
+      });
+    }
     return userData;
   };
 
@@ -78,8 +97,9 @@ export const AuthProvider = ({ children }) => {
     setCommonDivisions(next);
     try {
       await AsyncStorage.setItem('erp_common_divisions', JSON.stringify(next));
+      await apiClient.put('/auth/profile', { commonDivisions: next });
     } catch {
-      // ignore storage error
+      // ignore storage/network error
     }
     return true;
   };

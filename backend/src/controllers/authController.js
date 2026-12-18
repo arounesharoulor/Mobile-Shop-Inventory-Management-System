@@ -149,6 +149,7 @@ const login = async (req, res, next) => {
         phone: user.phone,
         address: user.address || '',
         shopNotes: user.shopNotes || '',
+        commonDivisions: user.commonDivisions || { accessories: true, service: true },
         role: user.role,
         isActive: user.isActive,
         joiningDate: user.joiningDate,
@@ -208,7 +209,7 @@ const changePassword = async (req, res, next) => {
 // @access  Private
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, phone, email, address, shopNotes } = req.body;
+    const { name, phone, email, address, shopNotes, commonDivisions } = req.body;
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
@@ -224,6 +225,12 @@ const updateProfile = async (req, res, next) => {
     if (phone !== undefined && phone.trim()) user.phone = phone.trim();
     if (address !== undefined) user.address = String(address).trim();
     if (shopNotes !== undefined) user.shopNotes = String(shopNotes).trim();
+    if (commonDivisions && typeof commonDivisions === 'object') {
+      user.commonDivisions = {
+        accessories: commonDivisions.accessories !== false,
+        service: commonDivisions.service !== false,
+      };
+    }
 
     await user.save();
 
@@ -238,6 +245,7 @@ const updateProfile = async (req, res, next) => {
         phone: user.phone,
         address: user.address || '',
         shopNotes: user.shopNotes || '',
+        commonDivisions: user.commonDivisions || { accessories: true, service: true },
         role: user.role,
         isActive: user.isActive,
         joiningDate: user.joiningDate,
