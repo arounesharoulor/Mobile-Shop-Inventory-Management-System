@@ -38,6 +38,15 @@ const register = async (req, res, next) => {
     }
 
     const assignedRole = ['admin', 'employee'].includes(role) ? role : 'employee';
+    if (assignedRole === 'admin') {
+      const existingAdmin = await User.exists({ role: 'admin' });
+      if (existingAdmin) {
+        return res.status(403).json({
+          success: false,
+          message: 'An Admin account already exists. Only one Admin is allowed.',
+        });
+      }
+    }
     const user = await User.create({
       name: name.trim(),
       email: email.toLowerCase().trim(),
@@ -192,4 +201,16 @@ const changePassword = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, getMe, changePassword };
+// @desc    Check if an Admin account already exists
+// @route   GET /api/auth/admin-exists
+// @access  Public
+const adminExists = async (req, res, next) => {
+  try {
+    const exists = Boolean(await User.exists({ role: 'admin' }));
+    res.json({ success: true, exists });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { register, login, getMe, changePassword, adminExists };

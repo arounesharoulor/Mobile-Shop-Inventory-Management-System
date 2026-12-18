@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { extractErrorMessage } from '../api/client';
+import apiClient, { extractErrorMessage } from '../api/client';
 import { InputField, PrimaryButton } from '../components/UI';
 
 const FEATURES = [
@@ -49,12 +49,33 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState('admin');
+  const [adminLocked, setAdminLocked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const checkAdminExists = async () => {
+    try {
+      const res = await apiClient.get('/auth/admin-exists');
+      const exists = Boolean(res?.data?.exists);
+      setAdminLocked(exists);
+      if (exists) {
+        setRole('employee');
+      }
+    } catch {
+      // ignore network check errors
+    }
+  };
+
+  useEffect(() => {
+    checkAdminExists();
+  }, []);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setRegStep(1);
+    if (nextMode === 'register') {
+      checkAdminExists();
+    }
   };
 
   const handleNextStep = () => {
@@ -465,53 +486,75 @@ export default function LoginScreen() {
             ) : (
               <>
                 {/* Admin / Employee Role Tab Switch */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    backgroundColor: '#EAE7DF',
-                    padding: 3,
-                    borderRadius: 10,
-                    marginBottom: 12,
-                  }}
-                >
-                  {[
-                    ['admin', 'Admin Login', 'shield-checkmark-outline'],
-                    ['employee', 'Common Login', 'storefront-outline'],
-                  ].map(([r, label, icon]) => {
-                    const selected = role === r;
-                    return (
-                      <TouchableOpacity
-                        key={r}
-                        onPress={() => setRole(r)}
-                        style={{
-                          flex: 1,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          paddingVertical: 7,
-                          borderRadius: 8,
-                          backgroundColor: selected ? '#0A192F' : 'transparent',
-                        }}
-                      >
-                        <Ionicons
-                          name={icon}
-                          size={14}
-                          color={selected ? '#C6A96B' : '#172C48'}
-                        />
-                        <Text
+                {adminLocked ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      backgroundColor: '#F7F1E3',
+                      borderWidth: 1,
+                      borderColor: '#E5D5B0',
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
+                      borderRadius: 10,
+                      marginBottom: 12,
+                      gap: 7,
+                    }}
+                  >
+                    <Ionicons name="storefront-outline" size={15} color="#0A192F" />
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0A192F', flex: 1 }}>
+                      Shop Common Login (Admin account already exists)
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#EAE7DF',
+                      padding: 3,
+                      borderRadius: 10,
+                      marginBottom: 12,
+                    }}
+                  >
+                    {[
+                      ['admin', 'Admin Login', 'shield-checkmark-outline'],
+                      ['employee', 'Common Login', 'storefront-outline'],
+                    ].map(([r, label, icon]) => {
+                      const selected = role === r;
+                      return (
+                        <TouchableOpacity
+                          key={r}
+                          onPress={() => setRole(r)}
                           style={{
-                            fontSize: 12,
-                            fontWeight: selected ? '700' : '600',
-                            color: selected ? '#FFFFFF' : '#172C48',
-                            marginLeft: 5,
+                            flex: 1,
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            paddingVertical: 7,
+                            borderRadius: 8,
+                            backgroundColor: selected ? '#0A192F' : 'transparent',
                           }}
                         >
-                          {label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                          <Ionicons
+                            name={icon}
+                            size={14}
+                            color={selected ? '#C6A96B' : '#172C48'}
+                          />
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              fontWeight: selected ? '700' : '600',
+                              color: selected ? '#FFFFFF' : '#172C48',
+                              marginLeft: 5,
+                            }}
+                          >
+                            {label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
 
                 {/* 2-Step Register Progress Header */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
