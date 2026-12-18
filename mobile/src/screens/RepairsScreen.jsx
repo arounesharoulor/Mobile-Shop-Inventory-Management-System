@@ -197,7 +197,7 @@ export default function RepairsScreen() {
           <TouchableOpacity
             onPress={() => setModalVisible(true)}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 9,
@@ -244,7 +244,7 @@ export default function RepairsScreen() {
         </View>
 
         {repairTab === 'used_mobile' ? (
-          <View style={{ backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 10, padding: 10, marginBottom: 10 }}>
+          <View style={{ backgroundColor: '#F7F1E3', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 10, padding: 10, marginBottom: 10 }}>
             <Text style={{ fontSize: 11.5, color: '#1E40AF', fontWeight: '600' }}>
               Vendor phones under repair: Tap any order and set status to Completed when fixed — it automatically moves to Ready for Sale in Inventory & POS.
             </Text>
@@ -488,7 +488,7 @@ export default function RepairsScreen() {
           <Text style={{ fontSize: 11.5, color: '#64748B', marginTop: 2 }}>
             {statusModal?.repairId} • {statusModal?.isCustomerOwned ? 'Customer Phone' : 'Used Mobile for Resale'}
           </Text>
-          <Text style={{ fontSize: 11.5, color: '#18181B', fontWeight: '600', marginTop: 6 }}>
+          <Text style={{ fontSize: 11.5, color: '#0A192F', fontWeight: '600', marginTop: 6 }}>
             {statusModal?.isCustomerOwned
               ? 'Tip: Tap Completed when fixed, then Delivered when returned to the customer.'
               : isAdmin
@@ -522,8 +522,8 @@ export default function RepairsScreen() {
                   borderRadius: 9,
                   borderWidth: 1,
                   opacity: disabled ? 0.45 : 1,
-                  backgroundColor: selectedStatus === st ? '#18181B' : '#F8FAFC',
-                  borderColor: selectedStatus === st ? '#18181B' : '#CBD5E1',
+                  backgroundColor: selectedStatus === st ? '#0A192F' : '#F8FAFC',
+                  borderColor: selectedStatus === st ? '#0A192F' : '#CBD5E1',
                 }}
               >
                 <Text

@@ -496,7 +496,7 @@ export default function POSScreen({ route, navigation }) {
                           borderTopColor: '#F1F5F9',
                         }}
                       >
-                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#18181B' }}>
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>
                           ₹{p.sellingPrice}
                         </Text>
                         <View
@@ -547,7 +547,7 @@ export default function POSScreen({ route, navigation }) {
                     ) : null}
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#18181B' }}>
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0A192F' }}>
                       ₹{m.expectedSellingPrice || 0}
                     </Text>
                     <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
@@ -684,7 +684,7 @@ export default function POSScreen({ route, navigation }) {
                       setPaidAmount(String(totalAmount));
                     }}
                   >
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#18181B' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#0A192F' }}>
                       Match Total (₹{totalAmount})
                     </Text>
                   </TouchableOpacity>
@@ -710,8 +710,8 @@ export default function POSScreen({ route, navigation }) {
                       paddingVertical: 5,
                       borderRadius: 7,
                       borderWidth: 1,
-                      backgroundColor: paymentMethod === pm ? '#18181B' : '#FFFFFF',
-                      borderColor: paymentMethod === pm ? '#18181B' : '#CBD5E1',
+                      backgroundColor: paymentMethod === pm ? '#0A192F' : '#FFFFFF',
+                      borderColor: paymentMethod === pm ? '#0A192F' : '#CBD5E1',
                     }}
                   >
                     <Text style={{ fontSize: 11, fontWeight: paymentMethod === pm ? '600' : '400', color: paymentMethod === pm ? '#FFFFFF' : '#334155' }}>

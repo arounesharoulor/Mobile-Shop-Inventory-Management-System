@@ -313,7 +313,7 @@ export default function InventoryScreen({ navigation }) {
               <TouchableOpacity
                 onPress={() => setAddModal(true)}
                 style={{
-                  backgroundColor: '#18181B',
+                  backgroundColor: '#0A192F',
                   paddingHorizontal: 12,
                   paddingVertical: 7,
                   borderRadius: 9,
@@ -588,7 +588,7 @@ export default function InventoryScreen({ navigation }) {
                                 navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
                               }
                               style={{
-                                backgroundColor: '#18181B',
+                                backgroundColor: '#0A192F',
                                 paddingHorizontal: 9,
                                 paddingVertical: 6,
                                 borderRadius: 8,
@@ -673,7 +673,7 @@ export default function InventoryScreen({ navigation }) {
             ListHeaderComponent={
               <View
                 style={{
-                  backgroundColor: '#FEF3C7',
+                  backgroundColor: '#F7F1E3',
                   borderWidth: 1,
                   borderColor: '#BFDBFE',
                   borderRadius: 10,
@@ -716,7 +716,7 @@ export default function InventoryScreen({ navigation }) {
                               setPriceModal(item);
                             }}
                             style={{
-                              backgroundColor: '#18181B',
+                              backgroundColor: '#0A192F',
                               paddingHorizontal: 9,
                               paddingVertical: 5,
                               borderRadius: 8,
@@ -820,14 +820,14 @@ export default function InventoryScreen({ navigation }) {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: '#FEF3C7',
+              backgroundColor: '#F7F1E3',
               paddingHorizontal: 10,
               paddingVertical: 5,
               borderRadius: 8,
             }}
           >
-            <Ionicons name="add-circle-outline" size={14} color="#18181B" />
-            <Text style={{ fontSize: 11, fontWeight: '600', color: '#18181B', marginLeft: 4 }}>
+            <Ionicons name="add-circle-outline" size={14} color="#0A192F" />
+            <Text style={{ fontSize: 11, fontWeight: '600', color: '#0A192F', marginLeft: 4 }}>
               Add Another Model
             </Text>
           </TouchableOpacity>
@@ -931,7 +931,7 @@ export default function InventoryScreen({ navigation }) {
               <Ionicons
                 name={v.imageUrl ? 'checkmark-circle' : 'camera-outline'}
                 size={16}
-                color={v.imageUrl ? '#059669' : '#18181B'}
+                color={v.imageUrl ? '#059669' : '#0A192F'}
               />
               <Text style={{ fontSize: 11, fontWeight: '600', color: v.imageUrl ? '#065F46' : '#1E293B' }}>
                 {uploadingIdx === idx

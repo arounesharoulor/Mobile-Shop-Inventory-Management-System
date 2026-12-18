@@ -94,19 +94,19 @@ export default function AdminDashboardScreen({ navigation }) {
       {/* Executive Hero Card */}
       <View
         style={{
-          backgroundColor: '#09090B',
+          backgroundColor: '#0A192F',
           ...(isWeb
-            ? { backgroundImage: 'linear-gradient(135deg, #09090B 0%, #18181B 60%, #27272A 100%)' }
+            ? { backgroundImage: 'linear-gradient(135deg, #0A192F 0%, #172C48 100%)' }
             : {}),
           borderRadius: isWeb ? 20 : 16,
           padding: isWeb ? 24 : 16,
           marginBottom: isWeb ? 18 : 16,
           borderWidth: 1,
-          borderColor: '#27272A',
+          borderColor: '#172C48',
           overflow: 'hidden',
           ...(isWeb
             ? {
-                shadowColor: '#09090B',
+                shadowColor: '#0A192F',
                 shadowOffset: { width: 0, height: 8 },
                 shadowOpacity: 0.16,
                 shadowRadius: 16,
@@ -126,7 +126,7 @@ export default function AdminDashboardScreen({ navigation }) {
             width: 170,
             height: 170,
             borderRadius: 85,
-            backgroundColor: 'rgba(217, 119, 6, 0.16)',
+            backgroundColor: 'rgba(198, 169, 107, 0.15)',
           }}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -134,15 +134,15 @@ export default function AdminDashboardScreen({ navigation }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
               <View
                 style={{
-                  backgroundColor: 'rgba(217, 119, 6, 0.22)',
+                  backgroundColor: '#172C48',
                   borderWidth: 1,
-                  borderColor: 'rgba(245, 158, 11, 0.42)',
+                  borderColor: 'rgba(198, 169, 107, 0.45)',
                   paddingHorizontal: 8,
                   paddingVertical: 3,
                   borderRadius: 999,
                 }}
               >
-                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9, fontWeight: '700', color: '#FDE68A' }}>
+                <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9, fontWeight: '700', color: '#C6A96B' }}>
                   ADMIN
                 </Text>
               </View>
@@ -254,12 +254,12 @@ export default function AdminDashboardScreen({ navigation }) {
         {isWeb ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {[
-              { label: 'POS Billing', icon: 'cart-outline', bg: '#D97706', onPress: () => navigation.navigate('POS') },
-              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#27272A', onPress: () => goToModule('Invoices') },
-              { label: 'Customers', icon: 'people-outline', bg: '#27272A', onPress: () => goToModule('Customers') },
-              { label: 'Vendors', icon: 'business-outline', bg: '#27272A', onPress: () => goToModule('Vendors') },
-              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#27272A', onPress: () => navigation.navigate('Finance') },
-              { label: 'Settings', icon: 'settings-outline', bg: '#27272A', onPress: () => goToModule('Settings') },
+              { label: 'POS Billing', icon: 'cart-outline', bg: '#C6A96B', fg: '#0A192F', onPress: () => navigation.navigate('POS') },
+              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Invoices') },
+              { label: 'Customers', icon: 'people-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Customers') },
+              { label: 'Vendors', icon: 'business-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Vendors') },
+              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate('Finance') },
+              { label: 'Settings', icon: 'settings-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Settings') },
             ].map((btn) => (
               <TouchableOpacity
                 key={btn.label}
@@ -273,8 +273,8 @@ export default function AdminDashboardScreen({ navigation }) {
                   alignItems: 'center',
                 }}
               >
-                <Ionicons name={btn.icon} size={14} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
+                <Ionicons name={btn.icon} size={14} color={btn.fg} />
+                <Text style={{ color: btn.fg, fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
                   {btn.label}
                 </Text>
               </TouchableOpacity>
@@ -288,11 +288,11 @@ export default function AdminDashboardScreen({ navigation }) {
             contentContainerStyle={{ gap: 8 }}
           >
             {[
-              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#D97706', onPress: () => goToModule('Invoices') },
-              { label: 'Customers', icon: 'people-outline', bg: '#27272A', onPress: () => goToModule('Customers') },
-              { label: 'Vendors', icon: 'business-outline', bg: '#27272A', onPress: () => goToModule('Vendors') },
-              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#27272A', onPress: () => navigation.navigate('Finance') },
-              { label: 'Settings', icon: 'settings-outline', bg: '#27272A', onPress: () => goToModule('Settings') },
+              { label: 'Stored Bills', icon: 'receipt-outline', bg: '#C6A96B', fg: '#0A192F', onPress: () => goToModule('Invoices') },
+              { label: 'Customers', icon: 'people-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Customers') },
+              { label: 'Vendors', icon: 'business-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Vendors') },
+              { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate('Finance') },
+              { label: 'Settings', icon: 'settings-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Settings') },
             ].map((btn) => (
               <TouchableOpacity
                 key={btn.label}
@@ -306,8 +306,8 @@ export default function AdminDashboardScreen({ navigation }) {
                   alignItems: 'center',
                 }}
               >
-                <Ionicons name={btn.icon} size={13} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '500', marginLeft: 5 }}>
+                <Ionicons name={btn.icon} size={13} color={btn.fg} />
+                <Text style={{ color: btn.fg, fontSize: 11, fontWeight: '600', marginLeft: 5 }}>
                   {btn.label}
                 </Text>
               </TouchableOpacity>
@@ -385,7 +385,7 @@ export default function AdminDashboardScreen({ navigation }) {
         >
           {[
             { title: 'Vendor Dues', value: fmt(kpis.vendorOutstandingPayments), color: '#D97706', bg: '#FFFBEB', icon: 'business-outline', onPress: () => goToModule('Vendors') },
-            { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#18181B', bg: '#FEF3C7', icon: 'headset-outline' },
+            { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
             { title: 'Mobiles (Buy/Sell)', value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`, color: '#059669', bg: '#ECFDF5', icon: 'phone-portrait-outline' },
             { title: 'Repairs (Open/All)', value: `${kpis.pendingRepairOrders || 0} / ${kpis.totalRepairOrders || 0}`, color: '#E11D48', bg: '#FFF1F2', icon: 'construct-outline', onPress: () => navigation.navigate('Repairs') },
           ].map((item) => (
@@ -424,7 +424,7 @@ export default function AdminDashboardScreen({ navigation }) {
               title="Daily Sales (Last 7 Days)"
               subtitle="Live POS & repair collections"
               data={charts.dailySalesChart || []}
-              lineColor="#18181B"
+              lineColor="#0A192F"
               fillColor="rgba(37, 99, 235, 0.10)"
               badge="7D GRAPH"
             />
@@ -479,7 +479,7 @@ export default function AdminDashboardScreen({ navigation }) {
             title={chartTab === 'daily' ? 'Daily Sales (Last 7 Days)' : 'Monthly Revenue (6 Months)'}
             subtitle={chartTab === 'daily' ? 'Live POS & repair collections' : '6-month revenue trajectory'}
             data={chartTab === 'daily' ? charts.dailySalesChart || [] : charts.monthlyRevenueChart || []}
-            lineColor={chartTab === 'daily' ? '#18181B' : '#4F46E5'}
+            lineColor={chartTab === 'daily' ? '#0A192F' : '#4F46E5'}
             badge={chartTab === 'daily' ? '7D GRAPH' : '6M TREND'}
           />
         </View>
@@ -504,7 +504,7 @@ export default function AdminDashboardScreen({ navigation }) {
         {/* Segmented Composition Bar */}
         <View style={{ flexDirection: 'row', height: 10, borderRadius: 999, overflow: 'hidden', backgroundColor: '#F1F5F9', marginBottom: 14, gap: 2 }}>
           {profitStreams.map((stream, idx) => {
-            const palette = ['#18181B', '#7C3AED', '#059669'];
+            const palette = ['#0A192F', '#7C3AED', '#059669'];
             const posVal = Math.max(0, stream.value || 0);
             const sharePct = (posVal / totalPositiveProfit) * 100;
             if (sharePct <= 0) return null;
@@ -524,7 +524,7 @@ export default function AdminDashboardScreen({ navigation }) {
         <View style={{ flexDirection: isWeb ? 'row' : 'column', gap: isWeb ? 10 : 8 }}>
           {profitStreams.map((stream, idx) => {
             const meta = [
-              { color: '#18181B', bg: '#FEF3C7', icon: 'headset-outline' },
+              { color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
               { color: '#4F46E5', bg: '#EEF2FF', icon: 'phone-portrait-outline' },
               { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
             ][idx % 3];
@@ -669,7 +669,7 @@ export default function AdminDashboardScreen({ navigation }) {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }}>Net Profit:</Text>
-            <Text style={{ fontSize: 12, fontWeight: isWeb ? '800' : '700', color: (kpis.netProfit || 0) >= 0 ? '#18181B' : '#E11D48' }}>
+            <Text style={{ fontSize: 12, fontWeight: isWeb ? '800' : '700', color: (kpis.netProfit || 0) >= 0 ? '#0A192F' : '#E11D48' }}>
               {fmt(kpis.netProfit)}
             </Text>
           </View>

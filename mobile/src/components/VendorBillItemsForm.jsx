@@ -84,14 +84,14 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: '#FEF3C7',
+            backgroundColor: '#F7F1E3',
             paddingHorizontal: 9,
             paddingVertical: 4,
             borderRadius: 7,
           }}
         >
-          <Ionicons name="add-circle-outline" size={13} color="#18181B" />
-          <Text style={{ fontSize: 11, fontWeight: '500', color: '#18181B', marginLeft: 4 }}>
+          <Ionicons name="add-circle-outline" size={13} color="#0A192F" />
+          <Text style={{ fontSize: 11, fontWeight: '500', color: '#0A192F', marginLeft: 4 }}>
             Add Material
           </Text>
         </TouchableOpacity>

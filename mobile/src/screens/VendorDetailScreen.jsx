@@ -249,7 +249,7 @@ export default function VendorDetailScreen({ route }) {
           <TouchableOpacity
             onPress={openBillModal}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 9,
@@ -284,7 +284,7 @@ export default function VendorDetailScreen({ route }) {
                     {b.materialCategory || 'Parts & Accessories'}
                   </Text>
                   {b.billNumber ? (
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#18181B' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#0A192F' }}>
                       #{b.billNumber}
                     </Text>
                   ) : null}
@@ -314,7 +314,7 @@ export default function VendorDetailScreen({ route }) {
                       style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' }}
                       resizeMode="cover"
                     />
-                    <Text style={{ fontSize: 10, color: '#18181B', textAlign: 'center', marginTop: 2, fontWeight: '600' }}>
+                    <Text style={{ fontSize: 10, color: '#0A192F', textAlign: 'center', marginTop: 2, fontWeight: '600' }}>
                       View Bill
                     </Text>
                   </TouchableOpacity>
@@ -455,7 +455,7 @@ export default function VendorDetailScreen({ route }) {
           <Ionicons
             name={billForm.billImageUrl ? 'checkmark-circle' : 'cloud-upload-outline'}
             size={20}
-            color={billForm.billImageUrl ? '#059669' : '#18181B'}
+            color={billForm.billImageUrl ? '#059669' : '#0A192F'}
           />
           <Text
             style={{

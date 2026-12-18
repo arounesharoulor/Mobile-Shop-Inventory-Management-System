@@ -53,16 +53,16 @@ const getInvoiceOrderMeta = (inv) => {
       key: 'accessories',
       label: 'Mobile & Accessories',
       orderId: inv.sale?.saleId || '',
-      bg: '#FEF3C7',
-      fg: '#09090B',
+      bg: '#F7F1E3',
+      fg: '#172C48',
     };
   }
   return {
     key: 'accessories',
     label: 'Accessories / POS',
     orderId: inv.sale?.saleId || '',
-    bg: '#FEF3C7',
-    fg: '#09090B',
+    bg: '#F7F1E3',
+    fg: '#172C48',
   };
 };
 
@@ -223,7 +223,7 @@ export default function InvoicesScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, marginRight: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#18181B' }}>{item.invoiceNumber}</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#0A192F' }}>{item.invoiceNumber}</Text>
                       <View style={{ backgroundColor: meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
                         <Text style={{ fontSize: 9.5, fontWeight: '700', color: meta.fg }}>
                           {meta.label}{meta.orderId ? ` • ${meta.orderId}` : ''}

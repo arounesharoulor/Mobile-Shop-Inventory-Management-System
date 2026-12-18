@@ -18,7 +18,7 @@ import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-nativ
 export const ScreenWrapper = ({ children, scrollable = false }) => {
   const wrapperStyle = {
     flex: 1,
-    backgroundColor: '#F6F5F1',
+    backgroundColor: '#EAE7DF',
   };
   if (scrollable) {
     return (
@@ -82,13 +82,13 @@ export const Card = ({ children, style = {}, onPress }) => {
       borderRadius: isWeb ? 16 : 14,
       padding: isWeb ? 18 : 12,
       borderWidth: 1,
-      borderColor: '#E4E4E7',
+      borderColor: '#DCD7CD',
       marginBottom: isWeb ? 14 : 9,
       ...(isWeb
         ? {
-            shadowColor: '#09090B',
+            shadowColor: '#0A192F',
             shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.04,
+            shadowOpacity: 0.05,
             shadowRadius: 8,
           }
         : {
@@ -133,12 +133,12 @@ export const Card = ({ children, style = {}, onPress }) => {
 
 export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress, style = {} }) => {
   const palette = {
-    blue: { bg: '#FEF3C7', border: '#FDE68A', fg: '#B45309', accent: '#D97706' },
+    blue: { bg: '#F7F1E3', border: '#E5D5B0', fg: '#9A7B3E', accent: '#C6A96B' },
     emerald: { bg: '#ECFDF5', border: '#D1FAE5', fg: '#059669', accent: '#10B981' },
-    amber: { bg: '#FFFBEB', border: '#FDE68A', fg: '#D97706', accent: '#F59E0B' },
+    amber: { bg: '#F7F1E3', border: '#E5D5B0', fg: '#9A7B3E', accent: '#C6A96B' },
     rose: { bg: '#FFF1F2', border: '#FECDD3', fg: '#E11D48', accent: '#F43F5E' },
-    indigo: { bg: '#F4F4F5', border: '#E4E4E7', fg: '#18181B', accent: '#3F3F46' },
-    slate: { bg: '#F4F4F5', border: '#E4E4E7', fg: '#27272A', accent: '#52525B' },
+    indigo: { bg: '#E6ECF5', border: '#C7D3E3', fg: '#0A192F', accent: '#172C48' },
+    slate: { bg: '#E6ECF5', border: '#C7D3E3', fg: '#172C48', accent: '#0A192F' },
   };
   const p = palette[color] || palette.blue;
   const isWeb = Platform.OS === 'web';
@@ -278,12 +278,12 @@ export const PrimaryButton = ({
   style = {},
 }) => {
   const bgHex = {
-    primary: '#18181B',
-    gold: '#D97706',
+    primary: '#0A192F',
+    gold: '#C6A96B',
     success: '#059669',
     danger: '#E11D48',
     outline: '#FFFFFF',
-    dark: '#09090B',
+    dark: '#172C48',
   };
 
   return (
@@ -301,9 +301,9 @@ export const PrimaryButton = ({
           alignItems: 'center',
           justifyContent: 'center',
           borderWidth: variant === 'outline' ? 1 : 0,
-          borderColor: '#D4D4D8',
+          borderColor: '#D6D1C7',
           opacity: disabled || loading ? 0.65 : 1,
-          shadowColor: '#09090B',
+          shadowColor: '#0A192F',
           shadowOffset: { width: 0, height: 2 },
           shadowOpacity: variant === 'outline' ? 0 : 0.14,
           shadowRadius: 4,
@@ -459,14 +459,14 @@ export const SectionHeader = ({ title, actionLabel, onAction }) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#D97706' }} />
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#18181B' }}>
+        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#C6A96B' }} />
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#0A192F' }}>
           {title}
         </Text>
       </View>
       {actionLabel && onAction ? (
         <TouchableOpacity onPress={onAction}>
-          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#B45309' }}>
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 11.5, fontWeight: '600', color: '#172C48' }}>
             {actionLabel}
           </Text>
         </TouchableOpacity>
@@ -498,23 +498,23 @@ export const EmptyState = ({ icon = 'folder-open-outline', title, subtitle }) =>
 );
 
 export const LoadingView = ({ message = 'Loading...' }) => (
-  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F6F5F1' }}>
-    <ActivityIndicator size="large" color="#18181B" />
-    <Text style={{ fontSize: 12, color: '#71717A', marginTop: 8 }}>{message}</Text>
+  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAE7DF' }}>
+    <ActivityIndicator size="large" color="#0A192F" />
+    <Text style={{ fontSize: 12, color: '#172C48', marginTop: 8 }}>{message}</Text>
   </View>
 );
 
-export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = '#18181B' }) => {
+export const SimpleBarChart = ({ title, data = [], currency = '₹', barColor = '#0A192F' }) => {
   const maxVal = Math.max(1, ...data.map((d) => Math.abs(d.value || 0)));
   const isWeb = Platform.OS === 'web';
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 14, fontWeight: '700', color: '#18181B', flex: 1, marginRight: 8 }} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 14, fontWeight: '700', color: '#0A192F', flex: 1, marginRight: 8 }} numberOfLines={1}>
           {title}
         </Text>
-        <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
-          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: '#B45309' }}>LIVE</Text>
+        <View style={{ backgroundColor: '#172C48', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+          <Text style={{ fontSize: 10, fontWeight: isWeb ? '600' : '500', color: '#C6A96B' }}>LIVE</Text>
         </View>
       </View>
       {data.length === 0 ? (

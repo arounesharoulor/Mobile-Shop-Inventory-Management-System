@@ -122,7 +122,7 @@ export default function EmployeesScreen() {
           <TouchableOpacity
             onPress={() => setModalVisible(true)}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 12,
               paddingVertical: 8,
               borderRadius: 10,
@@ -262,12 +262,12 @@ export default function EmployeesScreen() {
                 paddingVertical: 10,
                 borderRadius: 10,
                 borderWidth: 1,
-                borderColor: form.role === r ? '#18181B' : '#CBD5E1',
-                backgroundColor: form.role === r ? '#FEF3C7' : '#F8FAFC',
+                borderColor: form.role === r ? '#0A192F' : '#CBD5E1',
+                backgroundColor: form.role === r ? '#F7F1E3' : '#F8FAFC',
                 alignItems: 'center',
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: form.role === r ? '#09090B' : '#475569' }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: form.role === r ? '#172C48' : '#475569' }}>
                 {r.toUpperCase()}
               </Text>
             </TouchableOpacity>
@@ -302,7 +302,7 @@ export default function EmployeesScreen() {
           </View>
           <View>
             <Text style={{ fontSize: 10, color: '#64748B' }}>Purchases</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#18181B' }}>
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#0A192F' }}>
               {detailModal?.metrics?.totalPurchasesRegistered || 0}
             </Text>
           </View>
@@ -317,7 +317,7 @@ export default function EmployeesScreen() {
           detailModal.activities.map((a) => (
             <View key={a._id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#18181B' }}>{a.action}</Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>{a.action}</Text>
                 <Text style={{ fontSize: 10, color: '#94A3B8' }}>
                   {new Date(a.createdAt).toLocaleString()}
                 </Text>

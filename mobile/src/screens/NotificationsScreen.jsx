@@ -48,9 +48,9 @@ export default function NotificationsScreen() {
             renderItem={({ item }) => {
               const isInvoiceAlert =
                 item.type === 'sale_invoice_generated' || item.type === 'repair_invoice_generated';
-              const accentBg = isInvoiceAlert ? '#ECFDF5' : '#FEF3C7';
+              const accentBg = isInvoiceAlert ? '#ECFDF5' : '#F7F1E3';
               const accentBorder = isInvoiceAlert ? '#6EE7B7' : '#93C5FD';
-              const titleColor = isInvoiceAlert ? '#047857' : '#09090B';
+              const titleColor = isInvoiceAlert ? '#047857' : '#172C48';
               return (
                 <Card
                   onPress={() => markRead(item._id)}

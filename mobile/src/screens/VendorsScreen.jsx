@@ -301,7 +301,7 @@ export default function VendorsScreen({ navigation }) {
             <TouchableOpacity
               onPress={openModal}
               style={{
-                backgroundColor: '#18181B',
+                backgroundColor: '#0A192F',
                 paddingHorizontal: 10,
                 paddingVertical: 7,
                 borderRadius: 8,
@@ -350,13 +350,13 @@ export default function VendorsScreen({ navigation }) {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
                       <View
                         style={{
-                          backgroundColor: '#FEF3C7',
+                          backgroundColor: '#F7F1E3',
                           paddingHorizontal: 7,
                           paddingVertical: 2,
                           borderRadius: 5,
                         }}
                       >
-                        <Text style={{ fontSize: 10, fontWeight: '500', color: '#09090B' }}>
+                        <Text style={{ fontSize: 10, fontWeight: '500', color: '#172C48' }}>
                           {item.billCount || 0} {(item.billCount || 0) === 1 ? 'Bill' : 'Bills'}
                         </Text>
                       </View>
@@ -371,7 +371,7 @@ export default function VendorsScreen({ navigation }) {
                     <StatusBadge status={item.verificationStatus} />
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
                       <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 3 }}>
-                        <Ionicons name="create-outline" size={16} color="#18181B" />
+                        <Ionicons name="create-outline" size={16} color="#0A192F" />
                       </TouchableOpacity>
                       {isAdmin ? (
                         <TouchableOpacity onPress={() => handleDelete(item)} style={{ padding: 3 }}>
@@ -517,7 +517,7 @@ export default function VendorsScreen({ navigation }) {
               <Ionicons
                 name={form.billImageUrl ? 'checkmark-circle' : 'cloud-upload-outline'}
                 size={18}
-                color={form.billImageUrl ? '#059669' : '#18181B'}
+                color={form.billImageUrl ? '#059669' : '#0A192F'}
               />
               <Text
                 style={{

@@ -8,7 +8,7 @@ export default function MoreMenuScreen({ navigation }) {
   const { user, isAdmin, logout } = useAuth();
 
   const items = [
-    { label: 'Customers', sub: 'Intake & history', icon: 'people-outline', screen: 'Customers', color: '#18181B', bg: '#FEF3C7' },
+    { label: 'Customers', sub: 'Intake & history', icon: 'people-outline', screen: 'Customers', color: '#0A192F', bg: '#F7F1E3' },
     { label: 'Inspections', sub: 'Device check', icon: 'shield-checkmark-outline', screen: 'Inspections', color: '#059669', bg: '#ECFDF5' },
     { label: 'Shop Expenses', sub: 'Snacks & bills', icon: 'wallet-outline', screen: 'Expenses', color: '#E11D48', bg: '#FFF1F2' },
     { label: 'Notifications', sub: 'Alerts & logs', icon: 'notifications-outline', screen: 'Notifications', color: '#D97706', bg: '#FFFBEB' },
@@ -42,7 +42,7 @@ export default function MoreMenuScreen({ navigation }) {
             width: 46,
             height: 46,
             borderRadius: 14,
-            backgroundColor: '#18181B',
+            backgroundColor: '#0A192F',
             alignItems: 'center',
             justifyContent: 'center',
             marginRight: 12,

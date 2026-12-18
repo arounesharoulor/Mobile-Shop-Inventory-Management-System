@@ -142,7 +142,7 @@ export default function MobilePurchaseScreen() {
           <TouchableOpacity
             onPress={() => setModalVisible(true)}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 12,
               paddingVertical: 8,
               borderRadius: 10,

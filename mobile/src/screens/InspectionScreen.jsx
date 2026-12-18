@@ -159,7 +159,7 @@ export default function InspectionScreen() {
           <TouchableOpacity
             onPress={() => openInspectModal()}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 9,
@@ -177,7 +177,7 @@ export default function InspectionScreen() {
         {/* Clear Uncollapsed Used Mobile Flow Cycle */}
         <View
           style={{
-            backgroundColor: '#FEF3C7',
+            backgroundColor: '#F7F1E3',
             borderWidth: 1,
             borderColor: '#BFDBFE',
             borderRadius: 10,
@@ -268,7 +268,7 @@ export default function InspectionScreen() {
                   <TouchableOpacity
                     onPress={() => openInspectModal(item._id)}
                     style={{
-                      backgroundColor: '#18181B',
+                      backgroundColor: '#0A192F',
                       paddingHorizontal: 10,
                       paddingVertical: 6,
                       borderRadius: 8,

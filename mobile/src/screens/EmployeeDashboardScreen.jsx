@@ -144,7 +144,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
           <TouchableOpacity
             onPress={() => navigation.navigate('Repairs')}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               borderRadius: 10,
               paddingHorizontal: 14,
               paddingVertical: 9,
@@ -215,8 +215,8 @@ export default function EmployeeDashboardScreen({ navigation }) {
             title: '1. Add Customer & Repair',
             desc: 'Log phone model, issue & advance',
             icon: 'person-add-outline',
-            color: '#18181B',
-            bg: '#FEF3C7',
+            color: '#0A192F',
+            bg: '#F7F1E3',
             onPress: () => goToModule('Customers'),
           },
           {

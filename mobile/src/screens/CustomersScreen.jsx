@@ -489,7 +489,7 @@ export default function CustomersScreen({ navigation }) {
           <TouchableOpacity
             onPress={openAdd}
             style={{
-              backgroundColor: '#18181B',
+              backgroundColor: '#0A192F',
               paddingHorizontal: 13,
               paddingVertical: 8,
               borderRadius: 10,
@@ -613,8 +613,8 @@ export default function CustomersScreen({ navigation }) {
                     dueAmt >= 5000
                       ? { label: 'High Priority', bg: '#FFE4E6', fg: '#9F1239' }
                       : dueAmt >= 1000
-                      ? { label: 'Medium Priority', bg: '#FEF3C7', fg: '#92400E' }
-                      : { label: 'Normal', bg: '#FDE68A', fg: '#1E40AF' };
+                      ? { label: 'Medium Priority', bg: '#F7F1E3', fg: '#92400E' }
+                      : { label: 'Normal', bg: '#E5D5B0', fg: '#1E40AF' };
                   const hasRepairDue = (c.latestRepair?.pendingAmount || 0) > 0;
                   const hasSaleDue = (c.latestSale?.pendingAmount || 0) > 0;
                   return (
@@ -769,7 +769,7 @@ export default function CustomersScreen({ navigation }) {
                         : s
                         ? 'Purchased'
                         : '';
-                    const typeColor = r ? '#18181B' : u ? '#7C3AED' : '#059669';
+                    const typeColor = r ? '#0A192F' : u ? '#7C3AED' : '#059669';
                     const paidValue = r
                       ? r.paidAmount || 0
                       : s
@@ -794,7 +794,7 @@ export default function CustomersScreen({ navigation }) {
                           onPress={() => navigation.navigate('CustomerDetail', { id: item._id })}
                           style={{ width: COL_W.customer, paddingRight: 8 }}
                         >
-                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#18181B' }} numberOfLines={1}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0A192F' }} numberOfLines={1}>
                             {item.fullName}
                           </Text>
                           <Text style={{ fontSize: 10, color: '#94A3B8' }} numberOfLines={1}>
@@ -877,7 +877,7 @@ export default function CustomersScreen({ navigation }) {
                             </TouchableOpacity>
                           ) : null}
                           <TouchableOpacity onPress={() => openEdit(item)} style={{ padding: 4 }}>
-                            <Ionicons name="create-outline" size={16} color="#18181B" />
+                            <Ionicons name="create-outline" size={16} color="#0A192F" />
                           </TouchableOpacity>
                           {isAdmin ? (
                             <TouchableOpacity onPress={() => handleDeleteCustomer(item)} style={{ padding: 4 }}>
@@ -1225,8 +1225,8 @@ export default function CustomersScreen({ navigation }) {
                 paddingVertical: 7,
                 borderRadius: 9,
                 borderWidth: 1,
-                backgroundColor: returnForm.paymentMethod === pm ? '#18181B' : '#FFFFFF',
-                borderColor: returnForm.paymentMethod === pm ? '#18181B' : '#CBD5E1',
+                backgroundColor: returnForm.paymentMethod === pm ? '#0A192F' : '#FFFFFF',
+                borderColor: returnForm.paymentMethod === pm ? '#0A192F' : '#CBD5E1',
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '600', color: returnForm.paymentMethod === pm ? '#FFFFFF' : '#334155' }}>

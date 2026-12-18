@@ -136,8 +136,8 @@ export default function FinanceReportsScreen() {
                     paddingVertical: 6,
                     borderRadius: 8,
                     borderWidth: 1,
-                    backgroundColor: range === val ? '#18181B' : '#FFFFFF',
-                    borderColor: range === val ? '#18181B' : '#E2E8F0',
+                    backgroundColor: range === val ? '#0A192F' : '#FFFFFF',
+                    borderColor: range === val ? '#0A192F' : '#E2E8F0',
                   }}
                 >
                   <Text style={{ fontSize: 11.5, fontWeight: '600', color: range === val ? '#FFFFFF' : '#475569' }}>
@@ -221,7 +221,7 @@ export default function FinanceReportsScreen() {
                         <TouchableOpacity
                           onPress={() => setExcelModalVisible(true)}
                           style={{
-                            backgroundColor: '#18181B',
+                            backgroundColor: '#0A192F',
                             paddingHorizontal: 10,
                             paddingVertical: 6,
                             borderRadius: 8,
@@ -407,7 +407,7 @@ export default function FinanceReportsScreen() {
                 {(selectedReport === 'profit-loss' || selectedReport === 'revenue') && reportData?.breakdown ? (
                   <>
                     {[
-                      ['Accessories Profit Breakdown', reportData.breakdown.accessoryProfits || [], '#18181B'],
+                      ['Accessories Profit Breakdown', reportData.breakdown.accessoryProfits || [], '#0A192F'],
                       ['Used Mobile Profit Breakdown', reportData.breakdown.usedMobileProfits || [], '#7C3AED'],
                       ['Customer Repair Profit Breakdown', reportData.breakdown.repairProfits || [], '#059669'],
                     ].map(([sectionTitle, list, accent]) => (
