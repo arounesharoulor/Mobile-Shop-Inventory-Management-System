@@ -395,12 +395,24 @@ export default function POSScreen({ route, navigation }) {
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search mobile model, case, accessory, SKU, or IMEI..." />
 
-        <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCD7CD', padding: 3, borderRadius: 10, marginBottom: 10 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: showAcc && showService ? '#FFFFFF' : 'transparent',
+            borderWidth: showAcc && showService ? 1 : 0,
+            borderColor: '#DCD7CD',
+            padding: showAcc && showService ? 3 : 0,
+            borderRadius: 10,
+            marginBottom: 10,
+            alignSelf: showAcc && showService ? 'stretch' : 'flex-start',
+          }}
+        >
           {showAcc ? (
             <TouchableOpacity
               onPress={() => setItemTab('accessories')}
               style={{
-                flex: 1,
+                flex: showAcc && showService ? 1 : undefined,
+                paddingHorizontal: 16,
                 paddingVertical: 7,
                 borderRadius: 8,
                 alignItems: 'center',
@@ -416,7 +428,8 @@ export default function POSScreen({ route, navigation }) {
             <TouchableOpacity
               onPress={() => setItemTab('mobiles')}
               style={{
-                flex: 1,
+                flex: showAcc && showService ? 1 : undefined,
+                paddingHorizontal: 16,
                 paddingVertical: 7,
                 borderRadius: 8,
                 alignItems: 'center',

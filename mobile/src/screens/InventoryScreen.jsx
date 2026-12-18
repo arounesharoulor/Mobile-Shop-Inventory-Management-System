@@ -337,12 +337,24 @@ export default function InventoryScreen({ navigation }) {
           </View>
         ) : null}
 
-        <View style={{ flexDirection: 'row', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCD7CD', padding: 4, borderRadius: 12, marginBottom: 12 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: showAcc && showService ? '#FFFFFF' : 'transparent',
+            borderWidth: showAcc && showService ? 1 : 0,
+            borderColor: '#DCD7CD',
+            padding: showAcc && showService ? 4 : 0,
+            borderRadius: 12,
+            marginBottom: 12,
+            alignSelf: showAcc && showService ? 'stretch' : 'flex-start',
+          }}
+        >
           {showAcc ? (
             <TouchableOpacity
               onPress={() => setTab('accessories')}
               style={{
-                flex: 1,
+                flex: showAcc && showService ? 1 : undefined,
+                paddingHorizontal: 18,
                 paddingVertical: 8,
                 borderRadius: 9,
                 alignItems: 'center',
@@ -358,7 +370,8 @@ export default function InventoryScreen({ navigation }) {
             <TouchableOpacity
               onPress={() => setTab('mobiles')}
               style={{
-                flex: 1,
+                flex: showAcc && showService ? 1 : undefined,
+                paddingHorizontal: 18,
                 paddingVertical: 8,
                 borderRadius: 9,
                 alignItems: 'center',
