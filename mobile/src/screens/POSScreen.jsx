@@ -419,57 +419,109 @@ export default function POSScreen({ route, navigation }) {
             products.length === 0 ? (
               <EmptyState title="No accessories in stock" subtitle="Add accessories in Stock / Inventory to sell them here." />
             ) : (
-              products.map((p) => {
-                const inCart = cart.find((i) => i.itemType === 'product' && i.product === p._id);
-                return (
-                <Card
-                  key={p._id}
-                  onPress={() => addProductToCart(p)}
-                  style={inCart ? { borderColor: '#4F46E5', backgroundColor: '#F5F7FF' } : {}}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    {p.image?.url ? (
-                      <Image
-                        source={{ uri: p.image.url }}
-                        style={{ width: 44, height: 44, borderRadius: 8, marginRight: 10, borderWidth: 1, borderColor: '#E2E8F0' }}
-                        resizeMode="cover"
-                      />
-                    ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 12 }}>
+                {products.map((p) => {
+                  const inCart = cart.find((i) => i.itemType === 'product' && i.product === p._id);
+                  return (
+                    <Card
+                      key={p._id}
+                      onPress={() => addProductToCart(p)}
+                      style={{
+                        width: Platform.OS === 'web' ? 215 : '48%',
+                        marginBottom: 0,
+                        padding: 10,
+                        ...(inCart ? { borderColor: '#4F46E5', backgroundColor: '#F5F7FF' } : {}),
+                      }}
+                    >
+                      <View style={{ position: 'relative', marginBottom: 8 }}>
+                        {p.image?.url ? (
+                          <Image
+                            source={{ uri: p.image.url }}
+                            style={{
+                              width: '100%',
+                              height: 115,
+                              borderRadius: 10,
+                              backgroundColor: '#F8FAFC',
+                              borderWidth: 1,
+                              borderColor: '#E2E8F0',
+                            }}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <View
+                            style={{
+                              width: '100%',
+                              height: 115,
+                              borderRadius: 10,
+                              backgroundColor: '#F1F5F9',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Ionicons name="cube-outline" size={32} color="#94A3B8" />
+                          </View>
+                        )}
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            borderRadius: 6,
+                          }}
+                        >
+                          <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#FFFFFF' }}>
+                            Qty: {p.availableQuantity}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0F172A' }} numberOfLines={2}>
+                        {p.name}
+                      </Text>
+                      <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
+                        {p.compatibleModel ? p.compatibleModel : p.sku}
+                      </Text>
+
                       <View
                         style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 8,
-                          marginRight: 10,
-                          backgroundColor: '#F1F5F9',
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
                           alignItems: 'center',
-                          justifyContent: 'center',
+                          marginTop: 8,
+                          paddingTop: 7,
+                          borderTopWidth: 1,
+                          borderTopColor: '#F1F5F9',
                         }}
                       >
-                        <Ionicons name="cube-outline" size={18} color="#94A3B8" />
-                      </View>
-                    )}
-                    <View style={{ flex: 1, marginRight: 8 }}>
-                      <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>{p.name}</Text>
-                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                        {p.compatibleModel ? `Fits: ${p.compatibleModel} • ` : ''}SKU: {p.sku} • Stock: {p.availableQuantity}
-                      </Text>
-                      {isAdmin && p.purchasePrice !== undefined ? (
-                        <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 1 }}>
-                          Cost: ₹{p.purchasePrice} | Profit: ₹{(p.sellingPrice || 0) - (p.purchasePrice || 0)}
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#2563EB' }}>
+                          ₹{p.sellingPrice}
                         </Text>
-                      ) : null}
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#2563EB' }}>₹{p.sellingPrice}</Text>
-                      <Text style={{ fontSize: 10, color: inCart ? '#4F46E5' : '#059669', fontWeight: '600' }}>
-                        {inCart ? `In Bill: x${inCart.quantity}` : '+ Add'}
-                      </Text>
-                    </View>
-                  </View>
-                </Card>
-                );
-              })
+                        <View
+                          style={{
+                            backgroundColor: inCart ? '#4F46E5' : '#ECFDF5',
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            borderRadius: 7,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 10.5,
+                              color: inCart ? '#FFFFFF' : '#059669',
+                              fontWeight: '700',
+                            }}
+                          >
+                            {inCart ? `x${inCart.quantity}` : '+ Add'}
+                          </Text>
+                        </View>
+                      </View>
+                    </Card>
+                  );
+                })}
+              </View>
             )
           ) : readyMobiles.length === 0 ? (
             <EmptyState

@@ -418,165 +418,184 @@ export default function InventoryScreen({ navigation }) {
         {loading ? (
           <LoadingView />
         ) : tab === 'accessories' ? (
-          <FlatList
-            data={products}
-            keyExtractor={(item) => item._id}
-            ListEmptyComponent={<EmptyState title="No accessories found" />}
-            renderItem={({ item }) => {
-              const isLow = item.availableQuantity <= item.minimumStockLevel;
-              const unitProfit =
-                item.purchasePrice !== undefined
-                  ? (item.sellingPrice || 0) - (item.purchasePrice || 0)
-                  : null;
-              return (
-                <Card
-                  onPress={
-                    Platform.OS === 'web' && item.availableQuantity > 0
-                      ? () => navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
-                      : undefined
-                  }
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    {item.image?.url ? (
-                      <Image
-                        source={{ uri: item.image.url }}
-                        style={{ width: 52, height: 52, borderRadius: 10, marginRight: 10, borderWidth: 1, borderColor: '#E2E8F0' }}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View
-                        style={{
-                          width: 52,
-                          height: 52,
-                          borderRadius: 10,
-                          marginRight: 10,
-                          backgroundColor: '#F1F5F9',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Ionicons name="cube-outline" size={22} color="#94A3B8" />
-                      </View>
-                    )}
-                    <View style={{ flex: 1, paddingRight: 8 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }}>{item.name}</Text>
-                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                        {item.category}
-                        {item.compatibleModel ? ` • Fits: ${item.compatibleModel}` : ''}
-                      </Text>
-                      <Text style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 1 }}>
-                        SKU: {item.sku}
-                      </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3, flexWrap: 'wrap' }}>
-                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#2563EB' }}>
-                          Sell: ₹{item.sellingPrice}
-                        </Text>
-                        {isAdmin && item.purchasePrice !== undefined ? (
-                          <>
-                            <Text style={{ fontSize: 11, color: '#64748B' }}>
-                              Buy: ₹{item.purchasePrice}
-                            </Text>
-                            <Text style={{ fontSize: 11, fontWeight: '600', color: unitProfit >= 0 ? '#059669' : '#E11D48' }}>
-                              Profit: ₹{unitProfit}
-                            </Text>
-                          </>
-                        ) : null}
-                      </View>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <View
-                        style={{
-                          paddingHorizontal: 10,
-                          paddingVertical: 4,
-                          borderRadius: 999,
-                          backgroundColor: isLow ? '#FFE4E6' : '#D1FAE5',
-                        }}
-                      >
-                        <Text
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
+            {products.length === 0 ? (
+              <EmptyState title="No accessories found" />
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {products.map((item) => {
+                  const isLow = item.availableQuantity <= item.minimumStockLevel;
+                  const unitProfit =
+                    item.purchasePrice !== undefined
+                      ? (item.sellingPrice || 0) - (item.purchasePrice || 0)
+                      : null;
+                  return (
+                    <Card
+                      key={item._id}
+                      onPress={
+                        Platform.OS === 'web' && item.availableQuantity > 0
+                          ? () => navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
+                          : undefined
+                      }
+                      style={{
+                        width: Platform.OS === 'web' ? 225 : '48%',
+                        marginBottom: 0,
+                        padding: 10,
+                      }}
+                    >
+                      <View style={{ position: 'relative', marginBottom: 8 }}>
+                        {item.image?.url ? (
+                          <Image
+                            source={{ uri: item.image.url }}
+                            style={{
+                              width: '100%',
+                              height: Platform.OS === 'web' ? 130 : 105,
+                              borderRadius: 10,
+                              backgroundColor: '#F8FAFC',
+                              borderWidth: 1,
+                              borderColor: '#E2E8F0',
+                            }}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <View
+                            style={{
+                              width: '100%',
+                              height: Platform.OS === 'web' ? 130 : 105,
+                              borderRadius: 10,
+                              backgroundColor: '#F1F5F9',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Ionicons name="cube-outline" size={32} color="#94A3B8" />
+                          </View>
+                        )}
+                        <View
                           style={{
-                            fontSize: 11.5,
-                            fontWeight: '700',
-                            color: isLow ? '#BE123C' : '#047857',
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            paddingHorizontal: 7,
+                            paddingVertical: 2.5,
+                            borderRadius: 999,
+                            backgroundColor: isLow ? '#FFE4E6' : '#D1FAE5',
                           }}
                         >
-                          Qty: {item.availableQuantity}
+                          <Text
+                            style={{
+                              fontSize: 10,
+                              fontWeight: '700',
+                              color: isLow ? '#BE123C' : '#047857',
+                            }}
+                          >
+                            Qty: {item.availableQuantity}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#0F172A' }} numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                      <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
+                        {item.compatibleModel ? `Fits: ${item.compatibleModel}` : item.category}
+                      </Text>
+                      {isAdmin && item.purchasePrice !== undefined ? (
+                        <Text style={{ fontSize: 10, color: unitProfit >= 0 ? '#059669' : '#E11D48', marginTop: 2 }} numberOfLines={1}>
+                          Buy: ₹{item.purchasePrice} • Profit: ₹{unitProfit}
                         </Text>
-                      </View>
-                      <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
-                        {Platform.OS === 'web' && item.availableQuantity > 0 ? (
-                          <TouchableOpacity
-                            onPress={() =>
-                              navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
-                            }
-                            style={{
-                              backgroundColor: '#059669',
-                              paddingHorizontal: 10,
-                              paddingVertical: 6,
-                              borderRadius: 8,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Ionicons name="cart-outline" size={12} color="#FFF" />
-                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
-                              Sell / Bill
-                            </Text>
-                          </TouchableOpacity>
-                        ) : null}
-                        {isAdmin ? (
-                          <>
+                      ) : null}
+
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          marginTop: 8,
+                          paddingTop: 8,
+                          borderTopWidth: 1,
+                          borderTopColor: '#F1F5F9',
+                        }}
+                      >
+                        <Text style={{ fontSize: 14.5, fontWeight: '800', color: '#2563EB' }}>
+                          ₹{item.sellingPrice}
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
+                          {Platform.OS === 'web' && item.availableQuantity > 0 ? (
                             <TouchableOpacity
-                              onPress={() => handleRestock(item._id, -1)}
+                              onPress={() =>
+                                navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
+                              }
                               style={{
-                                backgroundColor: '#F1F5F9',
-                                width: 28,
-                                height: 28,
-                                borderRadius: 8,
+                                backgroundColor: '#059669',
+                                paddingHorizontal: 8,
+                                paddingVertical: 5,
+                                borderRadius: 7,
+                                flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
                               }}
                             >
-                              <Text style={{ fontWeight: '700', color: '#334155' }}>-</Text>
+                              <Ionicons name="cart-outline" size={12} color="#FFF" />
+                              <Text style={{ color: '#FFF', fontSize: 10.5, fontWeight: '700', marginLeft: 3 }}>
+                                Sell
+                              </Text>
                             </TouchableOpacity>
+                          ) : null}
+                          {isAdmin ? (
+                            <>
+                              <TouchableOpacity
+                                onPress={() => handleRestock(item._id, -1)}
+                                style={{
+                                  backgroundColor: '#F1F5F9',
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: 6,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <Text style={{ fontWeight: '700', color: '#334155', fontSize: 12 }}>-</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                onPress={() => handleRestock(item._id, 1)}
+                                style={{
+                                  backgroundColor: '#0F172A',
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: 6,
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <Text style={{ fontWeight: '700', color: '#FFFFFF', fontSize: 12 }}>+</Text>
+                              </TouchableOpacity>
+                            </>
+                          ) : (
                             <TouchableOpacity
-                              onPress={() => handleRestock(item._id, 1)}
+                              onPress={() => handleRequestRestock(item)}
                               style={{
-                                backgroundColor: '#0F172A',
-                                width: 28,
-                                height: 28,
-                                borderRadius: 8,
+                                backgroundColor: isLow ? '#E11D48' : '#2563EB',
+                                paddingHorizontal: 7,
+                                paddingVertical: 5,
+                                borderRadius: 7,
+                                flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
                               }}
                             >
-                              <Text style={{ fontWeight: '700', color: '#FFFFFF' }}>+</Text>
+                              <Ionicons name="notifications-outline" size={11} color="#FFF" />
+                              <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '700', marginLeft: 3 }}>
+                                Restock
+                              </Text>
                             </TouchableOpacity>
-                          </>
-                        ) : (
-                          <TouchableOpacity
-                            onPress={() => handleRequestRestock(item)}
-                            style={{
-                              backgroundColor: isLow ? '#E11D48' : '#2563EB',
-                              paddingHorizontal: 10,
-                              paddingVertical: 6,
-                              borderRadius: 8,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Ionicons name="notifications-outline" size={12} color="#FFF" />
-                            <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700', marginLeft: 4 }}>
-                              Notify Restock
-                            </Text>
-                          </TouchableOpacity>
-                        )}
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  </View>
-                </Card>
-              );
-            }}
-          />
+                    </Card>
+                  );
+                })}
+              </View>
+            )}
+          </ScrollView>
         ) : (
           <FlatList
             data={mobiles}
