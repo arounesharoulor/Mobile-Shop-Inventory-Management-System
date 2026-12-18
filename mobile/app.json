@@ -9,8 +9,9 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.a2scommunications.erp",
       "adaptiveIcon": {
-        "backgroundColor": "#2563EB"
+        "backgroundColor": "#0A192F"
       }
     },
     "web": {
