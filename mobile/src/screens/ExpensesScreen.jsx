@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   Alert,
   Platform,
@@ -33,6 +34,7 @@ export default function ExpensesScreen() {
   const { showToast } = useToast();
   const [expenses, setExpenses] = useState([]);
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -118,75 +120,253 @@ export default function ExpensesScreen() {
   };
 
   const activeCatCfg = CATEGORY_CONFIG[form.category] || CATEGORY_CONFIG.other;
-  const totalAmount = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const filteredExpenses =
+    categoryFilter === 'all'
+      ? expenses
+      : expenses.filter((e) => (e.category || 'other') === categoryFilter);
+  const totalAmount = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const todayStr = new Date().toDateString();
-  const todayAmount = expenses
+  const todayAmount = filteredExpenses
     .filter((e) => new Date(e.expenseDate || e.createdAt).toDateString() === todayStr)
     .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const isWeb = Platform.OS === 'web';
 
   return (
     <ScreenWrapper>
-      <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-          {Platform.OS === 'web' ? (
-            <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', flex: 1 }}>
+      <View style={{ paddingHorizontal: isWeb ? 24 : 14, paddingTop: isWeb ? 16 : 10, flex: 1 }}>
+        {/* Header */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <View style={{ flex: 1, marginRight: 10 }}>
+            <Text style={{ fontSize: isWeb ? 20 : 16, fontWeight: '800', color: '#0A192F' }}>
               Shop Expenses
             </Text>
-          ) : (
-            <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', flex: 1 }}>
-              Detailed Expense Log
+            <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+              Tea, snacks, courier, spare parts & daily shop bills
             </Text>
-          )}
+          </View>
           <TouchableOpacity
             onPress={() => setModalVisible(true)}
             style={{
-              backgroundColor: '#E11D48',
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-              borderRadius: 9,
+              backgroundColor: '#0A192F',
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              borderRadius: 10,
               flexDirection: 'row',
               alignItems: 'center',
+              borderWidth: 1,
+              borderColor: 'rgba(198, 169, 107, 0.45)',
             }}
           >
-            <Ionicons name="add" size={16} color="#FFF" />
-            <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 4 }}>
+            <Ionicons name="add-circle-outline" size={16} color="#C6A96B" />
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12, marginLeft: 5 }}>
               Add Expense
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Summary Strip */}
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
-          <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#DCE4F2', borderTopWidth: 3, borderTopColor: '#E11D48' }}>
-            <Text style={{ fontSize: 10, color: '#64748B' }}>Total Recorded</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#E11D48', marginTop: 2 }}>
-              ₹{totalAmount.toLocaleString('en-IN')}
-            </Text>
+        {/* KPI Cards */}
+        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: '#0A192F',
+              borderRadius: 14,
+              padding: isWeb ? 14 : 11,
+              borderWidth: 1,
+              borderColor: '#172C48',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#EAE7DF', opacity: 0.8 }}>
+                Total Recorded
+              </Text>
+              <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#C6A96B', marginTop: 3 }} numberOfLines={1}>
+                ₹{totalAmount.toLocaleString('en-IN')}
+              </Text>
+            </View>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#172C48',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="wallet-outline" size={17} color="#C6A96B" />
+            </View>
           </View>
-          <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#DCE4F2', borderTopWidth: 3, borderTopColor: '#F59E0B' }}>
-            <Text style={{ fontSize: 10, color: '#64748B' }}>Today's Spend</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginTop: 2 }}>
-              ₹{todayAmount.toLocaleString('en-IN')}
-            </Text>
+
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
+              padding: isWeb ? 14 : 11,
+              borderWidth: 1,
+              borderColor: '#DCD7CD',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }}>
+                Today's Spend
+              </Text>
+              <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#0A192F', marginTop: 3 }} numberOfLines={1}>
+                ₹{todayAmount.toLocaleString('en-IN')}
+              </Text>
+            </View>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#F7F1E3',
+                borderWidth: 1,
+                borderColor: '#E5D5B0',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="today-outline" size={17} color="#9A7B3E" />
+            </View>
           </View>
-          <View style={{ flex: 0.75, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 10, borderWidth: 1, borderColor: '#DCE4F2', borderTopWidth: 3, borderTopColor: '#4F46E5' }}>
-            <Text style={{ fontSize: 10, color: '#64748B' }}>Entries</Text>
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#4F46E5', marginTop: 2 }}>
-              {expenses.length}
-            </Text>
+
+          <View
+            style={{
+              flex: isWeb ? 0.8 : 0.75,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
+              padding: isWeb ? 14 : 11,
+              borderWidth: 1,
+              borderColor: '#DCD7CD',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 10, fontWeight: '600', color: '#64748B' }}>
+                Entries
+              </Text>
+              <Text style={{ fontSize: isWeb ? 18 : 14, fontWeight: '800', color: '#0A192F', marginTop: 3 }} numberOfLines={1}>
+                {filteredExpenses.length}
+              </Text>
+            </View>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#E6ECF5',
+                borderWidth: 1,
+                borderColor: '#C7D3E3',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="receipt-outline" size={17} color="#0A192F" />
+            </View>
           </View>
         </View>
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search item, shop/paid to, or notes..." />
 
+        {/* Category Filter Chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0, marginBottom: 10 }}
+          contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+        >
+          {[{ key: 'all', label: 'All Categories' }, ...EXPENSE_CATEGORIES].map((c) => {
+            const active = categoryFilter === c.key;
+            return (
+              <TouchableOpacity
+                key={c.key}
+                onPress={() => setCategoryFilter(c.key)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: active ? '#0A192F' : '#DCD7CD',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: active ? '700' : '600', color: active ? '#C6A96B' : '#172C48' }}>
+                  {c.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
         {loading ? (
           <LoadingView />
         ) : (
           <FlatList
-            data={expenses}
+            data={filteredExpenses}
             keyExtractor={(item) => item._id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 24 }}
             ListEmptyComponent={
-              <EmptyState title="No expenses recorded" subtitle="Tap + Add Expense to log snacks, tea, courier, or shop bills." />
+              <View
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: '#DCD7CD',
+                  paddingVertical: 36,
+                  paddingHorizontal: 20,
+                  alignItems: 'center',
+                  marginTop: 6,
+                }}
+              >
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 16,
+                    backgroundColor: '#F7F1E3',
+                    borderWidth: 1,
+                    borderColor: '#E5D5B0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 12,
+                  }}
+                >
+                  <Ionicons name="receipt-outline" size={24} color="#9A7B3E" />
+                </View>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: '#0A192F' }}>
+                  No expenses recorded
+                </Text>
+                <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center', marginTop: 4, marginBottom: 14 }}>
+                  Log tea, snacks, courier charges, spare parts, or daily shop bills.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setModalVisible(true)}
+                  style={{
+                    backgroundColor: '#0A192F',
+                    paddingHorizontal: 16,
+                    paddingVertical: 9,
+                    borderRadius: 10,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Ionicons name="add" size={16} color="#C6A96B" />
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
+                    Record First Expense
+                  </Text>
+                </TouchableOpacity>
+              </View>
             }
             renderItem={({ item }) => {
               const catObj = EXPENSE_CATEGORIES.find((c) => c.key === item.category) || {
