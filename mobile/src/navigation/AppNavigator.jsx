@@ -115,8 +115,8 @@ function MainTabs() {
   const tabOrder = isAdmin
     ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance', 'More']
     : showService
-    ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'More']
-    : ['Dashboard', 'POS', 'Inventory', 'More'];
+    ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Expenses', 'More']
+    : ['Dashboard', 'POS', 'Inventory', 'Expenses', 'More'];
 
   const panResponder = React.useMemo(
     () =>
@@ -184,6 +184,7 @@ function MainTabs() {
             POS: focused ? 'cart' : 'cart-outline',
             Inventory: focused ? 'cube' : 'cube-outline',
             Repairs: focused ? 'construct' : 'construct-outline',
+            Expenses: focused ? 'wallet' : 'wallet-outline',
             Finance: focused ? 'bar-chart' : 'bar-chart-outline',
             More: focused ? 'person' : 'person-outline',
           };
@@ -210,6 +211,9 @@ function MainTabs() {
       <Tab.Screen name="POS" component={POSScreen} options={{ title: 'POS Billing', tabBarLabel: 'POS' }} />
       <Tab.Screen name="Inventory" component={InventoryScreen} options={{ tabBarLabel: 'Stock' }} />
       {showService ? <Tab.Screen name="Repairs" component={RepairsScreen} options={{ tabBarLabel: 'Repairs' }} /> : null}
+      {!isAdmin ? (
+        <Tab.Screen name="Expenses" component={ExpensesScreen} options={{ title: 'Shop Expenses', tabBarLabel: 'Expenses' }} />
+      ) : null}
       {isAdmin ? (
         <Tab.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance', tabBarLabel: 'Finance' }} />
       ) : null}

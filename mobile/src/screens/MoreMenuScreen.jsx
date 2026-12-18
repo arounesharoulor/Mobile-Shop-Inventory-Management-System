@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import apiClient from '../api/client';
+import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ScreenWrapper, Card, InputField, PrimaryButton, SectionHeader } from '../components/UI';
@@ -16,7 +16,18 @@ export default function MoreMenuScreen({ navigation }) {
   const isWeb = Platform.OS === 'web';
   const showService = isAdmin || commonDivisions?.service !== false;
 
-  const [shopInfo, setShopInfo] = useState(null);
+  const [shopOpen, setShopOpen] = useState(true);
+  const [editingShop, setEditingShop] = useState(false);
+  const [savingShop, setSavingShop] = useState(false);
+  const [shopForm, setShopForm] = useState({
+    shopName: 'A2S Communications',
+    phone: '',
+    email: '',
+    address: '',
+    gstin: '',
+  });
+
+  const [vaultOpen, setVaultOpen] = useState(false);
   const [savedEmail, setSavedEmail] = useState(user?.email || '');
   const [savedPassword, setSavedPassword] = useState('');
   const [savedNotes, setSavedNotes] = useState('');
@@ -30,7 +41,14 @@ export default function MoreMenuScreen({ navigation }) {
         AsyncStorage.getItem(VAULT_KEY).catch(() => null),
       ]);
       if (settingsRes?.data?.data) {
-        setShopInfo(settingsRes.data.data);
+        const s = settingsRes.data.data;
+        setShopForm({
+          shopName: s.shopName || 'A2S Communications',
+          phone: s.phone || '',
+          email: s.email || '',
+          address: s.address || '',
+          gstin: s.gstin || '',
+        });
       }
       if (vaultRaw) {
         const v = JSON.parse(vaultRaw);
@@ -51,6 +69,26 @@ export default function MoreMenuScreen({ navigation }) {
     }, [user?.email])
   );
 
+  const handleSaveShopInfo = async () => {
+    setSavingShop(true);
+    try {
+      await apiClient.put('/settings', {
+        shopName: shopForm.shopName.trim(),
+        phone: shopForm.phone.trim(),
+        email: shopForm.email.trim(),
+        address: shopForm.address.trim(),
+        gstin: shopForm.gstin.trim(),
+      });
+      setEditingShop(false);
+      showToast('Shop information updated', 'success');
+      loadProfileData();
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'error');
+    } finally {
+      setSavingShop(false);
+    }
+  };
+
   const handleSaveVault = async () => {
     setSavingVault(true);
     try {
@@ -62,9 +100,9 @@ export default function MoreMenuScreen({ navigation }) {
           notes: savedNotes.trim(),
         })
       );
-      showToast('Shop profile & credentials saved', 'success');
+      showToast('Saved credentials & shop notes updated', 'success');
     } catch {
-      showToast('Failed to save profile details', 'error');
+      showToast('Failed to save details', 'error');
     } finally {
       setSavingVault(false);
     }
@@ -77,7 +115,6 @@ export default function MoreMenuScreen({ navigation }) {
           { label: 'Inspections', sub: 'Device check', icon: 'shield-checkmark-outline', screen: 'Inspections', color: '#059669', bg: '#ECFDF5' },
         ]
       : []),
-    { label: 'Shop Expenses', sub: 'Snacks & bills', icon: 'wallet-outline', screen: 'Expenses', color: '#E11D48', bg: '#FFF1F2' },
     { label: 'Notifications', sub: 'Alerts & logs', icon: 'notifications-outline', screen: 'Notifications', color: '#D97706', bg: '#FFFBEB' },
     ...(isAdmin
       ? [
@@ -97,7 +134,7 @@ export default function MoreMenuScreen({ navigation }) {
         style={{
           backgroundColor: '#0A192F',
           borderRadius: 18,
-          padding: 18,
+          padding: 16,
           marginBottom: 14,
           borderWidth: 1,
           borderColor: '#172C48',
@@ -107,8 +144,8 @@ export default function MoreMenuScreen({ navigation }) {
       >
         <View
           style={{
-            width: 48,
-            height: 48,
+            width: 46,
+            height: 46,
             borderRadius: 14,
             backgroundColor: '#C6A96B',
             alignItems: 'center',
@@ -116,7 +153,7 @@ export default function MoreMenuScreen({ navigation }) {
             marginRight: 12,
           }}
         >
-          <Text style={{ fontSize: 19, fontWeight: '800', color: '#0A192F' }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: '#0A192F' }}>
             {(user?.name || 'A').slice(0, 1).toUpperCase()}
           </Text>
         </View>
@@ -124,100 +161,232 @@ export default function MoreMenuScreen({ navigation }) {
           <Text style={{ fontSize: 10, fontWeight: '700', color: '#C6A96B', textTransform: 'uppercase', letterSpacing: 0.6 }}>
             {isAdmin ? 'Admin Console' : 'Shop Common Portal'}
           </Text>
-          <Text style={{ fontSize: 17, fontWeight: '800', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
+          <Text style={{ fontSize: 16.5, fontWeight: '800', color: '#FFFFFF', marginTop: 1 }} numberOfLines={1}>
             {user?.name}
           </Text>
-          <Text style={{ fontSize: 11.5, color: '#EAE7DF', opacity: 0.82 }} numberOfLines={1}>
+          <Text style={{ fontSize: 11, color: '#EAE7DF', opacity: 0.82 }} numberOfLines={1}>
             {user?.email} {user?.phone ? `• ${user.phone}` : ''}
           </Text>
         </View>
       </View>
 
-      {/* Shop Information Card */}
-      <SectionHeader
-        title="Shop Information"
-        actionLabel={isAdmin ? 'Edit in Settings' : undefined}
-        onAction={isAdmin ? () => navigation.navigate('Settings') : undefined}
-      />
-      <Card style={{ marginBottom: 14 }}>
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '600' }}>Shop Name</Text>
-            <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '700' }}>
-              {shopInfo?.shopName || 'A2S Communications'}
-            </Text>
+      {/* Dropdown 1: Shop Information (Tap to expand/collapse + Edit) */}
+      <Card style={{ marginBottom: 12, padding: 14 }}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setShopOpen(!shopOpen)}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#F7F1E3',
+                borderWidth: 1,
+                borderColor: '#E5D5B0',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="storefront-outline" size={17} color="#9A7B3E" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#0A192F' }}>Shop Information</Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
+                {shopForm.shopName}
+              </Text>
+            </View>
           </View>
-          <View style={{ height: 1, backgroundColor: '#F1EFEA' }} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '600' }}>Contact Phone</Text>
-            <Text style={{ fontSize: 12, color: '#0A192F', fontWeight: '600' }}>
-              {shopInfo?.phone || user?.phone || 'Not set'}
-            </Text>
-          </View>
-          <View style={{ height: 1, backgroundColor: '#F1EFEA' }} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '600' }}>Shop Email</Text>
-            <Text style={{ fontSize: 12, color: '#0A192F', fontWeight: '600' }}>
-              {shopInfo?.email || user?.email || 'Not set'}
-            </Text>
-          </View>
-          <View style={{ height: 1, backgroundColor: '#F1EFEA' }} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '600' }}>Address</Text>
-            <Text style={{ fontSize: 11.5, color: '#0A192F', fontWeight: '500', flex: 1, textAlign: 'right' }}>
-              {shopInfo?.address || user?.address || 'Puducherry'}
-            </Text>
-          </View>
-          {shopInfo?.gstin ? (
-            <>
-              <View style={{ height: 1, backgroundColor: '#F1EFEA' }} />
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '600' }}>GSTIN</Text>
-                <Text style={{ fontSize: 12, color: '#0A192F', fontWeight: '700' }}>{shopInfo.gstin}</Text>
+          <Ionicons name={shopOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#0A192F" />
+        </TouchableOpacity>
+
+        {shopOpen ? (
+          <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1EFEA' }}>
+            {editingShop ? (
+              <>
+                <InputField
+                  label="Shop Name"
+                  value={shopForm.shopName}
+                  onChangeText={(v) => setShopForm({ ...shopForm, shopName: v })}
+                  placeholder="A2S Communications"
+                />
+                <InputField
+                  label="Contact Phone"
+                  value={shopForm.phone}
+                  onChangeText={(v) => setShopForm({ ...shopForm, phone: v })}
+                  placeholder="+91 ..."
+                  keyboardType="phone-pad"
+                />
+                <InputField
+                  label="Shop Email"
+                  value={shopForm.email}
+                  onChangeText={(v) => setShopForm({ ...shopForm, email: v })}
+                  placeholder="shop@example.com"
+                  keyboardType="email-address"
+                />
+                <InputField
+                  label="Address"
+                  value={shopForm.address}
+                  onChangeText={(v) => setShopForm({ ...shopForm, address: v })}
+                  placeholder="Shop address..."
+                  multiline
+                />
+                <InputField
+                  label="GSTIN"
+                  value={shopForm.gstin}
+                  onChangeText={(v) => setShopForm({ ...shopForm, gstin: v })}
+                  placeholder="Optional GSTIN"
+                />
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                  <PrimaryButton
+                    title="Cancel"
+                    variant="outline"
+                    onPress={() => setEditingShop(false)}
+                    style={{ flex: 0.4 }}
+                  />
+                  <PrimaryButton
+                    title="Save Info"
+                    icon="checkmark-outline"
+                    onPress={handleSaveShopInfo}
+                    loading={savingShop}
+                    style={{ flex: 0.6 }}
+                  />
+                </View>
+              </>
+            ) : (
+              <View style={{ gap: 10 }}>
+                <View>
+                  <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>SHOP NAME</Text>
+                  <Text style={{ fontSize: 13, color: '#0A192F', fontWeight: '700', marginTop: 2 }}>
+                    {shopForm.shopName || 'A2S Communications'}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>CONTACT PHONE</Text>
+                  <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '600', marginTop: 2 }}>
+                    {shopForm.phone || user?.phone || 'Not set'}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>SHOP EMAIL</Text>
+                  <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '600', marginTop: 2 }}>
+                    {shopForm.email || user?.email || 'Not set'}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>ADDRESS</Text>
+                  <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '500', marginTop: 2, lineHeight: 17 }}>
+                    {shopForm.address || user?.address || 'Puducherry'}
+                  </Text>
+                </View>
+                {shopForm.gstin ? (
+                  <View>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>GSTIN</Text>
+                    <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '700', marginTop: 2 }}>
+                      {shopForm.gstin}
+                    </Text>
+                  </View>
+                ) : null}
+                {isAdmin ? (
+                  <TouchableOpacity
+                    onPress={() => setEditingShop(true)}
+                    style={{
+                      marginTop: 4,
+                      backgroundColor: '#0A192F',
+                      paddingVertical: 9,
+                      borderRadius: 10,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="create-outline" size={15} color="#C6A96B" />
+                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 6 }}>
+                      Edit Shop Information
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
-            </>
-          ) : null}
-        </View>
+            )}
+          </View>
+        ) : null}
       </Card>
 
-      {/* Saved Login & Shop Credentials Vault */}
-      <SectionHeader title="Saved Credentials & Shop Notes" />
-      <Card style={{ marginBottom: 14 }}>
-        <InputField
-          label="Saved Login Email"
-          value={savedEmail}
-          onChangeText={setSavedEmail}
-          placeholder="name@yourshop.com"
-          keyboardType="email-address"
-          leftIcon="mail-outline"
-        />
-        <InputField
-          label="Saved Password"
-          value={savedPassword}
-          onChangeText={setSavedPassword}
-          placeholder="Save login password for quick reference"
-          secureTextEntry={!showPass}
-          leftIcon="lock-closed-outline"
-          rightElement={
-            <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 4 }}>
-              <Ionicons name={showPass ? 'eye-off-outline' : 'eye-outline'} size={18} color="#64748B" />
-            </TouchableOpacity>
-          }
-        />
-        <InputField
-          label="Other Shop Details (Wi-Fi / Bank / UPI / Notes)"
-          value={savedNotes}
-          onChangeText={setSavedNotes}
-          placeholder="Store UPI ID, bank details, Wi-Fi password, or notes..."
-          multiline
-          leftIcon="document-text-outline"
-        />
-        <PrimaryButton
-          title="Save Profile & Credentials"
-          icon="save-outline"
-          onPress={handleSaveVault}
-          loading={savingVault}
-        />
+      {/* Dropdown 2: Saved Credentials & Shop Notes */}
+      <Card style={{ marginBottom: 14, padding: 14 }}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setVaultOpen(!vaultOpen)}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                backgroundColor: '#E6ECF5',
+                borderWidth: 1,
+                borderColor: '#C7D3E3',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="key-outline" size={17} color="#0A192F" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#0A192F' }}>
+                Saved Mail, Password & Notes
+              </Text>
+              <Text style={{ fontSize: 11, color: '#64748B' }} numberOfLines={1}>
+                Tap to view or edit saved login & shop details
+              </Text>
+            </View>
+          </View>
+          <Ionicons name={vaultOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#0A192F" />
+        </TouchableOpacity>
+
+        {vaultOpen ? (
+          <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F1EFEA' }}>
+            <InputField
+              label="Saved Login Email"
+              value={savedEmail}
+              onChangeText={setSavedEmail}
+              placeholder="name@yourshop.com"
+              keyboardType="email-address"
+              leftIcon="mail-outline"
+            />
+            <InputField
+              label="Saved Password"
+              value={savedPassword}
+              onChangeText={setSavedPassword}
+              placeholder="Save login password for quick reference"
+              secureTextEntry={!showPass}
+              leftIcon="lock-closed-outline"
+              rightElement={
+                <TouchableOpacity onPress={() => setShowPass(!showPass)} style={{ padding: 4 }}>
+                  <Ionicons name={showPass ? 'eye-off-outline' : 'eye-outline'} size={18} color="#64748B" />
+                </TouchableOpacity>
+              }
+            />
+            <InputField
+              label="Other Shop Details (Wi-Fi / Bank / UPI / Notes)"
+              value={savedNotes}
+              onChangeText={setSavedNotes}
+              placeholder="Store UPI ID, bank details, Wi-Fi password, or notes..."
+              multiline
+              leftIcon="document-text-outline"
+            />
+            <PrimaryButton
+              title="Save Credentials & Notes"
+              icon="save-outline"
+              onPress={handleSaveVault}
+              loading={savingVault}
+            />
+          </View>
+        ) : null}
       </Card>
 
       {/* Quick Modules Grid */}

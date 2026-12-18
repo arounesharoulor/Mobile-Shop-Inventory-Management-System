@@ -61,7 +61,11 @@ export default function NotificationsScreen({ navigation }) {
       // ignore
     }
     const target = resolveTargetScreen(item);
-    const tabScreens = new Set(['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance']);
+    const tabScreens = new Set(
+      isAdmin
+        ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance']
+        : ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Expenses']
+    );
     if (Platform.OS === 'web') {
       navigation.navigate(target);
     } else if (tabScreens.has(target)) {

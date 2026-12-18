@@ -432,7 +432,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
 
       {/* COMMON TO BOTH HALVES: SHOP EXPENSES */}
       <Card
-        onPress={() => goToModule('Expenses')}
+        onPress={() => navigation.navigate('Expenses')}
         style={{
           backgroundColor: '#0A192F',
           borderColor: '#C6A96B',
@@ -504,7 +504,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
           subtitle="Tea, snacks & bills"
           icon="wallet-outline"
           color="indigo"
-          onPress={() => goToModule('Expenses')}
+          onPress={() => navigation.navigate('Expenses')}
         />
         {showService ? (
           <>

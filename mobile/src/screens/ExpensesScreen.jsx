@@ -290,8 +290,8 @@ export default function ExpensesScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, height: 38, marginBottom: 8 }}
-          contentContainerStyle={{ gap: 6, alignItems: 'center', paddingVertical: 2 }}
+          style={{ flexGrow: 0, minHeight: 44, maxHeight: 46, marginBottom: 8 }}
+          contentContainerStyle={{ gap: 6, alignItems: 'center', paddingVertical: 4 }}
         >
           {[{ key: 'all', label: 'All Categories' }, ...EXPENSE_CATEGORIES].map((c) => {
             const active = categoryFilter === c.key;
