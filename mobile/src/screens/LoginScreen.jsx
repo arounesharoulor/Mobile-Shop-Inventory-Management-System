@@ -156,6 +156,9 @@ export default function LoginScreen() {
             style={{
               flex: isWideWeb ? 1 : undefined,
               backgroundColor: '#0F172A',
+              ...(isWideWeb
+                ? { backgroundImage: 'linear-gradient(145deg, #090D16 0%, #0F172A 55%, #1E293B 100%)' }
+                : {}),
               padding: isWideWeb ? 56 : 18,
               justifyContent: 'center',
             }}
@@ -224,9 +227,9 @@ export default function LoginScreen() {
                         key={mod.label}
                         style={{
                           width: '48%',
-                          backgroundColor: '#1E293B',
+                          backgroundColor: 'rgba(255, 255, 255, 0.04)',
                           borderWidth: 1,
-                          borderColor: '#334155',
+                          borderColor: 'rgba(255, 255, 255, 0.10)',
                           borderRadius: 14,
                           padding: 12,
                           flexDirection: 'row',
@@ -291,10 +294,10 @@ export default function LoginScreen() {
           <View
             style={{
               flex: isWideWeb ? 1 : undefined,
-              backgroundColor: isWideWeb ? '#E2E8F0' : '#FFFFFF',
+              backgroundColor: isWideWeb ? '#F1F5F9' : '#FFFFFF',
               ...(isWideWeb
                 ? {
-                    backgroundImage: 'linear-gradient(135deg, #E0E7FF 0%, #F1F5F9 55%, #DBEAFE 100%)',
+                    backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 55%, #E2E8F0 100%)',
                   }
                 : {}),
               padding: isWideWeb ? 40 : 20,
@@ -308,15 +311,14 @@ export default function LoginScreen() {
                 ...(isWideWeb
                   ? {
                       maxWidth: 430,
-                      backgroundColor: '#F8FAFF',
-                      backgroundImage: 'linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%)',
-                      borderRadius: 24,
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 22,
                       padding: 32,
-                      borderWidth: 1.5,
-                      borderColor: '#BFDBFE',
-                      shadowColor: '#1E3A8A',
+                      borderWidth: 1,
+                      borderColor: '#E2E8F0',
+                      shadowColor: '#0F172A',
                       shadowOffset: { width: 0, height: 14 },
-                      shadowOpacity: 0.12,
+                      shadowOpacity: 0.08,
                       shadowRadius: 28,
                       elevation: 8,
                     }

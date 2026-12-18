@@ -9,6 +9,7 @@ import {
   Platform,
   StyleSheet,
   Modal,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,6 +39,43 @@ export const ScreenWrapper = ({ children, scrollable = false }) => {
 
 export const Card = ({ children, style = {}, onPress }) => {
   const isWeb = Platform.OS === 'web';
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const slideAnim = React.useRef(new Animated.Value(10)).current;
+  const scaleAnim = React.useRef(new Animated.Value(1)).current;
+
+  React.useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 280,
+        useNativeDriver: !isWeb,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 280,
+        useNativeDriver: !isWeb,
+      }),
+    ]).start();
+  }, []);
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.975,
+      useNativeDriver: !isWeb,
+      speed: 32,
+      bounciness: 4,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: !isWeb,
+      speed: 24,
+      bounciness: 6,
+    }).start();
+  };
+
   const cardStyle = StyleSheet.flatten([
     {
       backgroundColor: '#FFFFFF',
@@ -55,14 +93,36 @@ export const Card = ({ children, style = {}, onPress }) => {
     style,
   ]);
 
+  const animStyle = {
+    opacity: fadeAnim,
+    transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
+  };
+
   if (onPress) {
+    const { width, minWidth, flex, marginBottom, ...innerCardStyle } = cardStyle;
     return (
-      <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={cardStyle}>
-        {children}
-      </TouchableOpacity>
+      <Animated.View style={[{ width, minWidth, flex, marginBottom }, animStyle]}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...(isWeb
+            ? {
+                onMouseEnter: () =>
+                  Animated.spring(scaleAnim, { toValue: 1.015, useNativeDriver: false, speed: 28 }).start(),
+                onMouseLeave: () =>
+                  Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: false, speed: 28 }).start(),
+              }
+            : {})}
+          style={[innerCardStyle, { width: '100%', marginBottom: 0 }]}
+        >
+          {children}
+        </TouchableOpacity>
+      </Animated.View>
     );
   }
-  return <View style={cardStyle}>{children}</View>;
+  return <Animated.View style={[cardStyle, animStyle]}>{children}</Animated.View>;
 };
 
 export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress, style = {} }) => {
