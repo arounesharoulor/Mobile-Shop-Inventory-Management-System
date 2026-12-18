@@ -6,6 +6,7 @@ import {
   ScrollView,
   Platform,
   useWindowDimensions,
+  PanResponder,
 } from 'react-native';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -109,9 +110,33 @@ function MainTabs() {
   const { isAdmin } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(8, insets.bottom);
+  const tabOrder = isAdmin
+    ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance', 'More']
+    : ['Dashboard', 'POS', 'Inventory', 'Repairs', 'More'];
+
+  const panResponder = React.useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gs) =>
+          Math.abs(gs.dx) > 55 && Math.abs(gs.dx) > Math.abs(gs.dy) * 2,
+        onPanResponderRelease: (_, gs) => {
+          if (!navigationRef.isReady()) return;
+          const current = navigationRef.getCurrentRoute()?.name;
+          const idx = tabOrder.indexOf(current);
+          if (idx === -1) return;
+          if (gs.dx < -65 && idx < tabOrder.length - 1) {
+            navigationRef.navigate(tabOrder[idx + 1]);
+          } else if (gs.dx > 65 && idx > 0) {
+            navigationRef.navigate(tabOrder[idx - 1]);
+          }
+        },
+      }),
+    [isAdmin]
+  );
 
   return (
-    <Tab.Navigator
+    <View style={{ flex: 1 }} {...panResponder.panHandlers}>
+      <Tab.Navigator
       screenOptions={({ route, navigation }) => ({
         headerStyle: { backgroundColor: '#FFFFFF' },
         headerTitleStyle: { fontWeight: 'bold', fontSize: 16, color: '#0F172A' },
@@ -169,6 +194,7 @@ function MainTabs() {
         {() => <MoreNavigator isAdmin={isAdmin} />}
       </Tab.Screen>
     </Tab.Navigator>
+    </View>
   );
 }
 

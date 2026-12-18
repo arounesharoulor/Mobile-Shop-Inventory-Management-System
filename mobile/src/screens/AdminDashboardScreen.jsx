@@ -25,6 +25,7 @@ export default function AdminDashboardScreen({ navigation }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [chartTab, setChartTab] = useState('daily');
 
   const fetchDashboard = async () => {
     try {
@@ -399,28 +400,73 @@ export default function AdminDashboardScreen({ navigation }) {
       )}
 
       <SectionHeader title="Revenue & Profit Analytics" />
-      <View style={isWeb ? { flexDirection: 'row', gap: 12 } : {}}>
-        <View style={isWeb ? { flex: 1 } : {}}>
+      {isWeb ? (
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <LineGraphChart
+              title="Daily Sales (Last 7 Days)"
+              subtitle="Live POS & repair collections"
+              data={charts.dailySalesChart || []}
+              lineColor="#2563EB"
+              fillColor="rgba(37, 99, 235, 0.10)"
+              badge="7D GRAPH"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <LineGraphChart
+              title="Monthly Revenue (6 Months)"
+              subtitle="6-month revenue trajectory"
+              data={charts.monthlyRevenueChart || []}
+              lineColor="#4F46E5"
+              fillColor="rgba(79, 70, 229, 0.10)"
+              badge="6M TREND"
+            />
+          </View>
+        </View>
+      ) : (
+        <View>
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: '#E2E8F0',
+              padding: 3,
+              borderRadius: 10,
+              marginBottom: 8,
+            }}
+          >
+            {[
+              ['daily', '7 Days Sales'],
+              ['monthly', '6 Months Revenue'],
+            ].map(([key, label]) => {
+              const active = chartTab === key;
+              return (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() => setChartTab(key)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    alignItems: 'center',
+                    backgroundColor: active ? '#FFFFFF' : 'transparent',
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: active ? '700' : '500', color: active ? '#0F172A' : '#64748B' }}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
           <LineGraphChart
-            title="Daily Sales (Last 7 Days)"
-            subtitle="Live POS & repair collections"
-            data={charts.dailySalesChart || []}
-            lineColor="#2563EB"
-            fillColor="rgba(37, 99, 235, 0.10)"
-            badge="7D GRAPH"
+            title={chartTab === 'daily' ? 'Daily Sales (Last 7 Days)' : 'Monthly Revenue (6 Months)'}
+            subtitle={chartTab === 'daily' ? 'Live POS & repair collections' : '6-month revenue trajectory'}
+            data={chartTab === 'daily' ? charts.dailySalesChart || [] : charts.monthlyRevenueChart || []}
+            lineColor={chartTab === 'daily' ? '#2563EB' : '#4F46E5'}
+            badge={chartTab === 'daily' ? '7D GRAPH' : '6M TREND'}
           />
         </View>
-        <View style={isWeb ? { flex: 1 } : {}}>
-          <LineGraphChart
-            title="Monthly Revenue (6 Months)"
-            subtitle="6-month revenue trajectory"
-            data={charts.monthlyRevenueChart || []}
-            lineColor="#4F46E5"
-            fillColor="rgba(79, 70, 229, 0.10)"
-            badge="6M TREND"
-          />
-        </View>
-      </View>
+      )}
 
       {/* Profit Breakdown by Stream — Segmented Share + Stream Tiles */}
       <Card>
@@ -457,8 +503,8 @@ export default function AdminDashboardScreen({ navigation }) {
           })}
         </View>
 
-        {/* Stream Cards */}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        {/* Stream Cards (3-col on Web, clean full-width rows on Mobile) */}
+        <View style={{ flexDirection: isWeb ? 'row' : 'column', gap: isWeb ? 10 : 8 }}>
           {profitStreams.map((stream, idx) => {
             const meta = [
               { color: '#2563EB', bg: '#EFF6FF', icon: 'headset-outline' },
@@ -470,6 +516,55 @@ export default function AdminDashboardScreen({ navigation }) {
             const isLoss = val < 0;
             const maxAbs = Math.max(1, ...profitStreams.map((s) => Math.abs(s.value || 0)));
             const barWidthPct = Math.max(6, Math.round((Math.abs(val) / maxAbs) * 100));
+
+            if (!isWeb) {
+              return (
+                <View
+                  key={stream.label}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#F8FAFC',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    borderRadius: 11,
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        backgroundColor: isLoss ? '#FFF1F2' : meta.bg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginRight: 9,
+                      }}
+                    >
+                      <Ionicons name={meta.icon} size={14} color={isLoss ? '#E11D48' : meta.color} />
+                    </View>
+                    <Text style={{ fontSize: 12, color: '#334155', fontWeight: '600' }} numberOfLines={1}>
+                      {stream.label}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
+                      <Text style={{ fontSize: 9.5, fontWeight: '700', color: isLoss ? '#E11D48' : meta.color }}>
+                        {isLoss ? 'LOSS' : `${share}%`}
+                      </Text>
+                    </View>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: isLoss ? '#E11D48' : '#0F172A' }}>
+                      {fmt(val)}
+                    </Text>
+                  </View>
+                </View>
+              );
+            }
+
             return (
               <View
                 key={stream.label}
@@ -479,7 +574,7 @@ export default function AdminDashboardScreen({ navigation }) {
                   borderWidth: 1,
                   borderColor: '#E2E8F0',
                   borderRadius: 14,
-                  padding: isWeb ? 14 : 10,
+                  padding: 14,
                 }}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -507,8 +602,8 @@ export default function AdminDashboardScreen({ navigation }) {
                 <Text
                   maxFontSizeMultiplier={1.1}
                   style={{
-                    fontSize: isWeb ? 16 : 13,
-                    fontWeight: isWeb ? '800' : '600',
+                    fontSize: 16,
+                    fontWeight: '800',
                     color: isLoss ? '#E11D48' : '#0F172A',
                     marginTop: 2,
                     marginBottom: 8,
@@ -536,8 +631,10 @@ export default function AdminDashboardScreen({ navigation }) {
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: 8,
             marginTop: 12,
             paddingHorizontal: 12,
             paddingVertical: 10,
@@ -547,15 +644,15 @@ export default function AdminDashboardScreen({ navigation }) {
             borderColor: '#E2E8F0',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>Gross Profit:</Text>
-            <Text style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '600', color: (kpis.grossProfit || 0) >= 0 ? '#059669' : '#E11D48' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }}>Gross Profit:</Text>
+            <Text style={{ fontSize: 12, fontWeight: isWeb ? '800' : '700', color: (kpis.grossProfit || 0) >= 0 ? '#059669' : '#E11D48' }}>
               {fmt(kpis.grossProfit)}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>Net Profit:</Text>
-            <Text style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '600', color: (kpis.netProfit || 0) >= 0 ? '#2563EB' : '#E11D48' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }}>Net Profit:</Text>
+            <Text style={{ fontSize: 12, fontWeight: isWeb ? '800' : '700', color: (kpis.netProfit || 0) >= 0 ? '#2563EB' : '#E11D48' }}>
               {fmt(kpis.netProfit)}
             </Text>
           </View>
