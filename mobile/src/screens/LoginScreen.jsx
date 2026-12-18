@@ -120,7 +120,7 @@ export default function LoginScreen() {
           flexGrow: 1,
           ...(isWideWeb
             ? { minHeight: '100vh', width: '100%' }
-            : { justifyContent: 'center', alignItems: 'center', padding: 16, paddingBottom: 48 }),
+            : { backgroundColor: '#F8FAFC', paddingBottom: 36 }),
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -136,18 +136,9 @@ export default function LoginScreen() {
                   backgroundColor: '#FFFFFF',
                 }
               : {
-                  maxWidth: 420,
+                  flex: 1,
                   flexDirection: 'column',
-                  borderRadius: 24,
-                  overflow: 'hidden',
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 1,
-                  borderColor: '#E2E8F0',
-                  shadowColor: '#0F172A',
-                  shadowOffset: { width: 0, height: 14 },
-                  shadowOpacity: 0.14,
-                  shadowRadius: 28,
-                  elevation: 8,
+                  backgroundColor: '#F8FAFC',
                 }),
           }}
         >
@@ -158,8 +149,14 @@ export default function LoginScreen() {
               backgroundColor: '#0F172A',
               ...(isWideWeb
                 ? { backgroundImage: 'linear-gradient(145deg, #090D16 0%, #0F172A 55%, #1E293B 100%)' }
-                : {}),
-              padding: isWideWeb ? 56 : 18,
+                : {
+                    paddingTop: 48,
+                    paddingBottom: 34,
+                    paddingHorizontal: 22,
+                    borderBottomLeftRadius: 28,
+                    borderBottomRightRadius: 28,
+                  }),
+              ...(isWideWeb ? { padding: 56 } : {}),
               justifyContent: 'center',
             }}
           >
@@ -198,11 +195,11 @@ export default function LoginScreen() {
                 >
                   <Ionicons name="phone-portrait-outline" size={isWideWeb ? 24 : 20} color="#FFFFFF" />
                 </View>
-                <View>
-                  <Text style={{ fontSize: isWideWeb ? 22 : 18, fontWeight: '800', color: '#FFFFFF' }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: isWideWeb ? 22 : 18.5, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={1}>
                     A2S Communications
                   </Text>
-                  <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>
+                  <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }} numberOfLines={1}>
                     Billing • Used Mobiles • Repairs • Inventory
                   </Text>
                 </View>
@@ -294,13 +291,14 @@ export default function LoginScreen() {
           <View
             style={{
               flex: isWideWeb ? 1 : undefined,
-              backgroundColor: isWideWeb ? '#F1F5F9' : '#FFFFFF',
+              backgroundColor: isWideWeb ? '#F1F5F9' : 'transparent',
               ...(isWideWeb
                 ? {
                     backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 55%, #E2E8F0 100%)',
                   }
                 : {}),
-              padding: isWideWeb ? 40 : 20,
+              padding: isWideWeb ? 40 : 16,
+              marginTop: isWideWeb ? 0 : -20,
               justifyContent: 'center',
               alignItems: isWideWeb ? 'center' : undefined,
             }}
@@ -322,7 +320,18 @@ export default function LoginScreen() {
                       shadowRadius: 28,
                       elevation: 8,
                     }
-                  : {}),
+                  : {
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 22,
+                      padding: 20,
+                      borderWidth: 1,
+                      borderColor: '#E2E8F0',
+                      shadowColor: '#0F172A',
+                      shadowOffset: { width: 0, height: 8 },
+                      shadowOpacity: 0.08,
+                      shadowRadius: 18,
+                      elevation: 5,
+                    }),
               }}
             >
             {/* Mode Switcher */}

@@ -378,22 +378,20 @@ export default function AdminDashboardScreen({ navigation }) {
               style={{
                 backgroundColor: '#FFFFFF',
                 borderWidth: 1,
-                borderColor: '#DCE4F2',
-                borderTopWidth: 3,
-                borderTopColor: item.color,
-                borderRadius: 13,
+                borderColor: '#E2E8F0',
+                borderRadius: 15,
                 paddingHorizontal: 14,
-                paddingVertical: 10,
-                minWidth: 136,
-                shadowColor: '#1E293B',
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 0.05,
+                paddingVertical: 11,
+                minWidth: 138,
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.04,
                 shadowRadius: 8,
                 elevation: 2,
               }}
             >
-              <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '400' }}>{item.title}</Text>
-              <Text style={{ fontSize: 13.5, fontWeight: '600', color: item.color, marginTop: 2 }}>{item.value}</Text>
+              <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }}>{item.title}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: item.color, marginTop: 3 }}>{item.value}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
