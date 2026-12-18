@@ -19,6 +19,25 @@ if (Platform.OS !== 'web') {
   TextInput.defaultProps = { ...(TextInput.defaultProps || {}), allowFontScaling: false };
 }
 
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  if (!document.getElementById('a2s-hide-scrollbars')) {
+    const style = document.createElement('style');
+    style.id = 'a2s-hide-scrollbars';
+    style.textContent = `
+      * {
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+      }
+      *::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
+
 export default function App() {
   const isWeb = Platform.OS === 'web';
 
@@ -27,7 +46,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <StatusBar style="dark" />
-          <View style={{ flex: 1, minHeight: isWeb ? '100vh' : undefined, backgroundColor: '#F1F5F9' }}>
+          <View style={{ flex: 1, minHeight: isWeb ? '100vh' : undefined, backgroundColor: '#EAE7DF' }}>
             <AppNavigator />
           </View>
         </ToastProvider>

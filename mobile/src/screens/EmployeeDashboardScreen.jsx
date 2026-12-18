@@ -68,6 +68,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
         paddingHorizontal: isWeb ? 24 : 16,
         paddingTop: 14,
       }}
+      showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
