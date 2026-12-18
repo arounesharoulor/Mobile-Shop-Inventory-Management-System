@@ -220,50 +220,78 @@ function MainTabs() {
 function WebSidebarShell({ currentRoute }) {
   const { user, isAdmin, logout } = useAuth();
 
-  const sections = [
-    {
-      title: 'OVERVIEW',
-      items: [
-        { name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
-        { name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
-      ],
-    },
-    {
-      title: 'SALES & BILLING',
-      items: [
-        { name: 'POS', label: 'POS Billing', icon: 'cart-outline' },
-      ],
-    },
-    {
-      title: 'STOCK & REPAIRS',
-      items: [
-        { name: 'Inventory', label: 'Inventory', icon: 'cube-outline' },
-        ...(isAdmin ? [{ name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' }] : []),
-        { name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
-        { name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
-        { name: 'Expenses', label: 'Shop Expenses', icon: 'wallet-outline' },
-      ],
-    },
-    {
-      title: 'DIRECTORY',
-      items: [
-        { name: 'Customers', label: 'Customers', icon: 'people-outline' },
-      ],
-    },
-    ...(isAdmin
-      ? [
-          {
-            title: 'ADMIN & FINANCE',
-            items: [
-              { name: 'Vendors', label: 'Vendors & Bills', icon: 'business-outline' },
-              { name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
-              { name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
-              { name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
-            ],
-          },
-        ]
-      : []),
-  ];
+  const sections = isAdmin
+    ? [
+        {
+          title: 'OVERVIEW',
+          items: [
+            { id: 'Dashboard', name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
+            { id: 'Notifications', name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
+          ],
+        },
+        {
+          title: 'SALES & BILLING',
+          items: [
+            { id: 'POS', name: 'POS', label: 'POS Billing', icon: 'cart-outline' },
+          ],
+        },
+        {
+          title: 'STOCK & REPAIRS',
+          items: [
+            { id: 'Inventory', name: 'Inventory', label: 'Inventory', icon: 'cube-outline' },
+            { id: 'MobilePurchase', name: 'MobilePurchase', label: 'Buy Used Mobile', icon: 'phone-portrait-outline' },
+            { id: 'Inspections', name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
+            { id: 'Repairs', name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
+            { id: 'Expenses', name: 'Expenses', label: 'Shop Expenses', icon: 'wallet-outline' },
+          ],
+        },
+        {
+          title: 'DIRECTORY',
+          items: [
+            { id: 'Customers', name: 'Customers', label: 'Customers', icon: 'people-outline' },
+          ],
+        },
+        {
+          title: 'ADMIN & FINANCE',
+          items: [
+            { id: 'Vendors', name: 'Vendors', label: 'Vendors & Bills', icon: 'business-outline' },
+            { id: 'Invoices', name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
+            { id: 'Finance', name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
+            { id: 'Settings', name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
+          ],
+        },
+      ]
+    : [
+        {
+          title: 'OVERVIEW',
+          items: [
+            { id: 'Dashboard', name: 'Dashboard', label: 'Dashboard', icon: 'grid-outline' },
+            { id: 'Notifications', name: 'Notifications', label: 'Notifications', icon: 'notifications-outline' },
+          ],
+        },
+        {
+          title: '1. ACCESSORIES ONLY',
+          items: [
+            { id: 'AccPOS', name: 'POS', label: 'Accessories POS', icon: 'cart-outline' },
+            { id: 'AccStock', name: 'Inventory', label: 'Accessories Stock', icon: 'headset-outline' },
+          ],
+        },
+        {
+          title: '2. REPAIRS & 2ND-HAND',
+          items: [
+            { id: 'Repairs', name: 'Repairs', label: 'Repair Orders', icon: 'construct-outline' },
+            { id: 'UsedMobileSale', name: 'Inventory', label: 'Used Mobile Sale', icon: 'phone-portrait-outline' },
+            { id: 'Inspections', name: 'Inspections', label: 'Inspections', icon: 'shield-checkmark-outline' },
+            { id: 'Customers', name: 'Customers', label: 'Customers', icon: 'people-outline' },
+          ],
+        },
+        {
+          title: 'COMMON (BOTH)',
+          items: [
+            { id: 'Expenses', name: 'Expenses', label: 'Shop Expenses', icon: 'wallet-outline' },
+          ],
+        },
+      ];
 
   const navigateTo = (routeName) => {
     if (navigationRef.isReady()) {
@@ -338,7 +366,7 @@ function WebSidebarShell({ currentRoute }) {
                   const active = currentRoute === item.name;
                   return (
                     <TouchableOpacity
-                      key={item.name}
+                      key={item.id || item.name}
                       onPress={() => navigateTo(item.name)}
                       style={{
                         flexDirection: 'row',
