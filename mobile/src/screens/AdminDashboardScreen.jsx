@@ -75,7 +75,7 @@ export default function AdminDashboardScreen({ navigation }) {
     <ScrollView
       style={{
         flex: 1,
-        backgroundColor: isWeb ? 'transparent' : '#EDF2FA',
+        backgroundColor: isWeb ? 'transparent' : '#F8FAFC',
         paddingHorizontal: isWeb ? 24 : 16,
         paddingTop: isWeb ? 14 : 12,
       }}
@@ -93,21 +93,21 @@ export default function AdminDashboardScreen({ navigation }) {
       {/* Executive Hero Card */}
       <View
         style={{
-          backgroundColor: '#111827',
+          backgroundColor: '#0F172A',
           ...(isWeb
-            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 52%, #312E81 100%)' }
+            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)' }
             : {}),
-          borderRadius: isWeb ? 22 : 16,
+          borderRadius: isWeb ? 20 : 16,
           padding: isWeb ? 24 : 16,
           marginBottom: isWeb ? 18 : 16,
           borderWidth: 1,
-          borderColor: '#312E81',
+          borderColor: '#1E293B',
           overflow: 'hidden',
-          shadowColor: '#312E81',
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: 0.22,
-          shadowRadius: 18,
-          elevation: 6,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.14,
+          shadowRadius: 16,
+          elevation: 5,
         }}
       >
         <View
@@ -119,7 +119,7 @@ export default function AdminDashboardScreen({ navigation }) {
             width: 170,
             height: 170,
             borderRadius: 85,
-            backgroundColor: 'rgba(99, 102, 241, 0.16)',
+            backgroundColor: 'rgba(37, 99, 235, 0.14)',
           }}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -457,65 +457,76 @@ export default function AdminDashboardScreen({ navigation }) {
           })}
         </View>
 
-        {/* Stream Tiles */}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        {/* Stream Cards */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
           {profitStreams.map((stream, idx) => {
             const meta = [
-              { color: '#2563EB', bg: '#EFF6FF', tint: '#F5F8FF', border: '#DBEAFE', icon: 'headset-outline' },
-              { color: '#7C3AED', bg: '#F5F3FF', tint: '#FAF5FF', border: '#E9D5FF', icon: 'phone-portrait-outline' },
-              { color: '#059669', bg: '#ECFDF5', tint: '#F0FDF9', border: '#A7F3D0', icon: 'construct-outline' },
+              { color: '#2563EB', bg: '#EFF6FF', icon: 'headset-outline' },
+              { color: '#4F46E5', bg: '#EEF2FF', icon: 'phone-portrait-outline' },
+              { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
             ][idx % 3];
             const val = Number(stream.value || 0);
             const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
             const isLoss = val < 0;
+            const maxAbs = Math.max(1, ...profitStreams.map((s) => Math.abs(s.value || 0)));
+            const barWidthPct = Math.max(6, Math.round((Math.abs(val) / maxAbs) * 100));
             return (
               <View
                 key={stream.label}
                 style={{
                   flex: 1,
-                  backgroundColor: isLoss ? '#FFF7F8' : meta.tint,
+                  backgroundColor: '#FFFFFF',
                   borderWidth: 1,
-                  borderColor: isLoss ? '#FECDD3' : meta.border,
-                  borderTopWidth: 3,
-                  borderTopColor: isLoss ? '#E11D48' : meta.color,
-                  borderRadius: 13,
-                  padding: isWeb ? 13 : 9,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 14,
+                  padding: isWeb ? 14 : 10,
                 }}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                   <View
                     style={{
-                      width: 26,
-                      height: 26,
+                      width: 28,
+                      height: 28,
                       borderRadius: 8,
-                      backgroundColor: isLoss ? '#FFE4E6' : meta.bg,
+                      backgroundColor: isLoss ? '#FFF1F2' : meta.bg,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
                     <Ionicons name={meta.icon} size={14} color={isLoss ? '#E11D48' : meta.color} />
                   </View>
-                  <View style={{ backgroundColor: isLoss ? '#FFE4E6' : meta.bg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
-                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: isLoss ? '#E11D48' : meta.color }}>
-                      {share}%
+                  <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
+                    <Text style={{ fontSize: 9.5, fontWeight: '700', color: isLoss ? '#E11D48' : meta.color }}>
+                      {isLoss ? 'LOSS' : `${share}%`}
                     </Text>
                   </View>
                 </View>
-                <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 10.5, color: '#64748B', fontWeight: '400' }} numberOfLines={1}>
+                <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }} numberOfLines={1}>
                   {stream.label}
                 </Text>
                 <Text
                   maxFontSizeMultiplier={1.1}
                   style={{
-                    fontSize: isWeb ? 14 : 12.5,
-                    fontWeight: isWeb ? '700' : '600',
+                    fontSize: isWeb ? 16 : 13,
+                    fontWeight: isWeb ? '800' : '600',
                     color: isLoss ? '#E11D48' : '#0F172A',
                     marginTop: 2,
+                    marginBottom: 8,
                   }}
                   numberOfLines={1}
                 >
                   {fmt(val)}
                 </Text>
+                <View style={{ height: 4, backgroundColor: '#F1F5F9', borderRadius: 999, overflow: 'hidden' }}>
+                  <View
+                    style={{
+                      width: `${barWidthPct}%`,
+                      height: '100%',
+                      borderRadius: 999,
+                      backgroundColor: isLoss ? '#FB7185' : meta.color,
+                    }}
+                  />
+                </View>
               </View>
             );
           })}
@@ -528,20 +539,23 @@ export default function AdminDashboardScreen({ navigation }) {
             justifyContent: 'space-between',
             alignItems: 'center',
             marginTop: 12,
-            paddingTop: 10,
-            borderTopWidth: 1,
-            borderTopColor: '#F1F5F9',
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            backgroundColor: '#F8FAFC',
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontSize: 11, color: '#64748B' }}>Gross Profit:</Text>
-            <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: '#059669' }}>
+            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>Gross Profit:</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '600', color: (kpis.grossProfit || 0) >= 0 ? '#059669' : '#E11D48' }}>
               {fmt(kpis.grossProfit)}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ fontSize: 11, color: '#64748B' }}>Net Profit:</Text>
-            <Text style={{ fontSize: 12, fontWeight: isWeb ? '700' : '600', color: (kpis.netProfit || 0) >= 0 ? '#2563EB' : '#E11D48' }}>
+            <Text style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>Net Profit:</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: isWeb ? '800' : '600', color: (kpis.netProfit || 0) >= 0 ? '#2563EB' : '#E11D48' }}>
               {fmt(kpis.netProfit)}
             </Text>
           </View>

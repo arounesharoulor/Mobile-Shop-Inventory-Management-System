@@ -232,8 +232,7 @@ function WebSidebarShell({ currentRoute }) {
       <View
         style={{
           width: 260,
-          backgroundColor: '#0B1120',
-          backgroundImage: 'linear-gradient(180deg, #0B1120 0%, #17153B 55%, #0F172A 100%)',
+          backgroundColor: '#0F172A',
           borderRightWidth: 1,
           borderRightColor: '#1E293B',
           justifyContent: 'space-between',
@@ -246,7 +245,7 @@ function WebSidebarShell({ currentRoute }) {
               paddingHorizontal: 20,
               paddingVertical: 18,
               borderBottomWidth: 1,
-              borderBottomColor: 'rgba(99, 102, 241, 0.18)',
+              borderBottomColor: '#1E293B',
               flexDirection: 'row',
               alignItems: 'center',
             }}
@@ -255,14 +254,11 @@ function WebSidebarShell({ currentRoute }) {
               style={{
                 width: 38,
                 height: 38,
-                borderRadius: 11,
-                backgroundColor: '#4F46E5',
+                borderRadius: 10,
+                backgroundColor: '#2563EB',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginRight: 10,
-                shadowColor: '#4F46E5',
-                shadowOpacity: 0.4,
-                shadowRadius: 8,
               }}
             >
               <Ionicons name="phone-portrait-outline" size={20} color="#FFFFFF" />
@@ -306,10 +302,9 @@ function WebSidebarShell({ currentRoute }) {
                         paddingHorizontal: 12,
                         borderRadius: 10,
                         marginBottom: 3,
-                        backgroundColor: active ? '#4F46E5' : 'transparent',
-                        ...(active ? { backgroundImage: 'linear-gradient(90deg, #4F46E5 0%, #6366F1 100%)' } : {}),
-                        borderWidth: active ? 1 : 0,
-                        borderColor: active ? '#6366F1' : 'transparent',
+                        backgroundColor: active ? 'rgba(37, 99, 235, 0.16)' : 'transparent',
+                        borderWidth: 1,
+                        borderColor: active ? 'rgba(59, 130, 246, 0.40)' : 'transparent',
                       }}
                     >
                       <Ionicons
@@ -371,17 +366,16 @@ function WebSidebarShell({ currentRoute }) {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#EEF2FF',
-          backgroundImage: 'linear-gradient(135deg, #EEF2FF 0%, #F0F9FF 50%, #F5F3FF 100%)',
+          backgroundColor: '#F8FAFC',
         }}
       >
         {/* Top Bar */}
         <View
           style={{
             height: 62,
-            backgroundColor: 'rgba(255, 255, 255, 0.90)',
+            backgroundColor: '#FFFFFF',
             borderBottomWidth: 1,
-            borderBottomColor: '#DCE4F2',
+            borderBottomColor: '#E2E8F0',
             paddingHorizontal: 24,
             flexDirection: 'row',
             alignItems: 'center',
@@ -411,7 +405,6 @@ function WebSidebarShell({ currentRoute }) {
               onPress={() => navigateTo('POS')}
               style={{
                 backgroundColor: '#2563EB',
-                backgroundImage: 'linear-gradient(90deg, #2563EB 0%, #4F46E5 100%)',
                 paddingHorizontal: 14,
                 paddingVertical: 8,
                 borderRadius: 10,

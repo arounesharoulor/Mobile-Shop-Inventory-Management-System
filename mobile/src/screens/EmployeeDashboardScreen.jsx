@@ -55,7 +55,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
     <ScrollView
       style={{
         flex: 1,
-        backgroundColor: Platform.OS === 'web' ? 'transparent' : '#EDF2FA',
+        backgroundColor: Platform.OS === 'web' ? 'transparent' : '#F8FAFC',
         paddingHorizontal: 16,
         paddingTop: 14,
       }}
@@ -72,9 +72,9 @@ export default function EmployeeDashboardScreen({ navigation }) {
       {/* Employee Operations Hero Banner */}
       <View
         style={{
-          backgroundColor: '#111827',
+          backgroundColor: '#0F172A',
           ...(Platform.OS === 'web'
-            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 52%, #312E81 100%)' }
+            ? { backgroundImage: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)' }
             : {}),
           borderRadius: Platform.OS === 'web' ? 20 : 14,
           padding: Platform.OS === 'web' ? 20 : 12,

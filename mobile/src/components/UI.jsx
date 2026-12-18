@@ -15,13 +15,9 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Stop, Path, Line, Circle } from 'react-native-svg';
 
 export const ScreenWrapper = ({ children, scrollable = false }) => {
-  const isWeb = Platform.OS === 'web';
   const wrapperStyle = {
     flex: 1,
-    backgroundColor: '#EDF2FA',
-    ...(isWeb
-      ? { backgroundImage: 'linear-gradient(135deg, #EEF2FF 0%, #F0F9FF 50%, #F5F3FF 100%)' }
-      : {}),
+    backgroundColor: '#F8FAFC',
   };
   if (scrollable) {
     return (
@@ -45,16 +41,16 @@ export const Card = ({ children, style = {}, onPress }) => {
   const cardStyle = StyleSheet.flatten([
     {
       backgroundColor: '#FFFFFF',
-      borderRadius: isWeb ? 18 : 14,
-      padding: isWeb ? 16 : 12,
+      borderRadius: isWeb ? 16 : 14,
+      padding: isWeb ? 18 : 12,
       borderWidth: 1,
-      borderColor: '#DCE4F2',
+      borderColor: '#E2E8F0',
       marginBottom: isWeb ? 14 : 9,
-      shadowColor: '#1E293B',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.06,
-      shadowRadius: 12,
-      elevation: 3,
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.04,
+      shadowRadius: 8,
+      elevation: 2,
     },
     style,
   ]);
@@ -71,12 +67,12 @@ export const Card = ({ children, style = {}, onPress }) => {
 
 export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress, style = {} }) => {
   const palette = {
-    blue: { bg: '#EFF6FF', tint: '#F8FAFF', border: '#DBEAFE', fg: '#2563EB', accent: '#3B82F6' },
-    emerald: { bg: '#ECFDF5', tint: '#F2FBF7', border: '#D1FAE5', fg: '#059669', accent: '#10B981' },
-    amber: { bg: '#FFFBEB', tint: '#FFFDF5', border: '#FDE68A', fg: '#D97706', accent: '#F59E0B' },
-    rose: { bg: '#FFF1F2', tint: '#FFF7F8', border: '#FECDD3', fg: '#E11D48', accent: '#F43F5E' },
-    indigo: { bg: '#EEF2FF', tint: '#F7F8FF', border: '#E0E7FF', fg: '#4F46E5', accent: '#6366F1' },
-    slate: { bg: '#F1F5F9', tint: '#F8FAFC', border: '#E2E8F0', fg: '#334155', accent: '#64748B' },
+    blue: { bg: '#EFF6FF', border: '#DBEAFE', fg: '#2563EB', accent: '#3B82F6' },
+    emerald: { bg: '#ECFDF5', border: '#D1FAE5', fg: '#059669', accent: '#10B981' },
+    amber: { bg: '#FFFBEB', border: '#FDE68A', fg: '#D97706', accent: '#F59E0B' },
+    rose: { bg: '#FFF1F2', border: '#FECDD3', fg: '#E11D48', accent: '#F43F5E' },
+    indigo: { bg: '#EEF2FF', border: '#E0E7FF', fg: '#4F46E5', accent: '#6366F1' },
+    slate: { bg: '#F1F5F9', border: '#E2E8F0', fg: '#334155', accent: '#64748B' },
   };
   const p = palette[color] || palette.blue;
   const isWeb = Platform.OS === 'web';
@@ -88,14 +84,10 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
         width: isWeb ? '23.8%' : '48.8%',
         minWidth: isWeb ? 180 : undefined,
         marginBottom: isWeb ? 14 : 9,
-        padding: isWeb ? 15 : 10,
+        padding: isWeb ? 16 : 10,
         borderRadius: isWeb ? 16 : 13,
-        backgroundColor: p.tint,
-        borderColor: p.border,
-        borderTopWidth: 3,
-        borderTopColor: p.accent,
-        shadowColor: p.fg,
-        shadowOpacity: 0.08,
+        backgroundColor: '#FFFFFF',
+        borderColor: '#E2E8F0',
         ...style,
       }}
     >
@@ -233,9 +225,6 @@ export const PrimaryButton = ({
       style={StyleSheet.flatten([
         {
           backgroundColor: bgHex[variant] || bgHex.primary,
-          ...(Platform.OS === 'web' && variant === 'primary'
-            ? { backgroundImage: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)' }
-            : {}),
           borderRadius: 10,
           paddingVertical: Platform.OS === 'web' ? 12 : 10,
           paddingHorizontal: 16,
@@ -401,7 +390,7 @@ export const SectionHeader = ({ title, actionLabel, onAction }) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#4F46E5' }} />
+        <View style={{ width: 4, height: isWeb ? 16 : 13, borderRadius: 2, backgroundColor: '#2563EB' }} />
         <Text maxFontSizeMultiplier={1.15} style={{ fontSize: isWeb ? 16 : 13.5, fontWeight: isWeb ? '700' : '600', color: '#0F172A' }}>
           {title}
         </Text>
