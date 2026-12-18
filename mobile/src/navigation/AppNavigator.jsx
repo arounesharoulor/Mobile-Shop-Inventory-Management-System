@@ -478,6 +478,32 @@ export default function AppNavigator() {
   const isWideWeb = Platform.OS === 'web' && width >= 860;
 
   useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      if (!document.getElementById('a2s-premium-font')) {
+        const link = document.createElement('link');
+        link.id = 'a2s-premium-font';
+        link.rel = 'stylesheet';
+        link.href =
+          'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+        document.head.appendChild(link);
+      }
+      if (!document.getElementById('a2s-premium-typography')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'a2s-premium-typography';
+        styleEl.textContent = `
+          html, body, input, textarea, button, select {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: -0.01em;
+          }
+        `;
+        document.head.appendChild(styleEl);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (!user) {
       seenNotifIds.current.clear();
       isInitialNotifLoad.current = true;
