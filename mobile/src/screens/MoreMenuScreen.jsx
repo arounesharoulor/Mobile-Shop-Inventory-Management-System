@@ -25,6 +25,8 @@ export default function MoreMenuScreen({ navigation }) {
     email: '',
     address: '',
     gstin: '',
+    defaultTaxRate: '0',
+    invoicePrefix: 'INV',
   });
 
   const [vaultOpen, setVaultOpen] = useState(false);
@@ -48,6 +50,8 @@ export default function MoreMenuScreen({ navigation }) {
           email: s.email || '',
           address: s.address || '',
           gstin: s.gstin || '',
+          defaultTaxRate: String(s.defaultTaxRate ?? 0),
+          invoicePrefix: s.invoicePrefix || 'INV',
         });
       }
       if (vaultRaw) {
@@ -78,6 +82,8 @@ export default function MoreMenuScreen({ navigation }) {
         email: shopForm.email.trim(),
         address: shopForm.address.trim(),
         gstin: shopForm.gstin.trim(),
+        defaultTaxRate: Number(shopForm.defaultTaxRate) || 0,
+        invoicePrefix: shopForm.invoicePrefix.trim() || 'INV',
       });
       setEditingShop(false);
       showToast('Shop information updated', 'success');
@@ -122,7 +128,6 @@ export default function MoreMenuScreen({ navigation }) {
           { label: 'Vendors & Bills', sub: 'Suppliers & dues', icon: 'business-outline', screen: 'Vendors', color: '#0284C7', bg: '#F0F9FF' },
           { label: 'Stored Bills', sub: 'All invoices', icon: 'document-text-outline', screen: 'Invoices', color: '#059669', bg: '#ECFDF5' },
           { label: 'P&L Reports', sub: 'Finance & Excel', icon: 'bar-chart-outline', screen: 'Finance', color: '#7C3AED', bg: '#F5F3FF' },
-          { label: 'Shop Settings', sub: 'GST & profile', icon: 'settings-outline', screen: 'Settings', color: '#0A192F', bg: '#E6ECF5' },
         ]
       : []),
   ];
@@ -234,11 +239,30 @@ export default function MoreMenuScreen({ navigation }) {
                   multiline
                 />
                 <InputField
-                  label="GSTIN"
+                  label="GST Number"
                   value={shopForm.gstin}
                   onChangeText={(v) => setShopForm({ ...shopForm, gstin: v })}
                   placeholder="Optional GSTIN"
                 />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Default Tax Rate (%)"
+                      value={shopForm.defaultTaxRate}
+                      onChangeText={(v) => setShopForm({ ...shopForm, defaultTaxRate: v })}
+                      placeholder="0"
+                      keyboardType="numeric"
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Invoice Prefix"
+                      value={shopForm.invoicePrefix}
+                      onChangeText={(v) => setShopForm({ ...shopForm, invoicePrefix: v })}
+                      placeholder="INV"
+                    />
+                  </View>
+                </View>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
                   <PrimaryButton
                     title="Cancel"
@@ -283,12 +307,26 @@ export default function MoreMenuScreen({ navigation }) {
                 </View>
                 {shopForm.gstin ? (
                   <View>
-                    <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>GSTIN</Text>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>GST NUMBER</Text>
                     <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '700', marginTop: 2 }}>
                       {shopForm.gstin}
                     </Text>
                   </View>
                 ) : null}
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>DEFAULT TAX (%)</Text>
+                    <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '700', marginTop: 2 }}>
+                      {shopForm.defaultTaxRate || '0'}%
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 10.5, color: '#64748B', fontWeight: '600' }}>INVOICE PREFIX</Text>
+                    <Text style={{ fontSize: 12.5, color: '#0A192F', fontWeight: '700', marginTop: 2 }}>
+                      {shopForm.invoicePrefix || 'INV'}
+                    </Text>
+                  </View>
+                </View>
                 {isAdmin ? (
                   <TouchableOpacity
                     onPress={() => setEditingShop(true)}

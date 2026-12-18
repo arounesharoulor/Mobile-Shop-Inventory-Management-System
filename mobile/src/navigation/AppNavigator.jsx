@@ -268,7 +268,6 @@ function WebSidebarShell({ currentRoute }) {
             { id: 'Vendors', name: 'Vendors', label: 'Vendors & Bills', icon: 'business-outline' },
             { id: 'Invoices', name: 'Invoices', label: 'Invoices & Dues', icon: 'document-text-outline' },
             { id: 'Finance', name: 'Finance', label: 'Finance & Reports', icon: 'bar-chart-outline' },
-            { id: 'Settings', name: 'Settings', label: 'Shop Settings', icon: 'settings-outline' },
           ],
         },
       ]

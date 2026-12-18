@@ -375,7 +375,7 @@ export default function AdminDashboardScreen({ navigation }) {
               { label: 'Customers', icon: 'people-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate('Finance') },
-              { label: 'Settings', icon: 'settings-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Settings') },
+              { label: 'Profile', icon: 'person-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate(isWeb ? 'Profile' : 'More') },
             ].map((btn) => (
               <TouchableOpacity
                 key={btn.label}
@@ -408,7 +408,7 @@ export default function AdminDashboardScreen({ navigation }) {
               { label: 'Customers', icon: 'people-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Customers') },
               { label: 'Vendors', icon: 'business-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Vendors') },
               { label: 'P&L Reports', icon: 'bar-chart-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate('Finance') },
-              { label: 'Settings', icon: 'settings-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Settings') },
+              { label: 'Profile', icon: 'person-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => navigation.navigate(isWeb ? 'Profile' : 'More') },
             ].map((btn) => (
               <TouchableOpacity
                 key={btn.label}
