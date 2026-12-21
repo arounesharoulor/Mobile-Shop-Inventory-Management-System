@@ -1,0 +1,23 @@
+{
+  "name": "a2s-communications-desktop",
+  "version": "1.0.0",
+  "description": "A2S Communications Retail, Used Mobiles, Repairs & POS Desktop Software",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.a2scommunications.erp",
+    "productName": "A2S Communications",
+    "electronDist": "node_modules/electron/dist",
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}

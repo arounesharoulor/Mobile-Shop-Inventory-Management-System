@@ -6,6 +6,7 @@ backend/.env
 mobile/.env
 mobile/dist/
 mobile/.expo/
+desktop/dist/
 uploads/
 *.log
 .DS_Store
