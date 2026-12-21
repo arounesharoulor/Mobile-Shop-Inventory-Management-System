@@ -64,6 +64,9 @@ const createSale = async (req, res, next) => {
       items,
       discount = 0,
       taxRate,
+      billType = 'non_gst',
+      taxInclusive = true,
+      warranty = '',
       paidAmount,
       paymentMethod = 'Cash',
       notes = '',
@@ -210,9 +213,28 @@ const createSale = async (req, res, next) => {
     const subtotal = resolvedItems.reduce((sum, i) => sum + i.lineTotal, 0);
     const billDiscount = Math.max(0, Number(discount) || 0);
     const taxableAmount = Math.max(0, subtotal - billDiscount);
-    const effectiveTaxRate = taxRate !== undefined ? Number(taxRate) : settings.defaultTaxRate || 0;
-    const taxAmount = Number(((taxableAmount * effectiveTaxRate) / 100).toFixed(2));
-    const totalAmount = Number((taxableAmount + taxAmount).toFixed(2));
+    const resolvedBillType = billType === 'gst' || (billType !== 'non_gst' && Number(taxRate) > 0) ? 'gst' : 'non_gst';
+    const effectiveTaxRate =
+      resolvedBillType === 'gst'
+        ? Number(taxRate) > 0
+          ? Number(taxRate)
+          : settings.defaultTaxRate > 0
+            ? settings.defaultTaxRate
+            : 18
+        : 0;
+    const isTaxInclusive = resolvedBillType === 'gst' ? taxInclusive !== false : false;
+    let taxAmount = 0;
+    let totalAmount = Number(taxableAmount.toFixed(2));
+    if (resolvedBillType === 'gst' && effectiveTaxRate > 0) {
+      if (isTaxInclusive) {
+        const baseBeforeTax = Number((taxableAmount / (1 + effectiveTaxRate / 100)).toFixed(2));
+        taxAmount = Number((taxableAmount - baseBeforeTax).toFixed(2));
+        totalAmount = Number(taxableAmount.toFixed(2));
+      } else {
+        taxAmount = Number(((taxableAmount * effectiveTaxRate) / 100).toFixed(2));
+        totalAmount = Number((taxableAmount + taxAmount).toFixed(2));
+      }
+    }
 
     const paid = paidAmount !== undefined ? Math.min(totalAmount, Math.max(0, Number(paidAmount))) : totalAmount;
     const pending = Number(Math.max(0, totalAmount - paid).toFixed(2));
@@ -314,6 +336,9 @@ const createSale = async (req, res, next) => {
       pendingAmount: pending,
       paymentMethod,
       paymentStatus,
+      billType: resolvedBillType,
+      taxInclusive: isTaxInclusive,
+      warranty: String(warranty || '').trim(),
       createdBy: req.user._id,
     });
 

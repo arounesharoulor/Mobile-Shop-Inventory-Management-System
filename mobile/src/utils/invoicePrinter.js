@@ -88,31 +88,49 @@ export function buildInvoiceHtml(invoice) {
   const discount = Number(invoice.discount || 0);
   const taxRate = Number(invoice.taxRate || 0);
   const taxAmount = Number(invoice.taxAmount || 0);
-  const taxableValue = Math.max(0, subtotal - discount);
+  const isGst = invoice.billType === 'gst' || taxRate > 0;
+  const isTaxInclusive = isGst && invoice.taxInclusive !== false && taxRate > 0;
+  const netAmount = Number(invoice.totalAmount || 0);
+  const taxableValue = isGst
+    ? Math.max(0, Number((netAmount - taxAmount).toFixed(2)))
+    : Math.max(0, subtotal - discount);
   const halfRate = taxRate / 2;
   const halfTax = taxAmount / 2;
-  const netAmount = Number(invoice.totalAmount || 0);
   const paid = Number(invoice.paidAmount || 0);
   const pending = Number(invoice.pendingAmount || 0);
+  const warranty = escapeHtml(invoice.warranty || '');
   const amountWords = escapeHtml(numberToIndianWords(netAmount));
 
   const rowsHtml = items
     .map((item, idx) => {
       const qty = Number(item.quantity || 1);
-      const rate = Number(item.unitPrice || 0);
-      const amt = Number(item.total || rate * qty);
+      const rawRate = Number(item.unitPrice || 0);
+      const rawLineTotal = Number(item.total || rawRate * qty);
+      const displayRate = isTaxInclusive ? rawRate / (1 + taxRate / 100) : rawRate;
+      const displayBaseAmt = isTaxInclusive ? rawLineTotal / (1 + taxRate / 100) : rawLineTotal;
+      const displayLineTotal = isGst && !isTaxInclusive ? rawLineTotal * (1 + taxRate / 100) : rawLineTotal;
       const hsn = escapeHtml(item.hsnSac || '');
-      const descExtra = item.skuOrImei ? ` <span class="muted">(${escapeHtml(item.skuOrImei)})</span>` : '';
+      const descExtra = item.skuOrImei ? `<br/><span class="muted">IMEI / SN: ${escapeHtml(item.skuOrImei)}</span>` : '';
+      if (!isGst) {
+        return `
+        <tr>
+          <td class="c">${idx + 1}</td>
+          <td>${escapeHtml(item.name)}${descExtra}</td>
+          <td class="c">${qty} Nos</td>
+          <td class="r">${rawRate.toFixed(2)}</td>
+          <td class="r">${rawLineTotal.toFixed(2)}</td>
+        </tr>`;
+      }
       return `
       <tr>
         <td class="c">${idx + 1}</td>
         <td>${escapeHtml(item.name)}${descExtra}</td>
         <td class="c">${hsn}</td>
         <td class="r">${qty} Nos</td>
-        <td class="r">${rate.toFixed(2)}</td>
-        <td class="r">${amt.toFixed(2)}</td>
-        <td class="r">${taxRate > 0 ? `${taxRate.toFixed(2)}%` : ''}</td>
-        <td class="r">${amt.toFixed(2)}</td>
+        <td class="r">${displayRate.toFixed(2)}</td>
+        <td class="r">${displayBaseAmt.toFixed(2)}</td>
+        <td class="r">${taxRate > 0 ? `${taxRate}` : ''}</td>
+        <td class="r">${displayLineTotal.toFixed(2)}</td>
       </tr>`;
     })
     .join('');
@@ -293,16 +311,16 @@ export function buildInvoiceHtml(invoice) {
   </style>
 </head>
 <body>
-  <div class="orig">(ORIGINAL)</div>
+  <div class="orig">${isGst ? '(ORIGINAL)' : '(NON-GST BILL)'}</div>
   <div class="sheet">
     <div class="top-bar">
-      <div>GSTIN: ${gstNumber}</div>
+      <div>${isGst ? `GSTIN: ${gstNumber}` : 'ESTIMATE / BILL OF SUPPLY'}</div>
       <div>CELL : ${shopPhone}</div>
     </div>
     <div class="shop-head">
       <div class="shop-name">${shopName}</div>
       <div class="shop-addr">${shopAddress}</div>
-      <div class="doc-title">TAX-INVOICE</div>
+      <div class="doc-title">${isGst ? 'TAX-INVOICE' : 'INVOICE / BILL'}</div>
     </div>
 
     <div class="meta-row">
@@ -315,9 +333,11 @@ export function buildInvoiceHtml(invoice) {
         <div class="meta-line"><span class="meta-lbl">Bill No</span><span>: ${escapeHtml(invoice.invoiceNumber)}</span></div>
         <div class="meta-line"><span class="meta-lbl">Date</span><span>: ${invDate}</span></div>
         <div class="meta-line"><span class="meta-lbl">Mode</span><span>: ${escapeHtml(invoice.paymentMethod || 'Cash')} (${escapeHtml(invoice.paymentStatus || 'Paid')})</span></div>
+        ${warranty ? `<div class="meta-line"><span class="meta-lbl">WARRANTY</span><span>: ${warranty}</span></div>` : ''}
       </div>
     </div>
 
+    ${isGst ? `
     <table class="items">
       <thead>
         <tr>
@@ -351,7 +371,7 @@ export function buildInvoiceHtml(invoice) {
           <td></td>
           <td class="r">${taxableValue.toFixed(2)}</td>
           <td></td>
-          <td class="r">${taxableValue.toFixed(2)}</td>
+          <td class="r">${netAmount.toFixed(2)}</td>
         </tr>
       </tbody>
     </table>
@@ -379,7 +399,36 @@ export function buildInvoiceHtml(invoice) {
           <td>${taxAmount.toFixed(2)}</td>
         </tr>
       </tbody>
-    </table>
+    </table>` : `
+    <table class="items">
+      <thead>
+        <tr>
+          <th style="width:48px;">S.No</th>
+          <th>Description</th>
+          <th style="width:80px;">Qty</th>
+          <th style="width:92px;">Rate ₹</th>
+          <th style="width:104px;">Total Amount ₹</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+        ${discount > 0 ? `
+        <tr>
+          <td></td>
+          <td class="r"><strong>Discount</strong></td>
+          <td></td><td></td>
+          <td class="r">-${discount.toFixed(2)}</td>
+        </tr>` : ''}
+        <tr class="spacer"><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="total-row">
+          <td></td>
+          <td class="r">Total</td>
+          <td class="c">${totalQty} Nos</td>
+          <td></td>
+          <td class="r">${netAmount.toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>`}
 
     <div class="net-bar">
       <div>E. &amp; O.E.</div>

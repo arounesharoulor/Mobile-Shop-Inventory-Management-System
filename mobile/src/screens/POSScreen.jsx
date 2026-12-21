@@ -42,7 +42,10 @@ export default function POSScreen({ route, navigation }) {
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
   const [discount, setDiscount] = useState('0');
+  const [billType, setBillType] = useState('non_gst'); // 'non_gst' | 'gst'
   const [taxRate, setTaxRate] = useState('0');
+  const [taxInclusive, setTaxInclusive] = useState(true);
+  const [warranty, setWarranty] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paidAmount, setPaidAmount] = useState('');
   const [paidManuallyEdited, setPaidManuallyEdited] = useState(false);
@@ -257,8 +260,18 @@ export default function POSScreen({ route, navigation }) {
 
   const subtotal = cart.reduce((sum, i) => sum + i.unitSellingPrice * i.quantity, 0);
   const discNum = Math.max(0, Number(discount) || 0);
-  const taxNum = Number(((Math.max(0, subtotal - discNum) * (Number(taxRate) || 0)) / 100).toFixed(2));
-  const totalAmount = Math.max(0, subtotal - discNum + taxNum);
+  const taxableAfterDisc = Math.max(0, subtotal - discNum);
+  const effectiveGstRate = billType === 'gst' ? Math.max(0, Number(taxRate) || 0) : 0;
+  const taxNum =
+    billType === 'gst' && effectiveGstRate > 0
+      ? taxInclusive
+        ? Number((taxableAfterDisc - taxableAfterDisc / (1 + effectiveGstRate / 100)).toFixed(2))
+        : Number(((taxableAfterDisc * effectiveGstRate) / 100).toFixed(2))
+      : 0;
+  const totalAmount =
+    billType === 'gst' && !taxInclusive
+      ? Number((taxableAfterDisc + taxNum).toFixed(2))
+      : Number(taxableAfterDisc.toFixed(2));
 
   React.useEffect(() => {
     if (!showAcc && itemTab === 'accessories') setItemTab('mobiles');
@@ -303,7 +316,10 @@ export default function POSScreen({ route, navigation }) {
           unitSellingPrice: i.unitSellingPrice,
         })),
         discount: discNum,
-        taxRate: Number(taxRate) || 0,
+        billType,
+        taxRate: billType === 'gst' ? Number(taxRate) || 18 : 0,
+        taxInclusive,
+        warranty: warranty.trim(),
         paidAmount: paid,
         paymentMethod,
       });
@@ -315,6 +331,10 @@ export default function POSScreen({ route, navigation }) {
       setNewCustomerPhone('');
       setSelectedCustomer(null);
       setDiscount('0');
+      setBillType('non_gst');
+      setTaxRate('0');
+      setTaxInclusive(true);
+      setWarranty('');
       setPaidAmount('');
       loadPosData();
       showToast(`Invoice ${invoice.invoiceNumber} generated for ₹${invoice.totalAmount}`, 'success', 'Bill Generated');
@@ -683,7 +703,138 @@ export default function POSScreen({ route, navigation }) {
                 </View>
               ))}
 
-              <View className="flex-row gap-2 mt-3">
+              <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A', marginTop: 12, marginBottom: 6 }}>
+                Bill Type
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setBillType('non_gst');
+                    setTaxRate('0');
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    borderRadius: 9,
+                    borderWidth: 1.5,
+                    alignItems: 'center',
+                    backgroundColor: billType === 'non_gst' ? '#0A192F' : '#FFFFFF',
+                    borderColor: billType === 'non_gst' ? '#0A192F' : '#CBD5E1',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: billType === 'non_gst' ? '#FFFFFF' : '#334155' }}>
+                    Non-GST Bill
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setBillType('gst');
+                    if (!Number(taxRate)) setTaxRate('18');
+                    if (!warranty) setWarranty('1 Year');
+                  }}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 9,
+                    borderRadius: 9,
+                    borderWidth: 1.5,
+                    alignItems: 'center',
+                    backgroundColor: billType === 'gst' ? '#0A192F' : '#FFFFFF',
+                    borderColor: billType === 'gst' ? '#0A192F' : '#CBD5E1',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: billType === 'gst' ? '#C6A96B' : '#334155' }}>
+                    GST Bill (Tax Invoice)
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {billType === 'gst' ? (
+                <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 10 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }}>GST Rate & Mode</Text>
+                    <View style={{ flexDirection: 'row', gap: 4 }}>
+                      {[
+                        [true, 'Incl. GST'],
+                        [false, 'Excl. GST'],
+                      ].map(([val, lbl]) => (
+                        <TouchableOpacity
+                          key={lbl}
+                          onPress={() => setTaxInclusive(val)}
+                          style={{
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            borderRadius: 6,
+                            backgroundColor: taxInclusive === val ? '#0A192F' : '#FFFFFF',
+                            borderWidth: 1,
+                            borderColor: taxInclusive === val ? '#0A192F' : '#CBD5E1',
+                          }}
+                        >
+                          <Text style={{ fontSize: 10.5, fontWeight: '600', color: taxInclusive === val ? '#FFFFFF' : '#334155' }}>
+                            {lbl}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', gap: 6, marginBottom: 8 }}>
+                    {['5', '12', '18', '28'].map((rate) => (
+                      <TouchableOpacity
+                        key={rate}
+                        onPress={() => setTaxRate(rate)}
+                        style={{
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 7,
+                          borderWidth: 1,
+                          backgroundColor: taxRate === rate ? '#0A192F' : '#FFFFFF',
+                          borderColor: taxRate === rate ? '#0A192F' : '#CBD5E1',
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: taxRate === rate ? '#FFFFFF' : '#334155' }}>
+                          {rate}%
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A', marginBottom: 5 }}>Warranty</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                    {['1 Year', '6 Months', '3 Months', 'No Warranty'].map((w) => (
+                      <TouchableOpacity
+                        key={w}
+                        onPress={() => setWarranty(w === 'No Warranty' ? '' : w)}
+                        style={{
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 6,
+                          borderWidth: 1,
+                          backgroundColor: (w === 'No Warranty' ? warranty === '' : warranty === w) ? '#0A192F' : '#FFFFFF',
+                          borderColor: (w === 'No Warranty' ? warranty === '' : warranty === w) ? '#0A192F' : '#CBD5E1',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: '600',
+                            color: (w === 'No Warranty' ? warranty === '' : warranty === w) ? '#FFFFFF' : '#334155',
+                          }}
+                        >
+                          {w}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <InputField
+                    label="Warranty Text (on GST Bill)"
+                    value={warranty}
+                    onChangeText={setWarranty}
+                    placeholder="e.g. 1 Year, 6 Months"
+                  />
+                </View>
+              ) : null}
+
+              <View className="flex-row gap-2 mt-1">
                 <View className="flex-1">
                   <InputField
                     label="Discount (₹)"
@@ -692,14 +843,16 @@ export default function POSScreen({ route, navigation }) {
                     keyboardType="numeric"
                   />
                 </View>
-                <View className="flex-1">
-                  <InputField
-                    label="Tax (%)"
-                    value={taxRate}
-                    onChangeText={setTaxRate}
-                    keyboardType="numeric"
-                  />
-                </View>
+                {billType === 'gst' ? (
+                  <View className="flex-1">
+                    <InputField
+                      label="GST (%)"
+                      value={taxRate}
+                      onChangeText={setTaxRate}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                ) : null}
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>

@@ -95,6 +95,19 @@ const invoiceSchema = new mongoose.Schema(
       enum: ['Paid', 'Partial', 'Pending', 'Cancelled'],
       default: 'Paid',
     },
+    billType: {
+      type: String,
+      enum: ['non_gst', 'gst'],
+      default: 'non_gst',
+    },
+    taxInclusive: {
+      type: Boolean,
+      default: true,
+    },
+    warranty: {
+      type: String,
+      default: '',
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

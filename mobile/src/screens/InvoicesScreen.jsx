@@ -240,6 +240,31 @@ export default function InvoicesScreen() {
                           {meta.label}{meta.orderId ? ` • ${meta.orderId}` : ''}
                         </Text>
                       </View>
+                      <View
+                        style={{
+                          backgroundColor: item.billType === 'gst' || item.taxRate > 0 ? '#FEF3C7' : '#F1F5F9',
+                          paddingHorizontal: 7,
+                          paddingVertical: 2,
+                          borderRadius: 6,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 9.5,
+                            fontWeight: '700',
+                            color: item.billType === 'gst' || item.taxRate > 0 ? '#92400E' : '#334155',
+                          }}
+                        >
+                          {item.billType === 'gst' || item.taxRate > 0 ? `GST ${item.taxRate || 18}%` : 'Non-GST'}
+                        </Text>
+                      </View>
+                      {item.warranty ? (
+                        <View style={{ backgroundColor: '#E0F2FE', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#0369A1' }}>
+                            Warranty: {item.warranty}
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A', marginTop: 3 }}>
                       {item.customerDetails?.name || 'Walk-in Customer'}
@@ -355,7 +380,11 @@ export default function InvoicesScreen() {
                 })}
               </Text>
               <Text style={{ fontSize: 11, fontWeight: '600', color: '#1E293B', marginTop: 2 }}>
-                Type: {getInvoiceOrderMeta(selectedInvoice).label}
+                Type: {getInvoiceOrderMeta(selectedInvoice).label} •{' '}
+                {selectedInvoice.billType === 'gst' || selectedInvoice.taxRate > 0
+                  ? `GST Bill (${selectedInvoice.taxRate || 18}%)`
+                  : 'Non-GST Bill'}
+                {selectedInvoice.warranty ? ` • Warranty: ${selectedInvoice.warranty}` : ''}
                 {selectedInvoice.createdBy?.name ? ` • By ${selectedInvoice.createdBy.name}` : ''}
               </Text>
             </View>
