@@ -73,6 +73,54 @@ export default function InventoryScreen({ navigation }) {
   });
   const [saving, setSaving] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState(null);
+  const [bulkModelsText, setBulkModelsText] = useState('');
+  const [bulkSelectedModels, setBulkSelectedModels] = useState([]);
+  const [bulkBuyPrice, setBulkBuyPrice] = useState('');
+  const [bulkSellPrice, setBulkSellPrice] = useState('');
+  const [bulkQty, setBulkQty] = useState('5');
+  const [bulkMinStock, setBulkMinStock] = useState('3');
+
+  const QUICK_BULK_MODELS = [
+    'Apple iPhone 16',
+    'Apple iPhone 15',
+    'Apple iPhone 14',
+    'Apple iPhone 13',
+    'Samsung Galaxy S24',
+    'Samsung Galaxy A55',
+    'OnePlus 12 / 12R',
+    'Vivo V30',
+    'Redmi Note 13',
+    'Realme 12 Pro',
+  ];
+
+  const handleGenerateBulkVariants = () => {
+    const typed = bulkModelsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const allModels = Array.from(new Set([...bulkSelectedModels, ...typed]));
+    if (allModels.length === 0) {
+      Alert.alert('Select Models', 'Tap at least one model chip or enter comma-separated models.');
+      return;
+    }
+    const generated = allModels.map((m) => ({
+      compatibleModel: MOBILE_MODELS.includes(m) ? m : 'Other (Custom Model)',
+      customModel: MOBILE_MODELS.includes(m) ? '' : m,
+      sku: '',
+      purchasePrice: bulkBuyPrice || '',
+      sellingPrice: bulkSellPrice || '',
+      availableQuantity: bulkQty || '5',
+      minimumStockLevel: bulkMinStock || '3',
+      imageUrl: '',
+      imagePublicId: '',
+    }));
+    setForm((prev) => ({
+      ...prev,
+      variants: generated,
+    }));
+    setBulkSelectedModels([]);
+    setBulkModelsText('');
+  };
 
   const createEmptyVariant = (prev = null) => ({
     compatibleModel: '',
@@ -305,7 +353,7 @@ export default function InventoryScreen({ navigation }) {
   return (
     <ScreenWrapper>
       <View style={{ paddingHorizontal: 14, paddingTop: 10, flex: 1 }}>
-        {(Platform.OS === 'web' || (isAdmin && tab === 'accessories')) ? (
+        {(Platform.OS === 'web' || tab === 'accessories') ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             {Platform.OS === 'web' ? (
               <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A', flex: 1, marginRight: 8 }} numberOfLines={1}>
@@ -316,7 +364,7 @@ export default function InventoryScreen({ navigation }) {
                 Accessories & used phones
               </Text>
             )}
-            {isAdmin && tab === 'accessories' ? (
+            {tab === 'accessories' ? (
               <TouchableOpacity
                 onPress={() => setAddModal(true)}
                 style={{
@@ -328,9 +376,9 @@ export default function InventoryScreen({ navigation }) {
                   alignItems: 'center',
                 }}
               >
-                <Ionicons name="add" size={15} color="#FFF" />
-                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 12, marginLeft: 4 }}>
-                  Add Product
+                <Ionicons name="add" size={15} color="#C6A96B" />
+                <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 12, marginLeft: 4 }}>
+                  Add Accessories
                 </Text>
               </TouchableOpacity>
             ) : null}
@@ -835,6 +883,89 @@ export default function InventoryScreen({ navigation }) {
             required
           />
         ) : null}
+
+        {/* Quick Multi-Model Bulk Generator */}
+        <View
+          style={{
+            backgroundColor: '#F7F1E3',
+            borderWidth: 1,
+            borderColor: '#E5D5B0',
+            borderRadius: 12,
+            padding: 10,
+            marginBottom: 12,
+          }}
+        >
+          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0A192F', marginBottom: 4 }}>
+            Quick Multi-Model Bulk Add
+          </Text>
+          <Text style={{ fontSize: 10.5, color: '#475569', marginBottom: 8 }}>
+            Tap multiple phone models or type comma-separated models to add plenty of accessories at once.
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            {QUICK_BULK_MODELS.map((m) => {
+              const active = bulkSelectedModels.includes(m);
+              return (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() =>
+                    setBulkSelectedModels((prev) =>
+                      prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
+                    )
+                  }
+                  style={{
+                    paddingHorizontal: 9,
+                    paddingVertical: 4,
+                    borderRadius: 999,
+                    backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: active ? '#0A192F' : '#DCD7CD',
+                  }}
+                >
+                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: active ? '#C6A96B' : '#172C48' }}>
+                    {active ? '✓ ' : '+ '}
+                    {m}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <InputField
+            label="Or Type Extra Models (comma-separated)"
+            value={bulkModelsText}
+            onChangeText={setBulkModelsText}
+            placeholder="e.g. Oppo Reno 12, Poco X6, Moto Edge 50"
+          />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <InputField label="Buy ₹" value={bulkBuyPrice} onChangeText={setBulkBuyPrice} keyboardType="numeric" placeholder="100" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <InputField label="Sell ₹" value={bulkSellPrice} onChangeText={setBulkSellPrice} keyboardType="numeric" placeholder="250" />
+            </View>
+            <View style={{ flex: 0.7 }}>
+              <InputField label="Qty" value={bulkQty} onChangeText={setBulkQty} keyboardType="numeric" placeholder="5" />
+            </View>
+            <View style={{ flex: 0.7 }}>
+              <InputField label="Min" value={bulkMinStock} onChangeText={setBulkMinStock} keyboardType="numeric" placeholder="3" />
+            </View>
+          </View>
+          <TouchableOpacity
+            onPress={handleGenerateBulkVariants}
+            style={{
+              backgroundColor: '#0A192F',
+              paddingVertical: 8,
+              borderRadius: 9,
+              alignItems: 'center',
+              flexDirection: 'row',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="flash-outline" size={14} color="#C6A96B" />
+            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', marginLeft: 5 }}>
+              Generate All Model Rows
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, marginTop: 4 }}>
           <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>

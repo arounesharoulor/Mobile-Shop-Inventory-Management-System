@@ -12,8 +12,8 @@ const { protect, adminOnly, employeeOrAdmin } = require('../middleware/authMiddl
 
 router.use(protect);
 
-router.post('/bulk', adminOnly, createProductsBulk);
-router.route('/').get(employeeOrAdmin, getProducts).post(adminOnly, createProduct);
+router.post('/bulk', employeeOrAdmin, createProductsBulk);
+router.route('/').get(employeeOrAdmin, getProducts).post(employeeOrAdmin, createProduct);
 router
   .route('/:id')
   .get(employeeOrAdmin, getProductById)

@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
+import { MOBILE_MODELS, MOBILE_PROBLEMS, loadCustomCatalog, saveCustomCatalogItem } from '../constants/mobileCatalog';
 import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
@@ -30,6 +30,7 @@ import {
 const fmtDate = (d) => {
   if (!d) return 'Pending';
   return new Date(d).toLocaleDateString('en-IN', {
+    weekday: 'short',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -51,6 +52,32 @@ export default function CustomersScreen({ navigation }) {
   const [editingRepairId, setEditingRepairId] = useState(null);
   const [editingUsedMobileId, setEditingUsedMobileId] = useState(null);
   const [editingSale, setEditingSale] = useState(null);
+  const [customModels, setCustomModels] = useState([]);
+  const [customProblems, setCustomProblems] = useState([]);
+
+  const modelOptions = React.useMemo(
+    () => [
+      'Other (Custom Model)',
+      ...customModels,
+      ...MOBILE_MODELS.filter((m) => m !== 'Other (Custom Model)' && !customModels.includes(m)),
+    ],
+    [customModels]
+  );
+  const problemOptions = React.useMemo(
+    () => [
+      'Other Problem',
+      ...customProblems,
+      ...MOBILE_PROBLEMS.filter((p) => p !== 'Other Problem' && !customProblems.includes(p)),
+    ],
+    [customProblems]
+  );
+
+  React.useEffect(() => {
+    loadCustomCatalog().then(({ models, problems }) => {
+      setCustomModels(models);
+      setCustomProblems(problems);
+    });
+  }, []);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -281,6 +308,23 @@ export default function CustomersScreen({ navigation }) {
         const newCust = custRes.data.data;
         targetCustomerId = newCust._id;
 
+        if (form.mobileModel === 'Other (Custom Model)' && form.customModel.trim()) {
+          const updated = await saveCustomCatalogItem('model', form.customModel.trim());
+          if (updated.length) setCustomModels(updated);
+        }
+        if (form.mobileProblem === 'Other Problem' && form.problemNotes.trim()) {
+          const updated = await saveCustomCatalogItem('problem', form.problemNotes.trim());
+          if (updated.length) setCustomProblems(updated);
+        }
+        if (form.saleMobileModel === 'Other (Custom Model)' && form.saleCustomModel.trim()) {
+          const updated = await saveCustomCatalogItem('model', form.saleCustomModel.trim());
+          if (updated.length) setCustomModels(updated);
+        }
+        if (form.saleProblem === 'Other Problem' && form.saleCustomProblem.trim()) {
+          const updated = await saveCustomCatalogItem('problem', form.saleCustomProblem.trim());
+          if (updated.length) setCustomProblems(updated);
+        }
+
         if (form.includeRepair && chosenModel && form.mobileProblem) {
           await apiClient.post('/repairs', {
             isCustomerOwned: true,
@@ -288,6 +332,7 @@ export default function CustomersScreen({ navigation }) {
             mobileModel: chosenModel,
             imei: form.imei.trim() || `N/A-${Date.now().toString().slice(-6)}`,
             defectDescription: fullIssue,
+            repairStartDate: new Date().toISOString(),
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
             notes: form.notes || '',
@@ -1001,7 +1046,7 @@ export default function CustomersScreen({ navigation }) {
               <DropdownSelect
                 label="Mobile Model"
                 value={form.mobileModel}
-                options={MOBILE_MODELS}
+                options={modelOptions}
                 onSelect={(val) => setForm({ ...form, mobileModel: val })}
                 placeholder="Search & select mobile model"
                 required
@@ -1018,7 +1063,7 @@ export default function CustomersScreen({ navigation }) {
               <DropdownSelect
                 label="Mobile Problem / Issue"
                 value={form.mobileProblem}
-                options={MOBILE_PROBLEMS}
+                options={problemOptions}
                 onSelect={(val) => setForm({ ...form, mobileProblem: val })}
                 placeholder="Select mobile problem"
                 required
@@ -1115,7 +1160,7 @@ export default function CustomersScreen({ navigation }) {
               <DropdownSelect
                 label="Mobile Model"
                 value={form.saleMobileModel}
-                options={MOBILE_MODELS}
+                options={modelOptions}
                 onSelect={(val) => setForm({ ...form, saleMobileModel: val })}
                 placeholder="Search & select mobile model"
                 required
@@ -1138,7 +1183,7 @@ export default function CustomersScreen({ navigation }) {
               <DropdownSelect
                 label="Mobile Defect / Problem (if any)"
                 value={form.saleProblem}
-                options={MOBILE_PROBLEMS}
+                options={problemOptions}
                 onSelect={(val) => setForm({ ...form, saleProblem: val })}
                 placeholder="Select defect to send to Repair Orders"
               />

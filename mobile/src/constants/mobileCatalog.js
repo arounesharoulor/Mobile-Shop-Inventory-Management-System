@@ -1,4 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 export const MOBILE_MODELS = [
+  'Other (Custom Model)',
   // Apple
   'Apple iPhone 16 Pro Max',
   'Apple iPhone 16 Pro',
@@ -65,10 +68,10 @@ export const MOBILE_MODELS = [
   'Motorola Edge 50 Pro / Fusion',
   'Motorola G84 / G54 / G34',
   'Nothing Phone (2) / (2a)',
-  'Other (Custom Model)',
 ];
 
 export const MOBILE_PROBLEMS = [
+  'Other Problem',
   'Display Broken / Cracked Screen',
   'Touch Not Working / Ghost Touch',
   'Phone Not Turning On / Dead',
@@ -84,5 +87,42 @@ export const MOBILE_PROBLEMS = [
   'Software / Bootloop / FRP Lock',
   'Back Glass / Body Frame Damage',
   'Fingerprint / Face ID Issue',
-  'Other Problem',
 ];
+
+const CUSTOM_MODELS_KEY = 'erp_custom_mobile_models';
+const CUSTOM_PROBLEMS_KEY = 'erp_custom_mobile_problems';
+
+export const loadCustomCatalog = async () => {
+  try {
+    const [mRaw, pRaw] = await Promise.all([
+      AsyncStorage.getItem(CUSTOM_MODELS_KEY),
+      AsyncStorage.getItem(CUSTOM_PROBLEMS_KEY),
+    ]);
+    return {
+      models: mRaw ? JSON.parse(mRaw) : [],
+      problems: pRaw ? JSON.parse(pRaw) : [],
+    };
+  } catch {
+    return { models: [], problems: [] };
+  }
+};
+
+export const saveCustomCatalogItem = async (type, value) => {
+  const clean = String(value || '').trim();
+  if (!clean || clean === 'Other (Custom Model)' || clean === 'Other Problem') return [];
+  const key = type === 'model' ? CUSTOM_MODELS_KEY : CUSTOM_PROBLEMS_KEY;
+  const base = type === 'model' ? MOBILE_MODELS : MOBILE_PROBLEMS;
+  if (base.includes(clean)) return [];
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!list.includes(clean)) {
+      const next = [clean, ...list];
+      await AsyncStorage.setItem(key, JSON.stringify(next));
+      return next;
+    }
+    return list;
+  } catch {
+    return [];
+  }
+};

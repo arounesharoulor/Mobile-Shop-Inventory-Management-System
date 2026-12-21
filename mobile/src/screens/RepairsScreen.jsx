@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { MOBILE_MODELS, MOBILE_PROBLEMS } from '../constants/mobileCatalog';
+import { MOBILE_MODELS, MOBILE_PROBLEMS, loadCustomCatalog, saveCustomCatalogItem } from '../constants/mobileCatalog';
 import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
@@ -58,6 +58,32 @@ export default function RepairsScreen() {
   const [paidAmountInput, setPaidAmountInput] = useState('');
   const [paymentMethodInput, setPaymentMethodInput] = useState('Cash');
   const [saving, setSaving] = useState(false);
+  const [customModels, setCustomModels] = useState([]);
+  const [customProblems, setCustomProblems] = useState([]);
+
+  const modelOptions = React.useMemo(
+    () => [
+      'Other (Custom Model)',
+      ...customModels,
+      ...MOBILE_MODELS.filter((m) => m !== 'Other (Custom Model)' && !customModels.includes(m)),
+    ],
+    [customModels]
+  );
+  const problemOptions = React.useMemo(
+    () => [
+      'Other Problem',
+      ...customProblems,
+      ...MOBILE_PROBLEMS.filter((p) => p !== 'Other Problem' && !customProblems.includes(p)),
+    ],
+    [customProblems]
+  );
+
+  React.useEffect(() => {
+    loadCustomCatalog().then(({ models, problems }) => {
+      setCustomModels(models);
+      setCustomProblems(problems);
+    });
+  }, []);
 
   const COMMON_ISSUES = [
     'Display Broken',
@@ -412,7 +438,7 @@ export default function RepairsScreen() {
               <DropdownSelect
                 label="Mobile Model"
                 value={form.mobileModel}
-                options={MOBILE_MODELS}
+                options={modelOptions}
                 onSelect={(val) => setForm({ ...form, mobileModel: val === 'Other (Custom Model)' ? '' : val })}
                 placeholder="Search & select mobile model"
                 required
@@ -421,6 +447,12 @@ export default function RepairsScreen() {
                 label="Or Type Custom Model"
                 value={form.mobileModel}
                 onChangeText={(v) => setForm({ ...form, mobileModel: v })}
+                onBlur={async () => {
+                  if (form.mobileModel.trim() && !modelOptions.includes(form.mobileModel.trim())) {
+                    const updated = await saveCustomCatalogItem('model', form.mobileModel.trim());
+                    if (updated.length) setCustomModels(updated);
+                  }
+                }}
                 placeholder="e.g. iPhone 15 Pro / Galaxy S24"
                 required
               />
@@ -434,13 +466,16 @@ export default function RepairsScreen() {
               <DropdownSelect
                 label="Select Phone Problem"
                 value=""
-                options={MOBILE_PROBLEMS}
+                options={problemOptions}
                 onSelect={(issue) =>
                   setForm((prev) => ({
                     ...prev,
-                    defectDescription: prev.defectDescription
-                      ? `${prev.defectDescription}, ${issue}`
-                      : issue,
+                    defectDescription:
+                      issue === 'Other Problem'
+                        ? prev.defectDescription
+                        : prev.defectDescription
+                        ? `${prev.defectDescription}, ${issue}`
+                        : issue,
                   }))
                 }
                 placeholder="Choose problem from dropdown"
@@ -507,10 +542,7 @@ export default function RepairsScreen() {
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
           {REPAIR_STATUSES.map((st) => {
-            const canDeliver =
-              isAdmin &&
-              (statusModal?.status === 'Completed' || statusModal?.status === 'Delivered');
-            const disabled = st === 'Delivered' && !canDeliver;
+            const disabled = st === 'Delivered' && !isAdmin;
             return (
               <TouchableOpacity
                 key={st}
@@ -542,10 +574,6 @@ export default function RepairsScreen() {
         {!isAdmin ? (
           <Text style={{ fontSize: 11, color: '#D97706', marginBottom: 10 }}>
             Staff can update status up to Completed. Only Admin can mark Delivered & record final payment.
-          </Text>
-        ) : statusModal?.status !== 'Completed' && statusModal?.status !== 'Delivered' ? (
-          <Text style={{ fontSize: 11, color: '#D97706', marginBottom: 10 }}>
-            Mark as Completed first before changing status to Delivered.
           </Text>
         ) : null}
 

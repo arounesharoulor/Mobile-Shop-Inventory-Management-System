@@ -203,6 +203,16 @@ const createProductsBulk = async (req, res, next) => {
         });
       }
 
+      if (product.availableQuantity <= product.minimumStockLevel) {
+        await Notification.create({
+          title: 'Low Stock Alert',
+          message: `${product.name} (${product.sku}) is at ${product.availableQuantity} units (Min: ${product.minimumStockLevel}).`,
+          type: 'low_stock',
+          referenceModel: 'Product',
+          referenceId: product._id,
+        });
+      }
+
       created.push(product);
     }
 
@@ -284,6 +294,16 @@ const updateProduct = async (req, res, next) => {
 
     await product.save();
 
+    if (product.availableQuantity <= product.minimumStockLevel) {
+      await Notification.create({
+        title: 'Low Stock Alert',
+        message: `${product.name} (${product.sku}) is at ${product.availableQuantity} units (Min: ${product.minimumStockLevel}).`,
+        type: 'low_stock',
+        referenceModel: 'Product',
+        referenceId: product._id,
+      });
+    }
+
     await logActivity({
       action: 'UPDATE_PRODUCT',
       module: 'Products',
@@ -311,6 +331,16 @@ const deleteProduct = async (req, res, next) => {
     }
     product.isActive = false;
     await product.save();
+
+    if (product.availableQuantity <= product.minimumStockLevel) {
+      await Notification.create({
+        title: 'Low Stock Alert',
+        message: `${product.name} (${product.sku}) is at ${product.availableQuantity} units (Min: ${product.minimumStockLevel}).`,
+        type: 'low_stock',
+        referenceModel: 'Product',
+        referenceId: product._id,
+      });
+    }
 
     await logActivity({
       action: 'DEACTIVATE_PRODUCT',
