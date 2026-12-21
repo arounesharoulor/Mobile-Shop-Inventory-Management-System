@@ -276,12 +276,12 @@ export default function EmployeeDashboardScreen({ navigation }) {
               onPress={() => navigation.navigate('Inventory')}
               style={{
                 flex: 1,
-                minWidth: 125,
+                minWidth: 115,
                 backgroundColor: '#F7F1E3',
                 borderWidth: 1,
                 borderColor: '#E5D5B0',
                 paddingVertical: 10,
-                paddingHorizontal: 12,
+                paddingHorizontal: 10,
                 borderRadius: 10,
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -289,8 +289,29 @@ export default function EmployeeDashboardScreen({ navigation }) {
               }}
             >
               <Ionicons name="cube-outline" size={15} color="#0A192F" />
-              <Text style={{ color: '#0A192F', fontSize: 12, fontWeight: '700', marginLeft: 6 }}>
+              <Text style={{ color: '#0A192F', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
                 Accessories Stock
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Inventory', { openAddModal: true })}
+              style={{
+                flex: 1,
+                minWidth: 115,
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: '#0A192F',
+                paddingVertical: 10,
+                paddingHorizontal: 10,
+                borderRadius: 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="add-circle-outline" size={15} color="#0A192F" />
+              <Text style={{ color: '#0A192F', fontSize: 12, fontWeight: '700', marginLeft: 5 }}>
+                Add Accessories
               </Text>
             </TouchableOpacity>
           </View>

@@ -44,7 +44,7 @@ const CATEGORIES = [
   'Other accessories',
 ];
 
-export default function InventoryScreen({ navigation }) {
+export default function InventoryScreen({ navigation, route }) {
   const { isAdmin, commonDivisions } = useAuth();
   const showAcc = isAdmin || commonDivisions?.accessories !== false;
   const showService = isAdmin || commonDivisions?.service !== false;
@@ -61,6 +61,14 @@ export default function InventoryScreen({ navigation }) {
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [addModal, setAddModal] = useState(false);
+
+  React.useEffect(() => {
+    if (route?.params?.openAddModal) {
+      setTab('accessories');
+      setAddModal(true);
+      navigation.setParams?.({ openAddModal: false });
+    }
+  }, [route?.params?.openAddModal]);
   const [priceModal, setPriceModal] = useState(null);
   const [priceInput, setPriceInput] = useState('');
   const [imeiInput, setImeiInput] = useState('');
