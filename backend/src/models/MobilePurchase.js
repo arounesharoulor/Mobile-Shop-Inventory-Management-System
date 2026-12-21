@@ -40,6 +40,16 @@ const mobilePurchaseSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    aadharNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    devicePassword: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     serialNumber: {
       type: String,
       trim: true,

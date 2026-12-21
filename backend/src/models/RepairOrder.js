@@ -46,6 +46,11 @@ const repairOrderSchema = new mongoose.Schema(
       required: [true, 'Defect description is required'],
       trim: true,
     },
+    devicePassword: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     requiredSpareParts: [
       {
         sparePart: { type: mongoose.Schema.Types.ObjectId, ref: 'SparePart' },

@@ -80,6 +80,7 @@ const createRepair = async (req, res, next) => {
       imei,
       mobileModel,
       defectDescription,
+      devicePassword = '',
       requiredSpareParts = [],
       technician,
       technicianName,
@@ -194,6 +195,7 @@ const createRepair = async (req, res, next) => {
       imei: String(imei).trim(),
       mobileModel,
       defectDescription,
+      devicePassword: String(devicePassword || '').trim(),
       requiredSpareParts: resolvedParts,
       technician: technician || undefined,
       technicianName: technicianName || '',
@@ -279,7 +281,7 @@ const updateRepair = async (req, res, next) => {
         });
       }
     }
-    const allowedAll = ['status', 'technician', 'technicianName', 'expectedDeliveryDate', 'repairCompletionDate', 'notes', 'defectDescription', 'mobileModel', 'imei'];
+    const allowedAll = ['status', 'technician', 'technicianName', 'expectedDeliveryDate', 'repairCompletionDate', 'notes', 'defectDescription', 'mobileModel', 'imei', 'devicePassword'];
     allowedAll.forEach((f) => {
       if (req.body[f] !== undefined) repair[f] = req.body[f];
     });

@@ -90,6 +90,7 @@ export default function CustomersScreen({ navigation }) {
     mobileModel: '',
     customModel: '',
     imei: '',
+    devicePassword: '',
     mobileProblem: '',
     problemNotes: '',
     customerServiceCharge: '',
@@ -148,6 +149,7 @@ export default function CustomersScreen({ navigation }) {
       mobileModel: '',
       customModel: '',
       imei: '',
+      devicePassword: '',
       mobileProblem: '',
       problemNotes: '',
       customerServiceCharge: '',
@@ -187,6 +189,7 @@ export default function CustomersScreen({ navigation }) {
       mobileModel: r ? (isKnownModel ? r.mobileModel : 'Other (Custom Model)') : '',
       customModel: r && !isKnownModel ? r.mobileModel || '' : '',
       imei: r?.imei || '',
+      devicePassword: r?.devicePassword || '',
       mobileProblem: r ? (isKnownProblem ? r.defectDescription : 'Other Problem') : '',
       problemNotes: r && !isKnownProblem ? r.defectDescription || '' : '',
       customerServiceCharge: r ? String(r.customerServiceCharge || 0) : '',
@@ -284,6 +287,7 @@ export default function CustomersScreen({ navigation }) {
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
             paymentMethod: form.paymentMethod || 'Cash',
+            devicePassword: form.devicePassword || '',
             ...(form.imei.trim() ? { imei: form.imei.trim() } : {}),
             ...(form.repairStatus === 'Delivered' ? { repairCompletionDate: new Date().toISOString() } : {}),
           });
@@ -339,6 +343,7 @@ export default function CustomersScreen({ navigation }) {
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
             paymentMethod: form.paymentMethod || 'Cash',
+            devicePassword: form.devicePassword || '',
             notes: form.notes || '',
           });
         }
@@ -1153,6 +1158,12 @@ export default function CustomersScreen({ navigation }) {
                 onChangeText={(v) => setForm({ ...form, imei: v })}
                 placeholder="15-digit IMEI"
                 keyboardType="numeric"
+              />
+              <InputField
+                label="Phone Password / PIN (Optional)"
+                value={form.devicePassword}
+                onChangeText={(v) => setForm({ ...form, devicePassword: v })}
+                placeholder="Customer phone PIN / pattern to check issue"
               />
               <InputField
                 label="Additional Issue Details"

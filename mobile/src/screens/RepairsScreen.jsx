@@ -104,6 +104,7 @@ export default function RepairsScreen() {
     imei: '',
     mobileModel: '',
     defectDescription: '',
+    devicePassword: '',
     labourCharges: '0',
     customerServiceCharge: '0',
     notes: '',
@@ -487,6 +488,12 @@ export default function RepairsScreen() {
                 placeholder="e.g. Display broken, phone not turning on"
                 multiline
                 required
+              />
+              <InputField
+                label="Phone Password / PIN (Optional)"
+                value={form.devicePassword}
+                onChangeText={(v) => setForm({ ...form, devicePassword: v })}
+                placeholder="Customer phone PIN / pattern (not mandatory)"
               />
               {isAdmin ? (
                 <InputField

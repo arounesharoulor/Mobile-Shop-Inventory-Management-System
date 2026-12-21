@@ -87,6 +87,8 @@ const createMobilePurchase = async (req, res, next) => {
       brand,
       model,
       imei,
+      aadharNumber = '',
+      devicePassword = '',
       serialNumber,
       ram,
       storage,
@@ -140,19 +142,15 @@ const createMobilePurchase = async (req, res, next) => {
       });
     }
 
-    // Validate ownership & verification checklist
-    const checklist = ownershipChecklist || {};
-    if (
-      !checklist.idProofVerified ||
-      !checklist.imeiMatchesBoxOrDevice ||
-      !checklist.notStolenOrBlacklisted
-    ) {
+    if (vendor && (!aadharNumber || !String(aadharNumber).trim())) {
       return res.status(400).json({
         success: false,
-        message:
-          'Ownership verification checklist incomplete: ID proof, IMEI match, and non-blacklisted checks are mandatory.',
+        message: 'Aadhar Card Number is required to register a used mobile purchase.',
       });
     }
+
+    // Optional ownership & verification checklist
+    const checklist = ownershipChecklist || {};
 
     const totalCost = Number(purchaseAmount);
     const paid =
@@ -168,6 +166,8 @@ const createMobilePurchase = async (req, res, next) => {
     // Create UsedMobile inventory item
     const usedMobile = await UsedMobile.create({
       imei: cleanImei,
+      aadharNumber: String(aadharNumber || '').trim(),
+      devicePassword: String(devicePassword || '').trim(),
       serialNumber: serialNumber || '',
       brand,
       model,
@@ -194,6 +194,8 @@ const createMobilePurchase = async (req, res, next) => {
       brand,
       model,
       imei: cleanImei,
+      aadharNumber: String(aadharNumber || '').trim(),
+      devicePassword: String(devicePassword || '').trim(),
       serialNumber: serialNumber || '',
       ram: ram || '',
       storage: storage || '',

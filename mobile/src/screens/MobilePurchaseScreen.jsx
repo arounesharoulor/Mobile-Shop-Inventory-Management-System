@@ -40,6 +40,8 @@ export default function MobilePurchaseScreen() {
     brand: '',
     model: '',
     imei: '',
+    aadharNumber: '',
+    devicePassword: '',
     serialNumber: '',
     ram: '',
     storage: '',
@@ -105,8 +107,8 @@ export default function MobilePurchaseScreen() {
   };
 
   const handleSave = async () => {
-    if (!form.vendor || !form.brand || !form.model || !form.imei || !form.purchaseAmount) {
-      Alert.alert('Validation', 'Vendor, brand, model, IMEI, and purchase amount are required.');
+    if (!form.vendor || !form.brand || !form.model || !form.imei || !form.aadharNumber.trim() || !form.purchaseAmount) {
+      Alert.alert('Validation', 'Vendor, brand, model, IMEI, Aadhar Card Number, and purchase amount are required.');
       return;
     }
     setSaving(true);
@@ -342,13 +344,28 @@ export default function MobilePurchaseScreen() {
                 />
               ) : null}
 
+              <InputField
+                label="Seller Aadhar Card Number"
+                value={form.aadharNumber}
+                onChangeText={(v) => setForm({ ...form, aadharNumber: v })}
+                placeholder="12-digit Aadhar number"
+                keyboardType="numeric"
+                required
+              />
+              <InputField
+                label="Phone Password / PIN (Optional)"
+                value={form.devicePassword}
+                onChangeText={(v) => setForm({ ...form, devicePassword: v })}
+                placeholder="Unlock PIN / Pattern to check phone (not mandatory)"
+              />
+
               <Text className="text-xs font-bold text-slate-800 mt-1 mb-2">
-                Ownership & Verification Checklist *
+                Optional Verification Checklist
               </Text>
               {[
-                ['idProofVerified', 'Seller ID Proof Verified *'],
-                ['imeiMatchesBoxOrDevice', 'IMEI Matches Device/Box *'],
-                ['notStolenOrBlacklisted', 'Not Stolen / Blacklisted *'],
+                ['idProofVerified', 'Seller ID Proof Verified'],
+                ['imeiMatchesBoxOrDevice', 'IMEI Matches Device/Box'],
+                ['notStolenOrBlacklisted', 'Not Stolen / Blacklisted'],
                 ['noFindMyOrFrpLock', 'No FindMy / FRP Lock'],
                 ['sellerDeclarationSigned', 'Seller Declaration Signed'],
               ].map(([key, label]) => (
