@@ -245,7 +245,7 @@ export default function InvoicesScreen() {
                       {item.customerDetails?.name || 'Walk-in Customer'}
                       {item.customerDetails?.phone ? ` (${item.customerDetails.phone})` : ''}
                     </Text>
-                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '500', color: '#334155', marginTop: 2 }}>
                       {new Date(item.invoiceDate).toLocaleString('en-IN', {
                         day: '2-digit',
                         month: 'short',
@@ -255,7 +255,7 @@ export default function InvoicesScreen() {
                       })}
                     </Text>
                     {itemsPreview ? (
-                      <Text style={{ fontSize: 11, color: '#334155', marginTop: 3 }} numberOfLines={2}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#1E293B', marginTop: 3 }} numberOfLines={2}>
                         For: {itemsPreview}
                       </Text>
                     ) : null}
@@ -345,7 +345,7 @@ export default function InvoicesScreen() {
                 {selectedInvoice.customerDetails?.name || 'Cash A/c'}
                 {selectedInvoice.customerDetails?.phone ? ` (${selectedInvoice.customerDetails.phone})` : ''}
               </Text>
-              <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '500', color: '#334155', marginTop: 2 }}>
                 Date: {new Date(selectedInvoice.invoiceDate).toLocaleString('en-IN', {
                   day: '2-digit',
                   month: 'short',
@@ -354,7 +354,7 @@ export default function InvoicesScreen() {
                   minute: '2-digit',
                 })}
               </Text>
-              <Text style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+              <Text style={{ fontSize: 11, fontWeight: '600', color: '#1E293B', marginTop: 2 }}>
                 Type: {getInvoiceOrderMeta(selectedInvoice).label}
                 {selectedInvoice.createdBy?.name ? ` • By ${selectedInvoice.createdBy.name}` : ''}
               </Text>
@@ -374,7 +374,7 @@ export default function InvoicesScreen() {
               >
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>{line.name}</Text>
-                  <Text style={{ fontSize: 10.5, color: '#64748B' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '500', color: '#334155' }}>
                     Qty: {line.quantity || 1} × ₹{line.unitPrice || 0}
                     {line.hsnSac ? ` • HSN: ${line.hsnSac}` : ''}
                   </Text>
@@ -387,19 +387,19 @@ export default function InvoicesScreen() {
 
             <View style={{ marginTop: 12, backgroundColor: '#0F172A', borderRadius: 12, padding: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Subtotal</Text>
-                <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.subtotal || 0}</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Subtotal</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FFFFFF' }}>₹{selectedInvoice.subtotal || 0}</Text>
               </View>
               {(selectedInvoice.discount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Discount</Text>
-                  <Text style={{ fontSize: 11.5, color: '#FDA4AF' }}>-₹{selectedInvoice.discount}</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Discount</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FDA4AF' }}>-₹{selectedInvoice.discount}</Text>
                 </View>
               ) : null}
               {(selectedInvoice.taxAmount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ fontSize: 11.5, color: '#94A3B8' }}>Tax ({selectedInvoice.taxRate || 0}%)</Text>
-                  <Text style={{ fontSize: 11.5, color: '#FFFFFF' }}>₹{selectedInvoice.taxAmount}</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Tax ({selectedInvoice.taxRate || 0}%)</Text>
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FFFFFF' }}>₹{selectedInvoice.taxAmount}</Text>
                 </View>
               ) : null}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
@@ -407,8 +407,8 @@ export default function InvoicesScreen() {
                 <Text style={{ fontSize: 14, fontWeight: '800', color: '#34D399' }}>₹{selectedInvoice.totalAmount || 0}</Text>
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                <Text style={{ fontSize: 11, color: '#94A3B8' }}>Paid ({selectedInvoice.paymentMethod || 'Cash'})</Text>
-                <Text style={{ fontSize: 11, color: '#CBD5E1' }}>₹{selectedInvoice.paidAmount || 0}</Text>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>Paid ({selectedInvoice.paymentMethod || 'Cash'})</Text>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF' }}>₹{selectedInvoice.paidAmount || 0}</Text>
               </View>
               {(selectedInvoice.pendingAmount || 0) > 0 ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>

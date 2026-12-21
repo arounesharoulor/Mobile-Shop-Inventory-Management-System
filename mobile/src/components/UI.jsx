@@ -172,7 +172,7 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text
             maxFontSizeMultiplier={1.15}
-            style={{ fontSize: isWeb ? 12 : 11, fontWeight: '500', color: '#64748B' }}
+            style={{ fontSize: isWeb ? 12 : 11, fontWeight: '600', color: '#334155' }}
             numberOfLines={1}
           >
             {title}
@@ -210,11 +210,11 @@ export const StatCard = ({ title, value, subtitle, icon, color = 'blue', onPress
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
         <View style={{ width: 26, height: 3, borderRadius: 2, backgroundColor: p.accent }} />
         {onPress ? (
-          <Ionicons name="arrow-forward" size={12} color="#94A3B8" />
+          <Ionicons name="arrow-forward" size={12} color="#475569" />
         ) : null}
       </View>
       {subtitle ? (
-        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 9.5, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 10, fontWeight: '500', color: '#334155', marginTop: 2 }} numberOfLines={1}>
           {subtitle}
         </Text>
       ) : null}
@@ -376,7 +376,7 @@ export const InputField = ({
           <Ionicons
             name={leftIcon}
             size={16}
-            color="#64748B"
+            color="#334155"
             style={{ marginRight: 7, marginTop: multiline ? 10 : 0 }}
           />
         ) : null}
@@ -384,7 +384,7 @@ export const InputField = ({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#64748B"
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           multiline={multiline}
@@ -393,8 +393,8 @@ export const InputField = ({
             flex: 1,
             paddingVertical: isWeb ? 9 : 7.5,
             fontSize: isWeb ? 13.5 : 12.5,
-            fontWeight: '400',
-            color: editable ? '#0F172A' : '#64748B',
+            fontWeight: '500',
+            color: editable ? '#0F172A' : '#334155',
             minHeight: multiline ? 72 : undefined,
             ...(isWeb ? { outlineStyle: 'none' } : {}),
           }}
@@ -422,24 +422,24 @@ export const SearchBar = ({ value, onChangeText, placeholder = 'Search...' }) =>
         marginBottom: 10,
       }}
     >
-      <Ionicons name="search-outline" size={16} color="#64748B" />
+      <Ionicons name="search-outline" size={16} color="#334155" />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor="#64748B"
         style={{
           flex: 1,
           marginLeft: 8,
           fontSize: isWeb ? 13.5 : 12.5,
-          fontWeight: '400',
+          fontWeight: '500',
           color: '#0F172A',
           ...(isWeb ? { outlineStyle: 'none' } : {}),
         }}
       />
       {value ? (
         <TouchableOpacity onPress={() => onChangeText('')}>
-          <Ionicons name="close-circle" size={16} color="#94A3B8" />
+          <Ionicons name="close-circle" size={16} color="#475569" />
         </TouchableOpacity>
       ) : null}
     </View>

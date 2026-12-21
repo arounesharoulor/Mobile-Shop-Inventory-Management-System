@@ -126,11 +126,12 @@ export function buildInvoiceHtml(invoice) {
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
     body {
-      font-family: "Courier New", Courier, monospace;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       color: #000000;
+      font-weight: 600;
       margin: 0;
       padding: 16px;
-      font-size: 12px;
+      font-size: 12.5px;
       background: #FFFFFF;
     }
     .orig {
@@ -230,7 +231,7 @@ export function buildInvoiceHtml(invoice) {
     }
     .c { text-align: center; }
     .r { text-align: right; }
-    .muted { color: #333333; font-size: 10.5px; }
+    .muted { color: #1E293B; font-size: 11px; font-weight: 600; }
     table.tax-box {
       width: 100%;
       border-collapse: collapse;
@@ -246,7 +247,7 @@ export function buildInvoiceHtml(invoice) {
     }
     table.tax-box th {
       font-weight: 700;
-      border-bottom: 1px dashed #999999;
+      border-bottom: 1px dashed #333333;
     }
     .net-bar {
       display: flex;

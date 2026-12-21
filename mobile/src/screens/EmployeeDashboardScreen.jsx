@@ -583,7 +583,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
           />
           {activeRepairsList.length === 0 ? (
             <Card>
-              <Text style={{ fontSize: 12, color: '#64748B' }}>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: '#334155' }}>
                 All caught up! No pending repair jobs right now.
               </Text>
             </Card>
@@ -595,10 +595,10 @@ export default function EmployeeDashboardScreen({ navigation }) {
                     <Text style={{ fontSize: 13.5, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
                       {rep.mobileModel}
                     </Text>
-                    <Text style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }} numberOfLines={1}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#334155', marginTop: 2 }} numberOfLines={1}>
                       {rep.defectDescription}
                     </Text>
-                    <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                    <Text style={{ fontSize: 10.5, fontWeight: '500', color: '#334155', marginTop: 2 }}>
                       {rep.isCustomerOwned
                         ? `Customer: ${rep.customer?.fullName || 'Walk-in'} (${rep.customer?.phone || '-'})`
                         : 'Shop Used Mobile (For Resale)'}
@@ -626,7 +626,7 @@ export default function EmployeeDashboardScreen({ navigation }) {
                   <Text style={{ fontSize: 13, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
                     {p.name}
                   </Text>
-                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '500', color: '#334155', marginTop: 1 }}>
                     SKU: {p.sku} • Price: ₹{p.sellingPrice}
                   </Text>
                 </View>
