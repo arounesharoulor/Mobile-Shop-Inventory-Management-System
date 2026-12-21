@@ -223,7 +223,7 @@ export function buildInvoiceHtml(invoice) {
       padding-bottom: 8px;
     }
     table.items tr.spacer td {
-      height: 24px;
+      height: 14px;
     }
     table.items tr.total-row td {
       border-top: 1.5px solid #000000;
@@ -277,14 +277,15 @@ export function buildInvoiceHtml(invoice) {
       justify-content: space-between;
     }
     .sign-bar {
-      padding: 8px 12px 6px 12px;
+      padding: 14px 14px 10px 14px;
       text-align: right;
+      min-height: 92px;
       page-break-inside: avoid;
       break-inside: avoid;
     }
     .sign-for {
       font-weight: 700;
-      margin-bottom: 18px;
+      margin-bottom: 48px;
     }
     .sign-auth {
       font-weight: 700;
