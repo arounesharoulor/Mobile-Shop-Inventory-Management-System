@@ -411,11 +411,11 @@ export async function printFormattedInvoice(invoice) {
     const overlay = document.createElement('div');
     overlay.id = 'a2s-invoice-preview-overlay';
     overlay.style.cssText =
-      'position:fixed;inset:0;z-index:99999;background:rgba(10,25,47,0.78);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;';
+      'position:fixed;inset:0;z-index:99999;background:rgba(10,25,47,0.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;';
 
     const modal = document.createElement('div');
     modal.style.cssText =
-      'width:100%;max-width:860px;height:100%;background:#FFFFFF;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,0.35);';
+      'width:100%;max-width:780px;max-height:86vh;background:#FFFFFF;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,0.35);';
 
     const header = document.createElement('div');
     header.style.cssText =
@@ -429,7 +429,7 @@ export async function printFormattedInvoice(invoice) {
     actions.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0;';
 
     const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'width:100%;flex:1;border:0;background:#F8FAFC;';
+    iframe.style.cssText = 'width:100%;height:480px;max-height:calc(86vh - 54px);border:0;background:#FFFFFF;';
 
     const printBtn = document.createElement('button');
     printBtn.type = 'button';
@@ -494,6 +494,13 @@ export async function printFormattedInvoice(invoice) {
       doc.open();
       doc.write(html);
       doc.close();
+      setTimeout(() => {
+        const contentH = doc.body?.scrollHeight;
+        if (contentH) {
+          const maxH = Math.floor(window.innerHeight * 0.86) - 56;
+          iframe.style.height = `${Math.min(contentH + 12, maxH)}px`;
+        }
+      }, 30);
     }
     return;
   }
