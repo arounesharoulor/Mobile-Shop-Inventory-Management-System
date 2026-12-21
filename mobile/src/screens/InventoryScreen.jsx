@@ -61,6 +61,9 @@ export default function InventoryScreen({ navigation, route }) {
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [addModal, setAddModal] = useState(false);
+  const [restockModal, setRestockModal] = useState(null);
+  const [restockQty, setRestockQty] = useState('5');
+  const [restockNotes, setRestockNotes] = useState('');
 
   React.useEffect(() => {
     if (route?.params?.openAddModal) {
@@ -236,6 +239,38 @@ export default function InventoryScreen({ navigation, route }) {
       ...prev,
       variants: prev.variants.length > 1 ? prev.variants.filter((_, i) => i !== idx) : prev.variants,
     }));
+  };
+
+  const handleOpenRestock = (item) => {
+    setRestockModal(item);
+    setRestockQty('5');
+    setRestockNotes('');
+  };
+
+  const handleConfirmRestock = async () => {
+    if (!restockModal?._id) return;
+    const qty = Number(restockQty);
+    if (Number.isNaN(qty) || qty === 0) {
+      Alert.alert('Validation', 'Please enter a valid non-zero quantity (e.g. 5 or -1).');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.post('/inventory/adjust', {
+        itemType: 'product',
+        itemId: restockModal._id,
+        quantityChange: qty,
+        movementType: qty > 0 ? 'purchase' : 'adjustment',
+        notes: restockNotes.trim() || 'Restocked from Inventory',
+      });
+      setRestockModal(null);
+      loadData();
+      Alert.alert('Updated', `${restockModal.name} stock updated (${qty > 0 ? '+' : ''}${qty}).`);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handlePickVariantImage = async (idx) => {
@@ -545,11 +580,7 @@ export default function InventoryScreen({ navigation, route }) {
                   return (
                     <Card
                       key={item._id}
-                      onPress={
-                        Platform.OS === 'web' && item.availableQuantity > 0
-                          ? () => navigation.navigate('POS', { prefillProduct: item, openCheckout: true })
-                          : undefined
-                      }
+                      onPress={() => handleOpenRestock(item)}
                       style={{
                         width: Platform.OS === 'web' ? 210 : '48.3%',
                         marginBottom: 0,
@@ -1141,6 +1172,78 @@ export default function InventoryScreen({ navigation, route }) {
             />
           </View>
         )}
+      </AppModal>
+
+      {/* Restock Any Product Modal (Admin & Common Login) */}
+      <AppModal
+        visible={Boolean(restockModal)}
+        onClose={() => setRestockModal(null)}
+        title="Restock Product"
+        icon="cube-outline"
+      >
+        <View
+          style={{
+            backgroundColor: '#0A192F',
+            padding: 13,
+            borderRadius: 12,
+            marginBottom: 12,
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }} numberOfLines={2}>
+            {restockModal?.name}
+          </Text>
+          <Text style={{ fontSize: 11.5, color: '#C6A96B', fontWeight: '600', marginTop: 3 }}>
+            Current Stock: {restockModal?.availableQuantity ?? 0} • Min Alert: {restockModal?.minimumStockLevel ?? 5}
+          </Text>
+        </View>
+
+        <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#475569', marginBottom: 6 }}>
+          Quick Add Quantity
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          {['1', '5', '10', '20', '50'].map((q) => {
+            const active = restockQty === q;
+            return (
+              <TouchableOpacity
+                key={q}
+                onPress={() => setRestockQty(q)}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  backgroundColor: active ? '#0A192F' : '#F7F1E3',
+                  borderWidth: 1,
+                  borderColor: active ? '#0A192F' : '#E5D5B0',
+                }}
+              >
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: active ? '#C6A96B' : '#0A192F' }}>
+                  +{q}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <InputField
+          label="Quantity to Add (or negative to deduct)"
+          value={restockQty}
+          onChangeText={setRestockQty}
+          keyboardType="numeric"
+          placeholder="e.g. 10"
+          required
+        />
+        <InputField
+          label="Note (Optional)"
+          value={restockNotes}
+          onChangeText={setRestockNotes}
+          placeholder="e.g. New stock arrived from supplier"
+        />
+        <PrimaryButton
+          title="Update Stock"
+          icon="checkmark-circle-outline"
+          onPress={handleConfirmRestock}
+          loading={saving}
+        />
       </AppModal>
 
       {/* Sell Used Mobile to Customer Modal */}
