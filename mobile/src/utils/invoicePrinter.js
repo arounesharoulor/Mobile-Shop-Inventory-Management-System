@@ -400,27 +400,95 @@ export function buildInvoiceHtml(invoice) {
 export async function printFormattedInvoice(invoice) {
   const html = buildInvoiceHtml(invoice);
   if (Platform.OS === 'web') {
+    const existing = document.getElementById('a2s-invoice-preview-overlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'a2s-invoice-preview-overlay';
+    overlay.style.cssText =
+      'position:fixed;inset:0;z-index:99999;background:rgba(10,25,47,0.78);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;padding:16px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;';
+
+    const modal = document.createElement('div');
+    modal.style.cssText =
+      'width:100%;max-width:860px;height:100%;background:#FFFFFF;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,0.35);';
+
+    const header = document.createElement('div');
+    header.style.cssText =
+      'background:#0A192F;color:#FFFFFF;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;';
+
+    const title = document.createElement('div');
+    title.style.cssText = 'font-size:15px;font-weight:700;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    title.textContent = `Invoice Preview — ${invoice?.invoiceNumber || 'Bill'}`;
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0;';
+
     const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
+    iframe.style.cssText = 'width:100%;flex:1;border:0;background:#F8FAFC;';
+
+    const printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.textContent = 'Print / Save PDF';
+    printBtn.style.cssText =
+      'background:#C6A96B;color:#0A192F;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;';
+    printBtn.onclick = () => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    };
+
+    const downloadBtn = document.createElement('button');
+    downloadBtn.type = 'button';
+    downloadBtn.textContent = 'Download';
+    downloadBtn.style.cssText =
+      'background:rgba(255,255,255,0.14);color:#FFFFFF;border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;';
+    downloadBtn.onclick = () => {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${invoice?.invoiceNumber || 'invoice'}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Close';
+    closeBtn.style.cssText =
+      'background:rgba(239,68,68,0.18);color:#FCA5A5;border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;';
+    closeBtn.onclick = () => overlay.remove();
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        overlay.remove();
+        document.removeEventListener('keydown', onKeyDown);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    overlay.onclick = (e) => {
+      if (e.target === overlay) {
+        overlay.remove();
+        document.removeEventListener('keydown', onKeyDown);
+      }
+    };
+
+    actions.appendChild(printBtn);
+    actions.appendChild(downloadBtn);
+    actions.appendChild(closeBtn);
+    header.appendChild(title);
+    header.appendChild(actions);
+    modal.appendChild(header);
+    modal.appendChild(iframe);
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
 
     const doc = iframe.contentWindow?.document;
     if (doc) {
       doc.open();
       doc.write(html);
       doc.close();
-      setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-        }, 1000);
-      }, 250);
     }
     return;
   }
