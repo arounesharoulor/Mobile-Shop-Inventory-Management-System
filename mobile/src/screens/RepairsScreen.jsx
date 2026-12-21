@@ -613,7 +613,7 @@ export default function RepairsScreen() {
                 </View>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                {['Cash', 'UPI', 'Card', 'Bank Transfer'].map((m) => (
+                {['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer'].map((m) => (
                   <TouchableOpacity
                     key={m}
                     onPress={() => setPaymentMethodInput(m)}

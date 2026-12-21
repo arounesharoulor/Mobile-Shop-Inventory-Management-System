@@ -94,6 +94,7 @@ export default function CustomersScreen({ navigation }) {
     problemNotes: '',
     customerServiceCharge: '',
     paidAmount: '',
+    paymentMethod: 'Cash',
     repairStatus: 'Pending',
     includeUsedMobile: false,
     saleMobileModel: '',
@@ -151,6 +152,7 @@ export default function CustomersScreen({ navigation }) {
       problemNotes: '',
       customerServiceCharge: '',
       paidAmount: '',
+      paymentMethod: 'Cash',
       repairStatus: 'Pending',
       includeUsedMobile: false,
       saleMobileModel: '',
@@ -281,6 +283,7 @@ export default function CustomersScreen({ navigation }) {
             status: form.repairStatus,
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
+            paymentMethod: form.paymentMethod || 'Cash',
             ...(form.imei.trim() ? { imei: form.imei.trim() } : {}),
             ...(form.repairStatus === 'Delivered' ? { repairCompletionDate: new Date().toISOString() } : {}),
           });
@@ -335,6 +338,7 @@ export default function CustomersScreen({ navigation }) {
             repairStartDate: new Date().toISOString(),
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
+            paymentMethod: form.paymentMethod || 'Cash',
             notes: form.notes || '',
           });
         }
@@ -1113,6 +1117,36 @@ export default function CustomersScreen({ navigation }) {
                   </View>
                 ) : null}
               </View>
+              {(!editingId || isAdmin) ? (
+                <View style={{ marginBottom: 10 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: '#475569', marginBottom: 5 }}>
+                    Paid By
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {['Cash', 'GPay', 'UPI', 'Card'].map((pm) => {
+                      const active = (form.paymentMethod || 'Cash') === pm;
+                      return (
+                        <TouchableOpacity
+                          key={pm}
+                          onPress={() => setForm({ ...form, paymentMethod: pm })}
+                          style={{
+                            paddingHorizontal: 11,
+                            paddingVertical: 5,
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                            borderColor: active ? '#0A192F' : '#CBD5E1',
+                          }}
+                        >
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#C6A96B' : '#334155' }}>
+                            {pm}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
               <InputField
                 label="IMEI / Serial (Optional)"
                 value={form.imei}
@@ -1261,7 +1295,7 @@ export default function CustomersScreen({ navigation }) {
           Payment Method
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-          {['Cash', 'UPI', 'Card', 'Bank Transfer'].map((pm) => (
+          {['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer'].map((pm) => (
             <TouchableOpacity
               key={pm}
               onPress={() => setReturnForm({ ...returnForm, paymentMethod: pm })}

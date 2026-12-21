@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { generateCode } = require('../utils/idGenerator');
 
-const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
+const PAYMENT_METHODS = ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 const saleItemSchema = new mongoose.Schema(
   {

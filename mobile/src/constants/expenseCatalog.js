@@ -125,7 +125,7 @@ export const CATEGORY_CONFIG = {
   },
 };
 
-export const EXPENSE_PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
+export const EXPENSE_PAYMENT_METHODS = ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 export const getExpenseMeta = (cat) =>
   EXPENSE_CATEGORIES.find((c) => c.key === cat) || EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1];

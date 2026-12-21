@@ -25,7 +25,7 @@ import {
   EmptyState,
 } from '../components/UI';
 
-const PAYMENT_METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'];
+const PAYMENT_METHODS = ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'];
 
 export default function POSScreen({ route, navigation }) {
   const { isAdmin, commonDivisions } = useAuth();

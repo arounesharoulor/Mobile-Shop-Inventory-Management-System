@@ -53,7 +53,7 @@ const paymentSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+      enum: ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'],
       default: 'Cash',
     },
     notes: {
