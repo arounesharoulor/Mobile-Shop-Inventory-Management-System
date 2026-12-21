@@ -101,6 +101,8 @@ export default function CustomersScreen({ navigation }) {
     saleMobileModel: '',
     saleCustomModel: '',
     saleImei: '',
+    saleAadharNumber: '',
+    saleDevicePassword: '',
     saleProblem: '',
     saleCustomProblem: '',
     salePurchaseAmount: '',
@@ -160,6 +162,8 @@ export default function CustomersScreen({ navigation }) {
       saleMobileModel: '',
       saleCustomModel: '',
       saleImei: '',
+      saleAadharNumber: '',
+      saleDevicePassword: '',
       saleProblem: '',
       saleCustomProblem: '',
       salePurchaseAmount: '',
@@ -373,6 +377,8 @@ export default function CustomersScreen({ navigation }) {
             brand,
             model,
             imei: form.saleImei.trim(),
+            aadharNumber: form.saleAadharNumber.trim(),
+            devicePassword: form.saleDevicePassword.trim(),
             purchaseAmount: Number(form.salePurchaseAmount),
             needsRepair,
             defectDescription: chosenSaleProblem || 'Used mobile repair before resale',
@@ -1224,6 +1230,20 @@ export default function CustomersScreen({ navigation }) {
                 onChangeText={(v) => setForm({ ...form, saleImei: v })}
                 placeholder="15-digit IMEI (leave blank if unknown)"
                 keyboardType="numeric"
+              />
+              <InputField
+                label="Seller Aadhar Card Number"
+                value={form.saleAadharNumber}
+                onChangeText={(v) => setForm({ ...form, saleAadharNumber: v })}
+                placeholder="12-digit Aadhar number"
+                keyboardType="numeric"
+                required={!editingUsedMobileId}
+              />
+              <InputField
+                label="Phone Password / PIN (Optional)"
+                value={form.saleDevicePassword}
+                onChangeText={(v) => setForm({ ...form, saleDevicePassword: v })}
+                placeholder="Unlock PIN / Pattern to check phone (not mandatory)"
               />
               <DropdownSelect
                 label="Mobile Defect / Problem (if any)"
