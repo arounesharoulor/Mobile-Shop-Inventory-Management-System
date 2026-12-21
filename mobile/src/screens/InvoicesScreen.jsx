@@ -3,6 +3,7 @@ import { View, Text, FlatList, TouchableOpacity, Alert, ScrollView, Platform } f
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient, { extractErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { printFormattedInvoice } from '../utils/invoicePrinter';
 import {
   ScreenWrapper,
@@ -86,6 +87,9 @@ const matchesDateFilter = (dateStr, filterKey) => {
 };
 
 export default function InvoicesScreen() {
+  const { isAdmin, commonDivisions } = useAuth();
+  const showAcc = isAdmin || commonDivisions?.accessories !== false;
+  const showService = isAdmin || commonDivisions?.service !== false;
   const [invoices, setInvoices] = useState([]);
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
@@ -129,12 +133,19 @@ export default function InvoicesScreen() {
     }
   };
 
+  const visibleOrderFilters = ORDER_FILTERS.filter(([key]) => {
+    if (key === 'all') return true;
+    if (key === 'accessories') return showAcc;
+    if (key === 'used_mobile' || key === 'repair') return showService;
+    return true;
+  });
+
   const filtered = invoices.filter((inv) => {
     if (!matchesDateFilter(inv.invoiceDate, dateFilter)) return false;
-    if (orderFilter !== 'all') {
-      const meta = getInvoiceOrderMeta(inv);
-      if (meta.key !== orderFilter) return false;
-    }
+    const meta = getInvoiceOrderMeta(inv);
+    if (!showAcc && meta.key === 'accessories') return false;
+    if (!showService && (meta.key === 'repair' || meta.key === 'used_mobile')) return false;
+    if (orderFilter !== 'all' && meta.key !== orderFilter) return false;
     return true;
   });
 
@@ -182,7 +193,7 @@ export default function InvoicesScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ alignItems: 'center', paddingVertical: 2 }}
           >
-            {ORDER_FILTERS.map(([key, label]) => (
+            {visibleOrderFilters.map(([key, label]) => (
               <TouchableOpacity
                 key={key}
                 onPress={() => setOrderFilter(key)}
@@ -192,11 +203,11 @@ export default function InvoicesScreen() {
                   paddingVertical: 6.5,
                   borderRadius: 999,
                   borderWidth: 1,
-                  backgroundColor: orderFilter === key ? '#4F46E5' : '#FFFFFF',
-                  borderColor: orderFilter === key ? '#4F46E5' : '#DCE4F2',
+                  backgroundColor: orderFilter === key ? '#0A192F' : '#FFFFFF',
+                  borderColor: orderFilter === key ? '#0A192F' : '#DCD7CD',
                 }}
               >
-                <Text style={{ fontSize: 11, fontWeight: '600', color: orderFilter === key ? '#FFFFFF' : '#475569' }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: orderFilter === key ? '#C6A96B' : '#172C48' }}>
                   {label}
                 </Text>
               </TouchableOpacity>
