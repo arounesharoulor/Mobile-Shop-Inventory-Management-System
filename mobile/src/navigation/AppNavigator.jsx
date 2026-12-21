@@ -91,13 +91,13 @@ function MoreNavigator({ isAdmin }) {
       <MoreStack.Screen name="CustomerDetail" component={CustomerDetailScreen} options={{ title: 'Customer Profile' }} />
       <MoreStack.Screen name="Inspections" component={InspectionScreen} options={{ title: 'Mobile Inspections' }} />
       <MoreStack.Screen name="Expenses" component={ExpensesScreen} options={{ title: 'Shop Expenses' }} />
+      <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Stored Bills' }} />
       <MoreStack.Screen name="Notifications" component={NotificationsScreen} />
       {isAdmin ? (
         <>
           <MoreStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} options={{ title: 'Used Mobile Purchase' }} />
           <MoreStack.Screen name="Vendors" component={VendorsScreen} />
           <MoreStack.Screen name="VendorDetail" component={VendorDetailScreen} options={{ title: 'Vendor Profile' }} />
-          <MoreStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Invoices & Dues' }} />
           <MoreStack.Screen name="Employees" component={EmployeesScreen} options={{ title: 'Employees' }} />
           <MoreStack.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance & Reports' }} />
           <MoreStack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Shop Settings' }} />
@@ -307,6 +307,7 @@ function WebSidebarShell({ currentRoute }) {
         {
           title: 'COMMON (BOTH)',
           items: [
+            { id: 'Invoices', name: 'Invoices', label: 'Stored Bills', icon: 'document-text-outline' },
             { id: 'Expenses', name: 'Expenses', label: 'Shop Expenses', icon: 'wallet-outline' },
           ],
         },
@@ -541,6 +542,7 @@ function WebSidebarShell({ currentRoute }) {
             <WebStack.Screen name="CustomerDetail" component={CustomerDetailScreen} />
             <WebStack.Screen name="Inspections" component={InspectionScreen} />
             <WebStack.Screen name="Expenses" component={ExpensesScreen} />
+            <WebStack.Screen name="Invoices" component={InvoicesScreen} />
             <WebStack.Screen name="Notifications" component={NotificationsScreen} />
             <WebStack.Screen name="Profile" component={MoreMenuScreen} />
             {isAdmin ? (
@@ -548,7 +550,6 @@ function WebSidebarShell({ currentRoute }) {
                 <WebStack.Screen name="MobilePurchase" component={MobilePurchaseScreen} />
                 <WebStack.Screen name="Vendors" component={VendorsScreen} />
                 <WebStack.Screen name="VendorDetail" component={VendorDetailScreen} />
-                <WebStack.Screen name="Invoices" component={InvoicesScreen} />
                 <WebStack.Screen name="Finance" component={FinanceReportsScreen} />
                 <WebStack.Screen name="Employees" component={EmployeesScreen} />
                 <WebStack.Screen name="Settings" component={SettingsScreen} />

@@ -137,12 +137,12 @@ export default function MoreMenuScreen({ navigation }) {
           { label: 'Inspections', sub: 'Device check', icon: 'shield-checkmark-outline', screen: 'Inspections', color: '#059669', bg: '#ECFDF5' },
         ]
       : []),
+    { label: 'Stored Bills', sub: 'All generated bills', icon: 'document-text-outline', screen: 'Invoices', color: '#059669', bg: '#ECFDF5' },
     { label: 'Notifications', sub: 'Alerts & logs', icon: 'notifications-outline', screen: 'Notifications', color: '#D97706', bg: '#FFFBEB' },
     ...(isAdmin
       ? [
           { label: 'Buy Mobile', sub: '2nd-hand intake', icon: 'phone-portrait-outline', screen: 'MobilePurchase', color: '#4F46E5', bg: '#EEF2FF' },
           { label: 'Vendors & Bills', sub: 'Suppliers & dues', icon: 'business-outline', screen: 'Vendors', color: '#0284C7', bg: '#F0F9FF' },
-          { label: 'Stored Bills', sub: 'All invoices', icon: 'document-text-outline', screen: 'Invoices', color: '#059669', bg: '#ECFDF5' },
           { label: 'P&L Reports', sub: 'Finance & Excel', icon: 'bar-chart-outline', screen: 'Finance', color: '#7C3AED', bg: '#F5F3FF' },
         ]
       : []),

@@ -521,6 +521,14 @@ export default function EmployeeDashboardScreen({ navigation }) {
           onPress={() => navigation.navigate('POS')}
         />
         <StatCard
+          title="Stored Bills"
+          value="View"
+          subtitle="All generated bills"
+          icon="document-text-outline"
+          color="emerald"
+          onPress={() => goToModule('Invoices')}
+        />
+        <StatCard
           title="Shop Expenses"
           value="Log"
           subtitle="Tea, snacks & bills"
