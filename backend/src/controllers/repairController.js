@@ -196,6 +196,7 @@ const createRepair = async (req, res, next) => {
       mobileModel,
       defectDescription,
       devicePassword: String(devicePassword || '').trim(),
+      paymentMethod,
       requiredSpareParts: resolvedParts,
       technician: technician || undefined,
       technicianName: technicianName || '',
@@ -301,6 +302,13 @@ const updateRepair = async (req, res, next) => {
       if (req.body.customerServiceCharge !== undefined) {
         repair.customerServiceCharge = Number(req.body.customerServiceCharge) || 0;
       }
+      if (req.body.paymentMethod) {
+        repair.paymentMethod = req.body.paymentMethod;
+        await Promise.all([
+          Invoice.updateMany({ repairOrder: repair._id }, { $set: { paymentMethod: req.body.paymentMethod } }),
+          Payment.updateMany({ repairOrder: repair._id }, { $set: { paymentMethod: req.body.paymentMethod } }),
+        ]);
+      }
       if (req.body.paidAmount !== undefined) {
         const newPaid = Number(req.body.paidAmount) || 0;
         const delta = newPaid - (repair.paidAmount || 0);
@@ -312,7 +320,7 @@ const updateRepair = async (req, res, next) => {
             repairOrder: repair._id,
             customer: repair.customer,
             amount: delta,
-            paymentMethod: req.body.paymentMethod || 'Cash',
+            paymentMethod: req.body.paymentMethod || repair.paymentMethod || 'Cash',
             notes: `Payment on repair ${repair.repairId}`,
             recordedBy: req.user._id,
           });
@@ -374,7 +382,8 @@ const updateRepair = async (req, res, next) => {
       const pending = Number(Math.max(0, totalAmount - paid).toFixed(2));
       const invPayStatus =
         pending === 0 && totalAmount > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Pending';
-      const method = req.body.paymentMethod || 'Cash';
+      const method = req.body.paymentMethod || repair.paymentMethod || 'Cash';
+      repair.paymentMethod = method;
 
       const invPayload = {
         invoiceDate: new Date(),

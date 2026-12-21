@@ -198,6 +198,7 @@ export default function CustomersScreen({ navigation }) {
       problemNotes: r && !isKnownProblem ? r.defectDescription || '' : '',
       customerServiceCharge: r ? String(r.customerServiceCharge || 0) : '',
       paidAmount: r ? String(r.paidAmount || 0) : '',
+      paymentMethod: r?.paymentMethod || c.latestSale?.paymentMethod || 'Cash',
       repairStatus: r?.status || 'Pending',
       includeUsedMobile: Boolean(u),
       saleMobileModel: u ? (isKnownSaleModel ? u.fullModel : 'Other (Custom Model)') : '',
@@ -229,7 +230,7 @@ export default function CustomersScreen({ navigation }) {
     setReturnForm({
       customerServiceCharge: String(r.customerServiceCharge || ''),
       paidAmount: String(r.paidAmount || r.customerServiceCharge || ''),
-      paymentMethod: 'Cash',
+      paymentMethod: r.paymentMethod || 'Cash',
       status: 'Delivered',
       notes: '',
     });
@@ -304,6 +305,7 @@ export default function CustomersScreen({ navigation }) {
             defectDescription: fullIssue,
             customerServiceCharge: Number(form.customerServiceCharge) || 0,
             paidAmount: Number(form.paidAmount) || 0,
+            paymentMethod: form.paymentMethod || 'Cash',
             notes: form.notes || '',
           });
         }

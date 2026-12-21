@@ -114,6 +114,11 @@ const repairOrderSchema = new mongoose.Schema(
       enum: ['Paid', 'Partial', 'Pending', 'Not Applicable'],
       default: 'Not Applicable',
     },
+    paymentMethod: {
+      type: String,
+      enum: ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+      default: 'Cash',
+    },
     status: {
       type: String,
       enum: REPAIR_STATUSES,
