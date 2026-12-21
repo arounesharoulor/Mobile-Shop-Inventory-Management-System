@@ -123,15 +123,15 @@ export function buildInvoiceHtml(invoice) {
   <meta charset="utf-8" />
   <title>TAX-INVOICE - ${escapeHtml(invoice.invoiceNumber)}</title>
   <style>
-    @page { size: A4; margin: 14mm; }
+    @page { size: A4; margin: 8mm; }
     * { box-sizing: border-box; }
     body {
       font-family: "Segoe UI", Arial, Helvetica, sans-serif;
       color: #000000;
       font-weight: 600;
       margin: 0;
-      padding: 16px;
-      font-size: 12.5px;
+      padding: 8px;
+      font-size: 12px;
       background: #FFFFFF;
     }
     .orig {
@@ -143,6 +143,8 @@ export function buildInvoiceHtml(invoice) {
     .sheet {
       border: 1.5px solid #000000;
       width: 100%;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .top-bar {
       display: flex;
@@ -221,7 +223,7 @@ export function buildInvoiceHtml(invoice) {
       padding-bottom: 8px;
     }
     table.items tr.spacer td {
-      height: 110px;
+      height: 24px;
     }
     table.items tr.total-row td {
       border-top: 1.5px solid #000000;
@@ -275,12 +277,14 @@ export function buildInvoiceHtml(invoice) {
       justify-content: space-between;
     }
     .sign-bar {
-      padding: 10px 12px 8px 12px;
+      padding: 8px 12px 6px 12px;
       text-align: right;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .sign-for {
       font-weight: 700;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
     .sign-auth {
       font-weight: 700;
