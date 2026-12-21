@@ -73,6 +73,7 @@ export default function InventoryScreen({ navigation }) {
   });
   const [saving, setSaving] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState(null);
+  const [addMode, setAddMode] = useState('single'); // 'single' | 'bulk'
   const [bulkModelsText, setBulkModelsText] = useState('');
   const [bulkSelectedModels, setBulkSelectedModels] = useState([]);
   const [bulkBuyPrice, setBulkBuyPrice] = useState('');
@@ -93,33 +94,65 @@ export default function InventoryScreen({ navigation }) {
     'Realme 12 Pro',
   ];
 
-  const handleGenerateBulkVariants = () => {
+  const getBulkModelsList = () => {
     const typed = bulkModelsText
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const allModels = Array.from(new Set([...bulkSelectedModels, ...typed]));
-    if (allModels.length === 0) {
-      Alert.alert('Select Models', 'Tap at least one model chip or enter comma-separated models.');
+    return Array.from(new Set([...bulkSelectedModels, ...typed]));
+  };
+
+  const handleSaveBulkDirect = async () => {
+    const resolvedCategory =
+      form.category === 'Add New Type...' ? form.customCategory.trim() : form.category;
+    const allModels = getBulkModelsList();
+    if (!form.name.trim() || !resolvedCategory) {
+      Alert.alert('Validation', 'Product name and category are required.');
       return;
     }
-    const generated = allModels.map((m) => ({
-      compatibleModel: MOBILE_MODELS.includes(m) ? m : 'Other (Custom Model)',
-      customModel: MOBILE_MODELS.includes(m) ? '' : m,
-      sku: '',
-      purchasePrice: bulkBuyPrice || '',
-      sellingPrice: bulkSellPrice || '',
-      availableQuantity: bulkQty || '5',
-      minimumStockLevel: bulkMinStock || '3',
-      imageUrl: '',
-      imagePublicId: '',
-    }));
-    setForm((prev) => ({
-      ...prev,
-      variants: generated,
-    }));
-    setBulkSelectedModels([]);
-    setBulkModelsText('');
+    if (allModels.length === 0) {
+      Alert.alert('Select Models', 'Tap at least one phone model or type comma-separated models.');
+      return;
+    }
+    if (!bulkBuyPrice || !bulkSellPrice) {
+      Alert.alert('Validation', 'Please enter Purchase Price (Buy ₹) and Selling Price (Sell ₹).');
+      return;
+    }
+    setSaving(true);
+    try {
+      await apiClient.post('/products/bulk', {
+        baseName: form.name.trim(),
+        category: resolvedCategory,
+        brand: form.brand.trim(),
+        supplier: form.supplier.trim(),
+        variants: allModels.map((m) => ({
+          compatibleModel: m,
+          purchasePrice: Number(bulkBuyPrice),
+          sellingPrice: Number(bulkSellPrice),
+          availableQuantity: Number(bulkQty) || 5,
+          minimumStockLevel: Number(bulkMinStock) || 3,
+        })),
+      });
+      setAddModal(false);
+      setBulkSelectedModels([]);
+      setBulkModelsText('');
+      setBulkBuyPrice('');
+      setBulkSellPrice('');
+      setForm({
+        name: '',
+        category: 'Mobile cases',
+        customCategory: '',
+        brand: '',
+        supplier: '',
+        variants: [createEmptyVariant()],
+      });
+      loadData();
+      Alert.alert('Added!', `${allModels.length} accessories added to inventory.`);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const createEmptyVariant = (prev = null) => ({
@@ -847,32 +880,77 @@ export default function InventoryScreen({ navigation }) {
         )}
       </View>
 
-      {/* Admin Add Product Modal */}
-      <AppModal visible={addModal} onClose={() => setAddModal(false)} title="Add Accessory & Model Variants">
+      {/* Add Accessories Modal (Single + Bulk) */}
+      <AppModal visible={addModal} onClose={() => setAddModal(false)} title="Add Accessories">
+        {/* Clean Mode Switcher: Single vs Bulk */}
+        <View
+          style={{
+            flexDirection: 'row',
+            backgroundColor: '#EAE7DF',
+            padding: 3,
+            borderRadius: 10,
+            marginBottom: 12,
+          }}
+        >
+          {[
+            ['single', 'Single Accessory'],
+            ['bulk', 'Bulk Add (Many)'],
+          ].map(([key, label]) => {
+            const active = addMode === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setAddMode(key)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 7,
+                  borderRadius: 8,
+                  alignItems: 'center',
+                  backgroundColor: active ? '#0A192F' : 'transparent',
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#C6A96B' : '#172C48' }}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         <InputField
-          label="Base Product Name"
+          label={addMode === 'bulk' ? 'Base Accessory Name' : 'Accessory Name'}
           value={form.name}
           onChangeText={(v) => setForm({ ...form, name: v })}
-          placeholder="e.g. Silicone MagSafe Case, 20W Charger"
+          placeholder="e.g. Silicone Case, Tempered Glass, 20W Charger"
           required
         />
-        <Text className="text-xs font-semibold text-slate-700 mb-1.5">Category *</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-          {[...CATEGORIES.filter((c) => c !== 'All'), 'Add New Type...'].map((cat) => (
-            <TouchableOpacity
-              key={cat}
-              onPress={() => setForm({ ...form, category: cat })}
-              className={`mr-2 px-3 py-1.5 rounded-full border ${
-                form.category === cat
-                  ? 'bg-blue-600 border-blue-600'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <Text className={`text-xs ${form.category === cat ? 'text-white font-semibold' : 'text-slate-700'}`}>
-                {cat}
-              </Text>
-            </TouchableOpacity>
-          ))}
+
+        <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#475569', marginBottom: 6 }}>
+          Category *
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, minHeight: 38, marginBottom: 12 }}>
+          {[...CATEGORIES.filter((c) => c !== 'All'), 'Add New Type...'].map((cat) => {
+            const active = form.category === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                onPress={() => setForm({ ...form, category: cat })}
+                style={{
+                  marginRight: 7,
+                  paddingHorizontal: 11,
+                  paddingVertical: 6,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                  borderColor: active ? '#0A192F' : '#DCD7CD',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '600', color: active ? '#C6A96B' : '#172C48' }}>
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
         {form.category === 'Add New Type...' ? (
           <InputField
@@ -884,235 +962,177 @@ export default function InventoryScreen({ navigation }) {
           />
         ) : null}
 
-        {/* Quick Multi-Model Bulk Generator */}
-        <View
-          style={{
-            backgroundColor: '#F7F1E3',
-            borderWidth: 1,
-            borderColor: '#E5D5B0',
-            borderRadius: 12,
-            padding: 10,
-            marginBottom: 12,
-          }}
-        >
-          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0A192F', marginBottom: 4 }}>
-            Quick Multi-Model Bulk Add
-          </Text>
-          <Text style={{ fontSize: 10.5, color: '#475569', marginBottom: 8 }}>
-            Tap multiple phone models or type comma-separated models to add plenty of accessories at once.
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-            {QUICK_BULK_MODELS.map((m) => {
-              const active = bulkSelectedModels.includes(m);
-              return (
+        {addMode === 'bulk' ? (
+          <View>
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0A192F', marginBottom: 4 }}>
+              Select Phone Models ({getBulkModelsList().length} selected)
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+              {QUICK_BULK_MODELS.map((m) => {
+                const active = bulkSelectedModels.includes(m);
+                return (
+                  <TouchableOpacity
+                    key={m}
+                    onPress={() =>
+                      setBulkSelectedModels((prev) =>
+                        prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
+                      )
+                    }
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      backgroundColor: active ? '#0A192F' : '#F7F5F0',
+                      borderWidth: 1,
+                      borderColor: active ? '#0A192F' : '#DCD7CD',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: active ? '#C6A96B' : '#172C48' }}>
+                      {active ? '✓ ' : '+ '}
+                      {m}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <InputField
+              label="Extra Models (comma-separated, optional)"
+              value={bulkModelsText}
+              onChangeText={setBulkModelsText}
+              placeholder="e.g. Oppo Reno 12, Poco X6, Moto Edge 50"
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <InputField label="Buy ₹ *" value={bulkBuyPrice} onChangeText={setBulkBuyPrice} keyboardType="numeric" placeholder="100" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <InputField label="Sell ₹ *" value={bulkSellPrice} onChangeText={setBulkSellPrice} keyboardType="numeric" placeholder="250" />
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <InputField label="Qty Each" value={bulkQty} onChangeText={setBulkQty} keyboardType="numeric" placeholder="5" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <InputField label="Low Stock Alert At" value={bulkMinStock} onChangeText={setBulkMinStock} keyboardType="numeric" placeholder="3" />
+              </View>
+            </View>
+            <PrimaryButton
+              title={`Save All (${getBulkModelsList().length}) Accessories`}
+              icon="flash-outline"
+              onPress={handleSaveBulkDirect}
+              loading={saving}
+              style={{ marginTop: 4 }}
+            />
+          </View>
+        ) : (
+          <View>
+            {form.variants.slice(0, 1).map((v, idx) => (
+              <View key={idx}>
+                <DropdownSelect
+                  label="Mobile Model (Optional)"
+                  value={v.compatibleModel}
+                  options={MOBILE_MODELS}
+                  onSelect={(val) => updateVariant(idx, { compatibleModel: val })}
+                  placeholder="Select phone model (or leave blank)"
+                />
+                {v.compatibleModel === 'Other (Custom Model)' ? (
+                  <InputField
+                    label="Custom Model Name"
+                    value={v.customModel}
+                    onChangeText={(val) => updateVariant(idx, { customModel: val })}
+                    placeholder="e.g. Universal, 1m Type-C"
+                  />
+                ) : null}
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Buy Price (₹)"
+                      value={v.purchasePrice}
+                      onChangeText={(val) => updateVariant(idx, { purchasePrice: val })}
+                      keyboardType="numeric"
+                      required
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Sell Price (₹)"
+                      value={v.sellingPrice}
+                      onChangeText={(val) => updateVariant(idx, { sellingPrice: val })}
+                      keyboardType="numeric"
+                      required
+                    />
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Quantity"
+                      value={v.availableQuantity}
+                      onChangeText={(val) => updateVariant(idx, { availableQuantity: val })}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Low Stock Alert At"
+                      value={v.minimumStockLevel}
+                      onChangeText={(val) => updateVariant(idx, { minimumStockLevel: val })}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                </View>
+
                 <TouchableOpacity
-                  key={m}
-                  onPress={() =>
-                    setBulkSelectedModels((prev) =>
-                      prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]
-                    )
-                  }
+                  onPress={() => handlePickVariantImage(idx)}
+                  disabled={uploadingIdx === idx}
                   style={{
-                    paddingHorizontal: 9,
-                    paddingVertical: 4,
-                    borderRadius: 999,
-                    backgroundColor: active ? '#0A192F' : '#FFFFFF',
-                    borderWidth: 1,
-                    borderColor: active ? '#0A192F' : '#DCD7CD',
+                    borderWidth: 1.5,
+                    borderStyle: 'dashed',
+                    borderColor: v.imageUrl ? '#10B981' : '#94A3B8',
+                    backgroundColor: v.imageUrl ? '#ECFDF5' : '#FFFFFF',
+                    borderRadius: 9,
+                    padding: 9,
+                    alignItems: 'center',
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    gap: 6,
+                    marginBottom: 10,
                   }}
                 >
-                  <Text style={{ fontSize: 10.5, fontWeight: '600', color: active ? '#C6A96B' : '#172C48' }}>
-                    {active ? '✓ ' : '+ '}
-                    {m}
+                  <Ionicons
+                    name={v.imageUrl ? 'checkmark-circle' : 'camera-outline'}
+                    size={16}
+                    color={v.imageUrl ? '#059669' : '#0A192F'}
+                  />
+                  <Text style={{ fontSize: 11.5, fontWeight: '600', color: v.imageUrl ? '#065F46' : '#1E293B' }}>
+                    {uploadingIdx === idx
+                      ? 'Uploading photo...'
+                      : v.imageUrl
+                      ? 'Photo Attached (Tap to change)'
+                      : 'Upload Photo (Optional)'}
                   </Text>
                 </TouchableOpacity>
-              );
-            })}
-          </View>
-          <InputField
-            label="Or Type Extra Models (comma-separated)"
-            value={bulkModelsText}
-            onChangeText={setBulkModelsText}
-            placeholder="e.g. Oppo Reno 12, Poco X6, Moto Edge 50"
-          />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <InputField label="Buy ₹" value={bulkBuyPrice} onChangeText={setBulkBuyPrice} keyboardType="numeric" placeholder="100" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <InputField label="Sell ₹" value={bulkSellPrice} onChangeText={setBulkSellPrice} keyboardType="numeric" placeholder="250" />
-            </View>
-            <View style={{ flex: 0.7 }}>
-              <InputField label="Qty" value={bulkQty} onChangeText={setBulkQty} keyboardType="numeric" placeholder="5" />
-            </View>
-            <View style={{ flex: 0.7 }}>
-              <InputField label="Min" value={bulkMinStock} onChangeText={setBulkMinStock} keyboardType="numeric" placeholder="3" />
-            </View>
-          </View>
-          <TouchableOpacity
-            onPress={handleGenerateBulkVariants}
-            style={{
-              backgroundColor: '#0A192F',
-              paddingVertical: 8,
-              borderRadius: 9,
-              alignItems: 'center',
-              flexDirection: 'row',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="flash-outline" size={14} color="#C6A96B" />
-            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', marginLeft: 5 }}>
-              Generate All Model Rows
-            </Text>
-          </TouchableOpacity>
-        </View>
+                {v.imageUrl ? (
+                  <Image
+                    source={{ uri: v.imageUrl }}
+                    style={{ width: '100%', height: 90, borderRadius: 8, marginBottom: 10 }}
+                    resizeMode="cover"
+                  />
+                ) : null}
+              </View>
+            ))}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, marginTop: 4 }}>
-          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-            Model Variants ({form.variants.length})
-          </Text>
-          <TouchableOpacity
-            onPress={addVariantRow}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: '#F7F1E3',
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 8,
-            }}
-          >
-            <Ionicons name="add-circle-outline" size={14} color="#0A192F" />
-            <Text style={{ fontSize: 11, fontWeight: '600', color: '#0A192F', marginLeft: 4 }}>
-              Add Another Model
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {form.variants.map((v, idx) => (
-          <View
-            key={idx}
-            style={{
-              backgroundColor: '#F8FAFC',
-              borderWidth: 1,
-              borderColor: '#E2E8F0',
-              borderRadius: 12,
-              padding: 10,
-              marginBottom: 10,
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#475569' }}>
-                Variant #{idx + 1}
-              </Text>
-              {form.variants.length > 1 ? (
-                <TouchableOpacity onPress={() => removeVariantRow(idx)}>
-                  <Ionicons name="close-circle-outline" size={18} color="#E11D48" />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            <DropdownSelect
-              label="Mobile Model / Variant (Optional)"
-              value={v.compatibleModel}
-              options={MOBILE_MODELS}
-              onSelect={(val) => updateVariant(idx, { compatibleModel: val })}
-              placeholder="Select phone model (e.g. iPhone 16 Plus)"
+            <PrimaryButton
+              title="Save Accessory"
+              icon="checkmark-circle-outline"
+              onPress={handleCreateProduct}
+              loading={saving}
             />
-            {v.compatibleModel === 'Other (Custom Model)' ? (
-              <InputField
-                label="Custom Model / Variant Name"
-                value={v.customModel}
-                onChangeText={(val) => updateVariant(idx, { customModel: val })}
-                placeholder="e.g. Universal, 1m Type-C, Red"
-              />
-            ) : null}
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <InputField
-                  label="Purchase Price (₹)"
-                  value={v.purchasePrice}
-                  onChangeText={(val) => updateVariant(idx, { purchasePrice: val })}
-                  keyboardType="numeric"
-                  required
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <InputField
-                  label="Selling Price (₹)"
-                  value={v.sellingPrice}
-                  onChangeText={(val) => updateVariant(idx, { sellingPrice: val })}
-                  keyboardType="numeric"
-                  required
-                />
-              </View>
-            </View>
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <InputField
-                  label="Initial Stock"
-                  value={v.availableQuantity}
-                  onChangeText={(val) => updateVariant(idx, { availableQuantity: val })}
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <InputField
-                  label="SKU (Optional)"
-                  value={v.sku}
-                  onChangeText={(val) => updateVariant(idx, { sku: val })}
-                  placeholder="Auto if blank"
-                />
-              </View>
-            </View>
-
-            <TouchableOpacity
-              onPress={() => handlePickVariantImage(idx)}
-              disabled={uploadingIdx === idx}
-              style={{
-                borderWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: v.imageUrl ? '#10B981' : '#94A3B8',
-                backgroundColor: v.imageUrl ? '#ECFDF5' : '#FFFFFF',
-                borderRadius: 9,
-                padding: 8,
-                alignItems: 'center',
-                flexDirection: 'row',
-                justifyContent: 'center',
-                gap: 6,
-              }}
-            >
-              <Ionicons
-                name={v.imageUrl ? 'checkmark-circle' : 'camera-outline'}
-                size={16}
-                color={v.imageUrl ? '#059669' : '#0A192F'}
-              />
-              <Text style={{ fontSize: 11, fontWeight: '600', color: v.imageUrl ? '#065F46' : '#1E293B' }}>
-                {uploadingIdx === idx
-                  ? 'Uploading photo...'
-                  : v.imageUrl
-                  ? 'Model Photo Attached (Tap to change)'
-                  : 'Upload Model Photo'}
-              </Text>
-            </TouchableOpacity>
-            {v.imageUrl ? (
-              <Image
-                source={{ uri: v.imageUrl }}
-                style={{ width: '100%', height: 95, borderRadius: 8, marginTop: 6 }}
-                resizeMode="cover"
-              />
-            ) : null}
           </View>
-        ))}
-
-        <PrimaryButton
-          title={`Save ${form.variants.length > 1 ? `All ${form.variants.length} Variants` : 'Product'}`}
-          onPress={handleCreateProduct}
-          loading={saving}
-          style={{ marginTop: 4 }}
-        />
+        )}
       </AppModal>
 
       {/* Sell Used Mobile to Customer Modal */}
