@@ -97,6 +97,7 @@ const getVendors = async (req, res, next) => {
           pendingAmount: b.pendingAmount,
           paymentMethod: b.paymentMethod,
           paymentStatus: b.paymentStatus,
+          billImageUrl: b.billImageUrl || '',
           notes: b.notes || '',
         });
       }

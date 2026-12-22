@@ -43,6 +43,10 @@ export default function VendorsScreen({ navigation }) {
   const [vendorMode, setVendorMode] = useState('new'); // 'new' | 'alter_bill' | 'add_bill' | 'edit_vendor'
   const [selectedBillId, setSelectedBillId] = useState('');
   const [alterBillForm, setAlterBillForm] = useState({
+    billId: '',
+    billNumber: '',
+    billDate: null,
+    billImageUrl: '',
     grossAmount: '0',
     paidAmount: '0',
     paymentMethod: 'Cash',
@@ -90,6 +94,10 @@ export default function VendorsScreen({ navigation }) {
     if (!bill) {
       setSelectedBillId('');
       setAlterBillForm({
+        billId: '',
+        billNumber: '',
+        billDate: null,
+        billImageUrl: '',
         grossAmount: '0',
         paidAmount: '0',
         paymentMethod: 'Cash',
@@ -106,6 +114,10 @@ export default function VendorsScreen({ navigation }) {
         : (Number(bill.totalAmount) || 0) + retAmt;
     setSelectedBillId(bill._id);
     setAlterBillForm({
+      billId: bill.billId || '',
+      billNumber: bill.billNumber || '',
+      billDate: bill.billDate || null,
+      billImageUrl: bill.billImageUrl || '',
       grossAmount: String(gross),
       paidAmount: String(bill.paidAmount || 0),
       paymentMethod: bill.paymentMethod || 'Cash',
@@ -696,50 +708,92 @@ export default function VendorsScreen({ navigation }) {
         icon="business-outline"
       >
         {vendors.length > 0 ? (
-          <View style={{ marginBottom: 12 }}>
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A', marginBottom: 6 }}>
-              Registered Vendors (Select to Alter / Return or Add New)
+          <View style={{ marginBottom: 10 }}>
+            <DropdownSelect
+              label="Registered Vendor (Select Previous Vendor or + New Vendor)"
+              value={
+                selectedVendorObj
+                  ? `${selectedVendorObj.fullName} (${selectedVendorObj.phone})`
+                  : '+ New Vendor (Register Fresh)'
+              }
+              options={[
+                '+ New Vendor (Register Fresh)',
+                ...vendors.map((v) => `${v.fullName} (${v.phone})`),
+              ]}
+              onSelect={(choice) => {
+                if (choice.startsWith('+ New Vendor')) {
+                  selectRegisteredVendor(null, 'new');
+                } else {
+                  const found = vendors.find((v) => `${v.fullName} (${v.phone})` === choice);
+                  if (found) selectRegisteredVendor(found, 'alter_bill');
+                }
+              }}
+            />
+          </View>
+        ) : null}
+
+        {selectedVendorObj ? (
+          <View
+            style={{
+              backgroundColor: '#F8FAFC',
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: '#CBD5E1',
+              padding: 10,
+              marginBottom: 10,
+            }}
+          >
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0A192F', marginBottom: 6 }}>
+              Vendor Record — {selectedVendorObj.fullName}
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <TouchableOpacity
-                  onPress={() => selectRegisteredVendor(null, 'new')}
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: 8,
-                    borderWidth: 1.5,
-                    backgroundColor: !editingId ? '#0A192F' : '#FFFFFF',
-                    borderColor: !editingId ? '#0A192F' : '#CBD5E1',
-                  }}
-                >
-                  <Text style={{ fontSize: 11, fontWeight: '700', color: !editingId ? '#C6A96B' : '#334155' }}>
-                    + New Vendor
-                  </Text>
-                </TouchableOpacity>
-                {vendors.map((v) => {
-                  const active = editingId === v._id;
-                  return (
-                    <TouchableOpacity
-                      key={v._id}
-                      onPress={() => selectRegisteredVendor(v, 'alter_bill')}
-                      style={{
-                        paddingHorizontal: 10,
-                        paddingVertical: 6,
-                        borderRadius: 8,
-                        borderWidth: 1.5,
-                        backgroundColor: active ? '#0A192F' : '#F8FAFC',
-                        borderColor: active ? '#0A192F' : '#CBD5E1',
-                      }}
-                    >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFFFFF' : '#0F172A' }}>
-                        {v.fullName}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Phone</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A' }}>{selectedVendorObj.phone}</Text>
               </View>
-            </ScrollView>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Vendor ID / GST</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A' }}>
+                  {selectedVendorObj.identificationNumber || selectedVendorObj.vendorId || '-'}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Address</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>
+                  {selectedVendorObj.address || '-'}
+                </Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 6, marginTop: 4, gap: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#475569' }}>Bills</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0A192F' }}>{selectedVendorObj.billCount || 0}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#475569' }}>Gross</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155' }}>
+                  ₹{selectedVendorObj.grossBillAmount ?? (selectedVendorObj.totalBillAmount || 0) + (selectedVendorObj.returnedBillAmount || 0)}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#DC2626' }}>Returned</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#DC2626' }}>
+                  -₹{selectedVendorObj.returnedBillAmount || 0}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#475569' }}>Net Total</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#059669' }}>
+                  ₹{selectedVendorObj.totalBillAmount || 0}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#475569' }}>Due</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: (selectedVendorObj.pendingBillAmount || 0) > 0 ? '#DC2626' : '#059669' }}>
+                  ₹{selectedVendorObj.pendingBillAmount || 0}
+                </Text>
+              </View>
+            </View>
           </View>
         ) : null}
 
@@ -810,47 +864,82 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </ScrollView>
 
-                {alterBillForm.boughtItems.length > 0 ? (
-                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 10 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F172A', marginBottom: 5 }}>
-                      Materials Bought on This Bill (Tap to Return)
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                      {alterBillForm.boughtItems.map((bi, idx) => {
-                        const label = bi.itemName || bi.variety || bi.category;
-                        return (
-                          <TouchableOpacity
-                            key={idx}
-                            onPress={() =>
-                              setAlterBillForm((prev) => ({
-                                ...prev,
-                                returnedItems: [
-                                  ...(prev.returnedItems || []),
-                                  {
-                                    itemName: label,
-                                    quantity: '1',
-                                    amount: String(bi.unitPrice || bi.amount || 0),
-                                    note: '',
-                                  },
-                                ],
-                              }))
-                            }
-                            style={{
-                              backgroundColor: '#FFFFFF',
-                              borderWidth: 1,
-                              borderColor: '#CBD5E1',
-                              borderRadius: 7,
-                              paddingHorizontal: 8,
-                              paddingVertical: 4,
-                            }}
-                          >
-                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#0A192F' }}>
-                              + Return: {bi.quantity}x {label} (₹{bi.amount})
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
+                {alterBillForm.billImageUrl ? (
+                  <View style={{ marginBottom: 10, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', backgroundColor: '#F8FAFC' }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#E2E8F0' }}>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>Uploaded Bill Photo</Text>
+                      {Platform.OS === 'web' ? (
+                        <TouchableOpacity onPress={() => window.open(alterBillForm.billImageUrl, '_blank')}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>Open Full Image</Text>
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
+                    <Image
+                      source={{ uri: alterBillForm.billImageUrl }}
+                      style={{ width: '100%', height: 150 }}
+                      resizeMode="contain"
+                    />
+                  </View>
+                ) : (
+                  <View style={{ marginBottom: 10, padding: 8, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '500', color: '#475569' }}>
+                      No uploaded bill photo attached to this bill.
+                    </Text>
+                  </View>
+                )}
+
+                {alterBillForm.boughtItems.length > 0 ? (
+                  <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', backgroundColor: '#0A192F', paddingVertical: 7, paddingHorizontal: 10 }}>
+                      <Text style={{ flex: 2, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>Material Bought</Text>
+                      <Text style={{ width: 85, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>Category</Text>
+                      <Text style={{ width: 40, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' }}>Qty</Text>
+                      <Text style={{ width: 65, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'right' }}>Amt (₹)</Text>
+                      <Text style={{ width: 68, fontSize: 10.5, fontWeight: '700', color: '#C6A96B', textAlign: 'right' }}>Return</Text>
+                    </View>
+                    {alterBillForm.boughtItems.map((bi, idx) => {
+                      const label = bi.itemName || bi.variety || bi.category;
+                      return (
+                        <View
+                          key={idx}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            paddingVertical: 7,
+                            paddingHorizontal: 10,
+                            backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                            borderTopWidth: 1,
+                            borderTopColor: '#E2E8F0',
+                          }}
+                        >
+                          <Text style={{ flex: 2, fontSize: 11, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>{label}</Text>
+                          <Text style={{ width: 85, fontSize: 10.5, color: '#334155' }} numberOfLines={1}>{bi.category || '-'}</Text>
+                          <Text style={{ width: 40, fontSize: 11, fontWeight: '600', color: '#0F172A', textAlign: 'center' }}>{bi.quantity || 1}</Text>
+                          <Text style={{ width: 65, fontSize: 11, fontWeight: '700', color: '#0F172A', textAlign: 'right' }}>₹{bi.amount || 0}</Text>
+                          <View style={{ width: 68, alignItems: 'flex-end' }}>
+                            <TouchableOpacity
+                              onPress={() =>
+                                setAlterBillForm((prev) => ({
+                                  ...prev,
+                                  returnedItems: [
+                                    ...(prev.returnedItems || []),
+                                    {
+                                      itemName: label,
+                                      quantity: '1',
+                                      amount: String(bi.unitPrice || bi.amount || 0),
+                                      note: '',
+                                    },
+                                  ],
+                                }))
+                              }
+                              style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, borderWidth: 1, borderColor: '#F59E0B' }}
+                            >
+                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }}>+ Return</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      );
+                    })}
                   </View>
                 ) : null}
 
@@ -881,73 +970,79 @@ export default function VendorsScreen({ navigation }) {
                   </TouchableOpacity>
                 </View>
 
-                {(alterBillForm.returnedItems || []).map((ri, idx) => (
-                  <View
-                    key={idx}
-                    style={{
-                      backgroundColor: '#FFFBEB',
-                      borderWidth: 1,
-                      borderColor: '#FDE68A',
-                      borderRadius: 10,
-                      padding: 9,
-                      marginBottom: 8,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400E' }}>Returned Item #{idx + 1}</Text>
-                      <TouchableOpacity
-                        onPress={() =>
-                          setAlterBillForm((prev) => ({
-                            ...prev,
-                            returnedItems: prev.returnedItems.filter((_, i) => i !== idx),
-                          }))
-                        }
+                {(alterBillForm.returnedItems || []).length > 0 ? (
+                  <View style={{ borderWidth: 1, borderColor: '#FDE68A', borderRadius: 10, overflow: 'hidden', marginBottom: 10, backgroundColor: '#FFFBEB' }}>
+                    <View style={{ flexDirection: 'row', backgroundColor: '#FEF3C7', paddingVertical: 6, paddingHorizontal: 8 }}>
+                      <Text style={{ flex: 2, fontSize: 10.5, fontWeight: '700', color: '#92400E' }}>Returned Material</Text>
+                      <Text style={{ width: 65, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>Qty</Text>
+                      <Text style={{ width: 95, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'right' }}>Return (₹)</Text>
+                      <Text style={{ width: 32 }} />
+                    </View>
+                    {(alterBillForm.returnedItems || []).map((ri, idx) => (
+                      <View
+                        key={idx}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingVertical: 6,
+                          paddingHorizontal: 8,
+                          borderTopWidth: 1,
+                          borderTopColor: '#FDE68A',
+                        }}
                       >
-                        <Ionicons name="trash-outline" size={15} color="#DC2626" />
-                      </TouchableOpacity>
-                    </View>
-                    <InputField
-                      label="Returned Material Name"
-                      value={ri.itemName}
-                      onChangeText={(v) =>
-                        setAlterBillForm((prev) => ({
-                          ...prev,
-                          returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, itemName: v } : x)),
-                        }))
-                      }
-                      placeholder="e.g. Defective Display / Case"
-                    />
-                    <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <View style={{ flex: 1 }}>
-                        <InputField
-                          label="Return Qty"
-                          value={ri.quantity}
-                          onChangeText={(v) =>
+                        <View style={{ flex: 2 }}>
+                          <InputField
+                            value={ri.itemName}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, itemName: v } : x)),
+                              }))
+                            }
+                            placeholder="Material name"
+                          />
+                        </View>
+                        <View style={{ width: 65 }}>
+                          <InputField
+                            value={ri.quantity}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, quantity: v } : x)),
+                              }))
+                            }
+                            keyboardType="numeric"
+                          />
+                        </View>
+                        <View style={{ width: 95 }}>
+                          <InputField
+                            value={ri.amount}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, amount: v } : x)),
+                              }))
+                            }
+                            keyboardType="numeric"
+                            placeholder="0"
+                          />
+                        </View>
+                        <TouchableOpacity
+                          onPress={() =>
                             setAlterBillForm((prev) => ({
                               ...prev,
-                              returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, quantity: v } : x)),
+                              returnedItems: prev.returnedItems.filter((_, i) => i !== idx),
                             }))
                           }
-                          keyboardType="numeric"
-                        />
+                          style={{ width: 28, alignItems: 'center', paddingBottom: 8 }}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                        </TouchableOpacity>
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <InputField
-                          label="Return Amount (₹)"
-                          value={ri.amount}
-                          onChangeText={(v) =>
-                            setAlterBillForm((prev) => ({
-                              ...prev,
-                              returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, amount: v } : x)),
-                            }))
-                          }
-                          keyboardType="numeric"
-                          placeholder="0"
-                        />
-                      </View>
-                    </View>
+                    ))}
                   </View>
-                ))}
+                ) : null}
 
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
