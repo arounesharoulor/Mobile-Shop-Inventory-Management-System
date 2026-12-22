@@ -7,6 +7,7 @@ const {
   updateVendor,
   deleteVendor,
   uploadVendorBill,
+  updateVendorBill,
   deleteVendorBill,
   exportVendorsExcel,
 } = require('../controllers/vendorController');
@@ -18,6 +19,6 @@ router.get('/export/excel', exportVendorsExcel);
 router.route('/').get(getVendors).post(createVendor);
 router.route('/:id').get(getVendorById).put(updateVendor).delete(deleteVendor);
 router.route('/:id/bills').post(uploadVendorBill);
-router.route('/:id/bills/:billId').delete(deleteVendorBill);
+router.route('/:id/bills/:billId').put(updateVendorBill).delete(deleteVendorBill);
 
 module.exports = router;

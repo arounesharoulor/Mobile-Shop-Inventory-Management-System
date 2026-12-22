@@ -53,6 +53,24 @@ const vendorBillSchema = new mongoose.Schema(
       required: [true, 'Bill amount is required'],
       min: 0,
     },
+    grossAmount: {
+      type: Number,
+      min: 0,
+    },
+    returnedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    returnedItems: [
+      {
+        itemName: { type: String, trim: true, default: '' },
+        quantity: { type: Number, default: 1, min: 1 },
+        amount: { type: Number, default: 0, min: 0 },
+        note: { type: String, trim: true, default: '' },
+        returnedAt: { type: Date, default: Date.now },
+      },
+    ],
     paidAmount: {
       type: Number,
       default: 0,

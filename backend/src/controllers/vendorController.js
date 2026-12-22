@@ -46,6 +46,8 @@ const getVendors = async (req, res, next) => {
       if (!billSummaryByVendor[vid]) {
         billSummaryByVendor[vid] = {
           billCount: 0,
+          grossBillAmount: 0,
+          returnedBillAmount: 0,
           totalBillAmount: 0,
           paidBillAmount: 0,
           pendingBillAmount: 0,
@@ -53,9 +55,15 @@ const getVendors = async (req, res, next) => {
           hasLatestBillImage: Boolean(b.billImageUrl),
           recentCategories: [],
           recentItemsSummary: [],
+          returnedSummary: [],
+          bills: [],
         };
       }
+      const billRet = b.returnedAmount || 0;
+      const billGross = b.grossAmount !== undefined && b.grossAmount !== null ? b.grossAmount : (b.totalAmount || 0) + billRet;
       billSummaryByVendor[vid].billCount += 1;
+      billSummaryByVendor[vid].grossBillAmount += billGross;
+      billSummaryByVendor[vid].returnedBillAmount += billRet;
       billSummaryByVendor[vid].totalBillAmount += b.totalAmount || 0;
       billSummaryByVendor[vid].paidBillAmount += b.paidAmount || 0;
       billSummaryByVendor[vid].pendingBillAmount += b.pendingAmount || 0;
@@ -65,11 +73,40 @@ const getVendors = async (req, res, next) => {
       if (b.itemsDescription && billSummaryByVendor[vid].recentItemsSummary.length < 3) {
         billSummaryByVendor[vid].recentItemsSummary.push(b.itemsDescription);
       }
+      if (Array.isArray(b.returnedItems) && b.returnedItems.length > 0) {
+        b.returnedItems.forEach((ri) => {
+          if (billSummaryByVendor[vid].returnedSummary.length < 4) {
+            billSummaryByVendor[vid].returnedSummary.push(`${ri.quantity || 1}x ${ri.itemName || 'Returned'} (₹${ri.amount || 0})`);
+          }
+        });
+      }
+      if (req.user.role === 'admin') {
+        billSummaryByVendor[vid].bills.push({
+          _id: b._id,
+          billId: b.billId,
+          billNumber: b.billNumber,
+          billDate: b.billDate,
+          materialCategory: b.materialCategory,
+          items: b.items || [],
+          itemsDescription: b.itemsDescription,
+          grossAmount: billGross,
+          returnedAmount: billRet,
+          returnedItems: b.returnedItems || [],
+          totalAmount: b.totalAmount,
+          paidAmount: b.paidAmount,
+          pendingAmount: b.pendingAmount,
+          paymentMethod: b.paymentMethod,
+          paymentStatus: b.paymentStatus,
+          notes: b.notes || '',
+        });
+      }
     }
 
     const enriched = vendors.map((v) => {
       const summary = billSummaryByVendor[String(v._id)] || {
         billCount: 0,
+        grossBillAmount: 0,
+        returnedBillAmount: 0,
         totalBillAmount: 0,
         paidBillAmount: 0,
         pendingBillAmount: 0,
@@ -77,6 +114,8 @@ const getVendors = async (req, res, next) => {
         hasLatestBillImage: false,
         recentCategories: [],
         recentItemsSummary: [],
+        returnedSummary: [],
+        bills: [],
       };
       return {
         ...v.toObject(),
@@ -85,11 +124,15 @@ const getVendors = async (req, res, next) => {
         hasLatestBillImage: summary.hasLatestBillImage,
         recentCategories: summary.recentCategories,
         recentItemsSummary: summary.recentItemsSummary,
+        returnedSummary: summary.returnedSummary,
         ...(req.user.role === 'admin'
           ? {
+              grossBillAmount: summary.grossBillAmount,
+              returnedBillAmount: summary.returnedBillAmount,
               totalBillAmount: summary.totalBillAmount,
               paidBillAmount: summary.paidBillAmount,
               pendingBillAmount: summary.pendingBillAmount,
+              bills: summary.bills,
             }
           : {}),
       };
@@ -324,6 +367,9 @@ const uploadVendorBill = async (req, res, next) => {
       variety: variety || cleanItems[0]?.variety || '',
       items: cleanItems,
       itemsDescription: derivedDescription,
+      grossAmount: totalNum,
+      returnedAmount: 0,
+      returnedItems: [],
       totalAmount: totalNum,
       paidAmount: paidNum,
       pendingAmount: pendingNum,
@@ -347,6 +393,142 @@ const uploadVendorBill = async (req, res, next) => {
     });
 
     res.status(201).json({ success: true, data: bill });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Alter a vendor bill (record returned materials & auto-recalculate net total)
+// @route   PUT /api/vendors/:id/bills/:billId
+// @access  Admin
+const updateVendorBill = async (req, res, next) => {
+  try {
+    const bill = await VendorBill.findOne({
+      _id: req.params.billId,
+      vendor: req.params.id,
+    });
+    if (!bill) {
+      return res.status(404).json({ success: false, message: 'Vendor bill not found' });
+    }
+
+    const vendor = await Vendor.findById(req.params.id);
+    const {
+      billNumber,
+      items,
+      grossAmount,
+      returnedItems,
+      returnedAmount,
+      paidAmount,
+      paymentMethod,
+      notes,
+    } = req.body;
+
+    if (Array.isArray(items) && items.length > 0) {
+      const cleanItems = items
+        .filter((it) => it && (it.category || it.variety || it.itemName || Number(it.amount) > 0))
+        .map((it) => {
+          const qty = Math.max(1, Number(it.quantity) || 1);
+          const rawAmount = Number(it.amount);
+          const unitPrice = Number(it.unitPrice) || (rawAmount > 0 ? rawAmount / qty : 0);
+          const amount = rawAmount > 0 ? rawAmount : unitPrice * qty;
+          const cat = (it.category || bill.materialCategory || 'Accessories').trim();
+          const customCat = (it.customCategory || '').trim();
+          return {
+            category: cat,
+            customCategory: customCat,
+            variety: (it.variety || '').trim(),
+            itemName: (it.itemName || it.variety || customCat || '').trim(),
+            quantity: qty,
+            unitPrice,
+            amount,
+          };
+        });
+      bill.items = cleanItems;
+      bill.itemsDescription = cleanItems
+        .map((it) => {
+          const catLabel = it.category === 'Other' && it.customCategory ? it.customCategory : it.category;
+          return `${it.quantity}x ${it.itemName || it.variety} [${catLabel}] (₹${it.amount})`;
+        })
+        .join(', ');
+    }
+
+    const itemsSum = (bill.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
+    const existingGross =
+      bill.grossAmount !== undefined && bill.grossAmount !== null
+        ? bill.grossAmount
+        : (bill.totalAmount || 0) + (bill.returnedAmount || 0);
+    const resolvedGross =
+      Number(grossAmount) > 0
+        ? Number(grossAmount)
+        : itemsSum > 0
+        ? itemsSum
+        : existingGross;
+
+    let cleanReturns = bill.returnedItems || [];
+    if (Array.isArray(returnedItems)) {
+      cleanReturns = returnedItems
+        .filter((ri) => ri && (ri.itemName?.trim() || Number(ri.amount) > 0))
+        .map((ri) => ({
+          itemName: String(ri.itemName || 'Returned Material').trim(),
+          quantity: Math.max(1, Number(ri.quantity) || 1),
+          amount: Math.max(0, Number(ri.amount) || 0),
+          note: String(ri.note || '').trim(),
+          returnedAt: ri.returnedAt ? new Date(ri.returnedAt) : new Date(),
+        }));
+    }
+
+    const returnsSum = cleanReturns.reduce((s, ri) => s + (Number(ri.amount) || 0), 0);
+    const resolvedReturned =
+      returnedAmount !== undefined && returnedAmount !== '' && (!Array.isArray(returnedItems) || cleanReturns.length === 0)
+        ? Math.max(0, Number(returnedAmount) || 0)
+        : returnsSum;
+
+    const netTotal = Math.max(0, resolvedGross - resolvedReturned);
+    const resolvedPaid =
+      paidAmount !== undefined && paidAmount !== ''
+        ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
+        : Math.min(netTotal, bill.paidAmount || 0);
+    const resolvedPending = Math.max(0, netTotal - resolvedPaid);
+    const resolvedStatus = resolvedPending === 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
+
+    if (billNumber !== undefined) bill.billNumber = String(billNumber).trim();
+    if (paymentMethod) bill.paymentMethod = paymentMethod;
+    if (notes !== undefined) bill.notes = String(notes).trim();
+
+    bill.grossAmount = resolvedGross;
+    bill.returnedItems = cleanReturns;
+    bill.returnedAmount = resolvedReturned;
+    bill.totalAmount = netTotal;
+    bill.paidAmount = resolvedPaid;
+    bill.pendingAmount = resolvedPending;
+    bill.paymentStatus = resolvedStatus;
+    await bill.save();
+
+    if (bill.expense) {
+      const retNote =
+        resolvedReturned > 0
+          ? ` | Returned: ₹${resolvedReturned}${cleanReturns.length ? ` (${cleanReturns.map((r) => `${r.quantity}x ${r.itemName}`).join(', ')})` : ''}`
+          : '';
+      await Expense.findByIdAndUpdate(bill.expense, {
+        amount: netTotal,
+        paidAmount: resolvedPaid,
+        paymentStatus: resolvedStatus,
+        paymentMethod: bill.paymentMethod,
+        description: `${bill.itemsDescription || bill.materialCategory}${retNote}`,
+      });
+    }
+
+    await logActivity({
+      action: 'UPDATE_VENDOR_BILL',
+      module: 'Vendors',
+      entityType: 'VendorBill',
+      entityId: bill._id,
+      description: `Altered vendor bill ${bill.billId} for ${vendor?.fullName || 'Vendor'} (Gross ₹${resolvedGross}, Returned ₹${resolvedReturned}, Net ₹${netTotal})`,
+      user: req.user,
+      ipAddress: req.ip,
+    });
+
+    res.json({ success: true, data: bill });
   } catch (err) {
     next(err);
   }
@@ -569,6 +751,7 @@ module.exports = {
   updateVendor,
   deleteVendor,
   uploadVendorBill,
+  updateVendorBill,
   deleteVendorBill,
   exportVendorsExcel,
 };
