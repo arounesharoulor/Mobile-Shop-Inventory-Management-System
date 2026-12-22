@@ -357,14 +357,22 @@ export default function VendorsScreen({ navigation }) {
         await apiClient.post(`/vendors/${targetVendorId}/bills`, {
           materialCategory: topCat,
           billNumber: form.billNumber.trim(),
-          items: form.billItems.map((it) => ({
-            category: it.category,
-            customCategory: it.customCategory?.trim() || '',
-            variety: it.variety,
-            itemName: it.itemName?.trim() || it.variety || it.customCategory?.trim() || '',
-            quantity: Number(it.quantity) || 1,
-            amount: Number(it.amount) || 0,
-          })),
+          items: form.billItems.map((it) => {
+            const chosenModel =
+              it.mobileModel === 'Other (Custom Model)'
+                ? it.customModel?.trim() || ''
+                : it.mobileModel || '';
+            const baseName = it.itemName?.trim() || it.variety || it.customCategory?.trim() || '';
+            const fullName = chosenModel ? `${baseName} (${chosenModel})` : baseName;
+            return {
+              category: it.category,
+              customCategory: it.customCategory?.trim() || '',
+              variety: it.variety,
+              itemName: fullName,
+              quantity: Number(it.quantity) || 1,
+              amount: Number(it.amount) || 0,
+            };
+          }),
           totalAmount: resolvedTotal,
           paidAmount: form.paidAmount !== '' ? Number(form.paidAmount) : resolvedTotal,
           paymentMethod: form.paymentMethod,
@@ -1191,10 +1199,10 @@ export default function VendorsScreen({ navigation }) {
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Bill Number"
+                      label="Model Number"
                       value={form.billNumber}
                       onChangeText={(v) => setForm({ ...form, billNumber: v })}
-                      placeholder="e.g. INV-402"
+                      placeholder="e.g. SM-S928B / A2849"
                     />
                   </View>
                   <View style={{ flex: 1 }}>

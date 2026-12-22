@@ -2,14 +2,16 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DropdownSelect, InputField } from './UI';
+import { MOBILE_MODELS } from '../constants/mobileCatalog';
 
 export const MATERIAL_CATEGORIES = [
-  'Accessories',
-  'Spare Parts',
   'Other',
+  'Spare Parts',
+  'Accessories',
 ];
 
 export const ACCESSORY_VARIETIES = [
+  'Other Accessories',
   'Mobile Cases',
   'Tempered Glass',
   'Chargers',
@@ -20,10 +22,10 @@ export const ACCESSORY_VARIETIES = [
   'Power Banks',
   'Smart Watches',
   'Adapters',
-  'Other Accessories',
 ];
 
 export const SPARE_PART_VARIETIES = [
+  'Other Spare Part',
   'Display / Screen',
   'Battery',
   'Charging Port / Flex',
@@ -31,7 +33,6 @@ export const SPARE_PART_VARIETIES = [
   'Camera Module',
   'Back Glass / Housing',
   'Motherboard IC',
-  'Other Spare Part',
 ];
 
 export const getVarietiesForCategory = (category) => {
@@ -40,14 +41,20 @@ export const getVarietiesForCategory = (category) => {
   return [];
 };
 
-export const createEmptyBillItem = (category = 'Accessories') => ({
-  category,
-  customCategory: '',
-  variety: getVarietiesForCategory(category)[0] || '',
-  itemName: '',
-  quantity: '1',
-  amount: '',
-});
+export const createEmptyBillItem = (category = 'Spare Parts') => {
+  const varieties = getVarietiesForCategory(category);
+  const defaultVariety = varieties.find((v) => !v.startsWith('Other')) || varieties[0] || '';
+  return {
+    category,
+    customCategory: '',
+    variety: defaultVariety,
+    mobileModel: '',
+    customModel: '',
+    itemName: '',
+    quantity: '1',
+    amount: '',
+  };
+};
 
 export default function VendorBillItemsForm({ items, onChangeItems }) {
   const updateItem = (idx, patch) => {
@@ -55,8 +62,8 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
     onChangeItems(next);
   };
 
-  const addItem = () => {
-    onChangeItems([...items, createEmptyBillItem('Accessories')]);
+  const addItem = (cat = 'Spare Parts') => {
+    onChangeItems([...items, createEmptyBillItem(cat)]);
   };
 
   const removeItem = (idx) => {
@@ -76,32 +83,53 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           marginBottom: 8,
         }}
       >
-        <Text style={{ fontSize: 12, fontWeight: '600', color: '#0F172A' }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
           Materials Bought ({items.length})
         </Text>
-        <TouchableOpacity
-          onPress={addItem}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: '#F7F1E3',
-            paddingHorizontal: 9,
-            paddingVertical: 4,
-            borderRadius: 7,
-          }}
-        >
-          <Ionicons name="add-circle-outline" size={13} color="#0A192F" />
-          <Text style={{ fontSize: 11, fontWeight: '500', color: '#0A192F', marginLeft: 4 }}>
-            Add Material
-          </Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <TouchableOpacity
+            onPress={() => addItem('Spare Parts')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#0A192F',
+              paddingHorizontal: 9,
+              paddingVertical: 4,
+              borderRadius: 7,
+            }}
+          >
+            <Ionicons name="add-circle-outline" size={13} color="#C6A96B" />
+            <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF', marginLeft: 4 }}>
+              + Spare Part
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => addItem('Accessories')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#F7F1E3',
+              paddingHorizontal: 9,
+              paddingVertical: 4,
+              borderRadius: 7,
+              borderWidth: 1,
+              borderColor: '#C6A96B',
+            }}
+          >
+            <Ionicons name="add-circle-outline" size={13} color="#0A192F" />
+            <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F', marginLeft: 4 }}>
+              + Accessory
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {items.map((item, idx) => {
-        const cat = item.category || 'Accessories';
+        const cat = item.category || 'Spare Parts';
         const varietyOptions = getVarietiesForCategory(cat);
         const isOtherCategory = cat === 'Other';
         const isOtherVariety = !isOtherCategory && item.variety?.startsWith('Other');
+        const isOtherModel = item.mobileModel === 'Other (Custom Model)';
 
         return (
           <View
@@ -109,7 +137,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
             style={{
               backgroundColor: '#FFFFFF',
               borderWidth: 1,
-              borderColor: '#E2E8F0',
+              borderColor: '#CBD5E1',
               borderRadius: 10,
               padding: 10,
               marginBottom: 8,
@@ -123,7 +151,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
                 marginBottom: 6,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '500', color: '#64748B' }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>
                 Material #{idx + 1}
               </Text>
               {items.length > 1 ? (
@@ -133,61 +161,74 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
               ) : null}
             </View>
 
-            <DropdownSelect
-              label="Material Category"
-              value={cat}
-              options={MATERIAL_CATEGORIES}
-              onSelect={(val) =>
-                updateItem(idx, {
-                  category: val,
-                  customCategory: val === 'Other' ? item.customCategory : '',
-                  variety: getVarietiesForCategory(val)[0] || '',
-                  itemName: '',
-                })
-              }
-              searchable={false}
-            />
-
-            {isOtherCategory ? (
-              <>
-                <InputField
-                  label="Custom Category"
-                  value={item.customCategory}
-                  onChangeText={(v) => updateItem(idx, { customCategory: v })}
-                  placeholder="e.g. Repair Tools, Packaging"
-                  required
-                />
-                <InputField
-                  label="Material / Variety Name"
-                  value={item.itemName}
-                  onChangeText={(v) => updateItem(idx, { itemName: v, variety: v })}
-                  placeholder="Enter material name & details"
-                  required
-                />
-              </>
-            ) : (
-              <>
+            {/* Row 1: Category + Variety in column manner */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
                 <DropdownSelect
-                  label={cat === 'Accessories' ? 'Accessory Variety' : 'Spare Part Variety'}
-                  value={item.variety}
-                  options={varietyOptions}
-                  onSelect={(val) => updateItem(idx, { variety: val })}
-                  placeholder="Select variety"
+                  label="Category"
+                  value={cat}
+                  options={MATERIAL_CATEGORIES}
+                  onSelect={(val) => {
+                    const nextVars = getVarietiesForCategory(val);
+                    const firstVar = nextVars.find((v) => !v.startsWith('Other')) || nextVars[0] || '';
+                    updateItem(idx, {
+                      category: val,
+                      customCategory: val === 'Other' ? item.customCategory : '',
+                      variety: firstVar,
+                      itemName: '',
+                    });
+                  }}
+                  searchable={false}
                 />
-                {isOtherVariety ? (
+              </View>
+              <View style={{ flex: 1 }}>
+                {isOtherCategory ? (
                   <InputField
-                    label="Specify Other Variety"
-                    value={item.itemName}
-                    onChangeText={(v) => updateItem(idx, { itemName: v })}
-                    placeholder="Enter exact item name"
+                    label="Custom Category"
+                    value={item.customCategory}
+                    onChangeText={(v) => updateItem(idx, { customCategory: v })}
+                    placeholder="e.g. Tools"
                     required
                   />
-                ) : null}
-              </>
-            )}
+                ) : (
+                  <DropdownSelect
+                    label={cat === 'Accessories' ? 'Accessory' : 'Spare Part'}
+                    value={item.variety}
+                    options={varietyOptions}
+                    onSelect={(val) => updateItem(idx, { variety: val })}
+                    placeholder="Select variety"
+                  />
+                )}
+              </View>
+            </View>
 
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
+            {isOtherCategory || isOtherVariety ? (
+              <InputField
+                label={isOtherCategory ? 'Material / Variety Name' : 'Specify Other Variety'}
+                value={item.itemName}
+                onChangeText={(v) => updateItem(idx, { itemName: v, ...(isOtherCategory ? { variety: v } : {}) })}
+                placeholder="Enter exact material name"
+                required
+              />
+            ) : null}
+
+            {/* Row 2: Mobile Model + Qty + Amount in column manner */}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1.6 }}>
+                <DropdownSelect
+                  label="Mobile Model"
+                  value={item.mobileModel}
+                  options={MOBILE_MODELS}
+                  onSelect={(val) =>
+                    updateItem(idx, {
+                      mobileModel: val,
+                      customModel: val === 'Other (Custom Model)' ? item.customModel : '',
+                    })
+                  }
+                  placeholder="Select model"
+                />
+              </View>
+              <View style={{ flex: 0.7 }}>
                 <InputField
                   label="Qty"
                   value={String(item.quantity)}
@@ -205,6 +246,16 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
                 />
               </View>
             </View>
+
+            {isOtherModel ? (
+              <InputField
+                label="Specify Custom Mobile Model"
+                value={item.customModel}
+                onChangeText={(v) => updateItem(idx, { customModel: v })}
+                placeholder="e.g. iQOO Z7 Pro / Redmi Note 11"
+                required
+              />
+            ) : null}
           </View>
         );
       })}
