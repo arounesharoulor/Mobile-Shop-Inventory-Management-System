@@ -127,6 +127,7 @@ export default function VendorsScreen({ navigation }) {
         itemName: ri.itemName || '',
         quantity: String(ri.quantity || 1),
         amount: String(ri.amount || 0),
+        returnedAt: ri.returnedAt ? new Date(ri.returnedAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
         note: ri.note || '',
       })),
     });
@@ -286,6 +287,7 @@ export default function VendorsScreen({ navigation }) {
               itemName: ri.itemName.trim() || 'Returned Material',
               quantity: Math.max(1, Number(ri.quantity) || 1),
               amount: Math.max(0, Number(ri.amount) || 0),
+              returnedAt: ri.returnedAt ? new Date(ri.returnedAt).toISOString() : new Date().toISOString(),
               note: ri.note?.trim() || '',
             })),
           returnedAmount: alterReturnNum,
@@ -529,14 +531,24 @@ export default function VendorsScreen({ navigation }) {
                           </Text>
                         </View>
 
-                        <View style={{ flex: 2.1, minWidth: 210, paddingRight: 8 }}>
-                          <Text style={{ fontSize: 11.5, fontWeight: '500', color: '#1E293B' }} numberOfLines={2}>
-                            {item.recentItemsSummary?.join(' | ') || '-'}
-                          </Text>
+                        <View style={{ flex: 2.3, minWidth: 240, paddingRight: 10 }}>
+                          {item.recentItemsSummary?.length > 0 ? (
+                            item.recentItemsSummary.map((line, lIdx) => (
+                              <Text key={lIdx} style={{ fontSize: 11, fontWeight: '500', color: '#1E293B', marginBottom: 2 }}>
+                                • {line}
+                              </Text>
+                            ))
+                          ) : (
+                            <Text style={{ fontSize: 11, color: '#64748B' }}>-</Text>
+                          )}
                           {item.returnedSummary?.length > 0 ? (
-                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#DC2626', marginTop: 2 }} numberOfLines={1}>
-                              Returned: {item.returnedSummary.join(', ')}
-                            </Text>
+                            <View style={{ marginTop: 3, paddingTop: 3, borderTopWidth: 1, borderTopColor: '#FEE2E2' }}>
+                              {item.returnedSummary.map((rLine, rIdx) => (
+                                <Text key={rIdx} style={{ fontSize: 10.5, fontWeight: '600', color: '#DC2626', marginBottom: 1 }}>
+                                  ↩ Returned: {rLine}
+                                </Text>
+                              ))}
+                            </View>
                           ) : null}
                         </View>
 
@@ -927,6 +939,7 @@ export default function VendorsScreen({ navigation }) {
                                       itemName: label,
                                       quantity: '1',
                                       amount: String(bi.unitPrice || bi.amount || 0),
+                                      returnedAt: new Date().toISOString().slice(0, 10),
                                       note: '',
                                     },
                                   ],
@@ -953,7 +966,13 @@ export default function VendorsScreen({ navigation }) {
                         ...prev,
                         returnedItems: [
                           ...(prev.returnedItems || []),
-                          { itemName: '', quantity: '1', amount: '', note: '' },
+                          {
+                            itemName: '',
+                            quantity: '1',
+                            amount: '',
+                            returnedAt: new Date().toISOString().slice(0, 10),
+                            note: '',
+                          },
                         ],
                       }))
                     }
@@ -974,9 +993,10 @@ export default function VendorsScreen({ navigation }) {
                   <View style={{ borderWidth: 1, borderColor: '#FDE68A', borderRadius: 10, overflow: 'hidden', marginBottom: 10, backgroundColor: '#FFFBEB' }}>
                     <View style={{ flexDirection: 'row', backgroundColor: '#FEF3C7', paddingVertical: 6, paddingHorizontal: 8 }}>
                       <Text style={{ flex: 2, fontSize: 10.5, fontWeight: '700', color: '#92400E' }}>Returned Material</Text>
-                      <Text style={{ width: 65, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>Qty</Text>
-                      <Text style={{ width: 95, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'right' }}>Return (₹)</Text>
-                      <Text style={{ width: 32 }} />
+                      <Text style={{ width: 52, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>Qty</Text>
+                      <Text style={{ width: 82, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'right' }}>Return (₹)</Text>
+                      <Text style={{ width: 102, fontSize: 10.5, fontWeight: '700', color: '#92400E', textAlign: 'center' }}>Return Date</Text>
+                      <Text style={{ width: 28 }} />
                     </View>
                     {(alterBillForm.returnedItems || []).map((ri, idx) => (
                       <View
@@ -1003,7 +1023,7 @@ export default function VendorsScreen({ navigation }) {
                             placeholder="Material name"
                           />
                         </View>
-                        <View style={{ width: 65 }}>
+                        <View style={{ width: 52 }}>
                           <InputField
                             value={ri.quantity}
                             onChangeText={(v) =>
@@ -1015,7 +1035,7 @@ export default function VendorsScreen({ navigation }) {
                             keyboardType="numeric"
                           />
                         </View>
-                        <View style={{ width: 95 }}>
+                        <View style={{ width: 82 }}>
                           <InputField
                             value={ri.amount}
                             onChangeText={(v) =>
@@ -1028,6 +1048,18 @@ export default function VendorsScreen({ navigation }) {
                             placeholder="0"
                           />
                         </View>
+                        <View style={{ width: 102 }}>
+                          <InputField
+                            value={ri.returnedAt || ''}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                returnedItems: prev.returnedItems.map((x, i) => (i === idx ? { ...x, returnedAt: v } : x)),
+                              }))
+                            }
+                            placeholder="YYYY-MM-DD"
+                          />
+                        </View>
                         <TouchableOpacity
                           onPress={() =>
                             setAlterBillForm((prev) => ({
@@ -1035,7 +1067,7 @@ export default function VendorsScreen({ navigation }) {
                               returnedItems: prev.returnedItems.filter((_, i) => i !== idx),
                             }))
                           }
-                          style={{ width: 28, alignItems: 'center', paddingBottom: 8 }}
+                          style={{ width: 24, alignItems: 'center', paddingBottom: 8 }}
                         >
                           <Ionicons name="trash-outline" size={16} color="#DC2626" />
                         </TouchableOpacity>

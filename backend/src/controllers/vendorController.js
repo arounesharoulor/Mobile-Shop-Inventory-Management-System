@@ -70,14 +70,26 @@ const getVendors = async (req, res, next) => {
       if (b.materialCategory && !billSummaryByVendor[vid].recentCategories.includes(b.materialCategory)) {
         billSummaryByVendor[vid].recentCategories.push(b.materialCategory);
       }
-      if (b.itemsDescription && billSummaryByVendor[vid].recentItemsSummary.length < 3) {
-        billSummaryByVendor[vid].recentItemsSummary.push(b.itemsDescription);
+      if (b.itemsDescription) {
+        const bDate = new Date(b.billDate || b.createdAt).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        });
+        billSummaryByVendor[vid].recentItemsSummary.push(`[${bDate}] ${b.itemsDescription}`);
       }
       if (Array.isArray(b.returnedItems) && b.returnedItems.length > 0) {
         b.returnedItems.forEach((ri) => {
-          if (billSummaryByVendor[vid].returnedSummary.length < 4) {
-            billSummaryByVendor[vid].returnedSummary.push(`${ri.quantity || 1}x ${ri.itemName || 'Returned'} (₹${ri.amount || 0})`);
-          }
+          const rDate = ri.returnedAt
+            ? new Date(ri.returnedAt).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })
+            : '';
+          billSummaryByVendor[vid].returnedSummary.push(
+            `${ri.quantity || 1}x ${ri.itemName || 'Returned'} (₹${ri.amount || 0})${rDate ? ` • ${rDate}` : ''}`
+          );
         });
       }
       if (req.user.role === 'admin') {
