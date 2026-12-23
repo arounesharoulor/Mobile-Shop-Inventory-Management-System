@@ -35,6 +35,7 @@ export default function VendorsScreen({ navigation }) {
   const { isAdmin } = useAuth();
   const [vendors, setVendors] = useState([]);
   const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('all'); // 'all' | 'today' | 'this_week' | 'this_month'
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [excelModalVisible, setExcelModalVisible] = useState(false);
@@ -400,6 +401,35 @@ export default function VendorsScreen({ navigation }) {
     }
   };
 
+  const fmtVendorDate = (d) => {
+    if (!d) return 'No Date';
+    return new Date(d).toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const filteredVendors = [...vendors]
+    .filter((v) => {
+      if (dateFilter === 'all') return true;
+      const d = new Date(v.latestBillDate || v.createdAt);
+      const now = new Date();
+      if (dateFilter === 'today') return d.toDateString() === now.toDateString();
+      if (dateFilter === 'this_week') {
+        const start = new Date(now);
+        start.setDate(now.getDate() - now.getDay());
+        start.setHours(0, 0, 0, 0);
+        return d >= start;
+      }
+      if (dateFilter === 'this_month') {
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }
+      return true;
+    })
+    .sort((a, b) => new Date(b.latestBillDate || b.createdAt) - new Date(a.latestBillDate || a.createdAt));
+
   return (
     <ScreenWrapper>
       <View style={{ paddingHorizontal: 12, paddingTop: 8, flex: 1 }}>
@@ -458,10 +488,36 @@ export default function VendorsScreen({ navigation }) {
 
         <SearchBar value={search} onChangeText={setSearch} placeholder="Search vendors..." />
 
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+          {[
+            ['all', 'All Dates'],
+            ['today', 'Today'],
+            ['this_week', 'This Week'],
+            ['this_month', 'This Month'],
+          ].map(([k, lbl]) => (
+            <TouchableOpacity
+              key={k}
+              onPress={() => setDateFilter(k)}
+              style={{
+                paddingHorizontal: 11,
+                paddingVertical: 5,
+                borderRadius: 8,
+                borderWidth: 1,
+                backgroundColor: dateFilter === k ? '#0A192F' : '#FFFFFF',
+                borderColor: dateFilter === k ? '#0A192F' : '#CBD5E1',
+              }}
+            >
+              <Text style={{ fontSize: 11, fontWeight: '700', color: dateFilter === k ? '#C6A96B' : '#334155' }}>
+                {lbl}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {loading ? (
           <LoadingView />
         ) : Platform.OS === 'web' ? (
-          vendors.length === 0 ? (
+          filteredVendors.length === 0 ? (
             <EmptyState
               title="No vendors found"
               subtitle="Register parts & accessories vendors and upload their purchase bills."
@@ -488,6 +544,9 @@ export default function VendorsScreen({ navigation }) {
                       alignItems: 'center',
                     }}
                   >
+                    <Text style={{ width: 132, color: '#C6A96B', fontSize: 11.5, fontWeight: '700' }}>
+                      Date
+                    </Text>
                     <Text style={{ flex: 1.5, minWidth: 165, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>
                       Vendor
                     </Text>
@@ -517,27 +576,68 @@ export default function VendorsScreen({ navigation }) {
                     </Text>
                   </View>
 
-                  {vendors.map((item, idx) => {
+                  {filteredVendors.map((item, idx) => {
                     const gross = item.grossBillAmount ?? (item.totalBillAmount || 0) + (item.returnedBillAmount || 0);
                     const ret = item.returnedBillAmount || 0;
                     const net = item.totalBillAmount || 0;
                     const paid = item.paidBillAmount || 0;
                     const due = item.pendingBillAmount || 0;
+                    const itemDateLabel = fmtVendorDate(item.latestBillDate || item.createdAt);
+                    const prevDateLabel =
+                      idx > 0
+                        ? fmtVendorDate(filteredVendors[idx - 1].latestBillDate || filteredVendors[idx - 1].createdAt)
+                        : null;
+                    const showDateGroup = itemDateLabel !== prevDateLabel;
                     return (
-                      <TouchableOpacity
-                        key={item._id}
-                        activeOpacity={0.85}
-                        onPress={() => navigation.navigate('VendorDetail', { id: item._id })}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          paddingVertical: 11,
-                          paddingHorizontal: 14,
-                          backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
-                          borderTopWidth: 1,
-                          borderTopColor: '#E2E8F0',
-                        }}
-                      >
+                      <React.Fragment key={item._id}>
+                        {showDateGroup ? (
+                          <View
+                            style={{
+                              backgroundColor: '#F1F5F9',
+                              paddingVertical: 6,
+                              paddingHorizontal: 14,
+                              borderTopWidth: idx === 0 ? 0 : 1,
+                              borderTopColor: '#CBD5E1',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 6,
+                            }}
+                          >
+                            <Ionicons name="calendar-outline" size={13} color="#0A192F" />
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#0A192F' }}>
+                              {itemDateLabel}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          onPress={() => navigation.navigate('VendorDetail', { id: item._id })}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            paddingVertical: 11,
+                            paddingHorizontal: 14,
+                            backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                            borderTopWidth: 1,
+                            borderTopColor: '#E2E8F0',
+                          }}
+                        >
+                          <View style={{ width: 132, paddingRight: 8, alignItems: 'flex-start' }}>
+                            <View
+                              style={{
+                                backgroundColor: '#FEF3C7',
+                                borderWidth: 1,
+                                borderColor: '#F59E0B',
+                                paddingHorizontal: 7,
+                                paddingVertical: 3,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#92400E' }}>
+                                {itemDateLabel}
+                              </Text>
+                            </View>
+                          </View>
                         <View style={{ flex: 1.5, minWidth: 165, paddingRight: 8 }}>
                           <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0A192F' }} numberOfLines={1}>
                             {item.fullName}
@@ -647,6 +747,7 @@ export default function VendorsScreen({ navigation }) {
                           ) : null}
                         </View>
                       </TouchableOpacity>
+                      </React.Fragment>
                     );
                   })}
                 </View>
@@ -655,7 +756,7 @@ export default function VendorsScreen({ navigation }) {
           )
         ) : (
           <FlatList
-            data={vendors}
+            data={filteredVendors}
             keyExtractor={(item) => item._id}
             ListEmptyComponent={
               <EmptyState
