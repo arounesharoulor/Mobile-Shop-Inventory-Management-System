@@ -67,7 +67,8 @@ export default function VendorsScreen({ navigation }) {
     billNumber: '',
     billItems: [createEmptyBillItem('Accessories')],
     totalAmount: '',
-    paidAmount: '',
+    paidAmount: '0',
+    billPaymentStatus: 'Pending',
     paymentMethod: 'Cash',
     billImageUrl: '',
     billImagePublicId: '',
@@ -148,7 +149,8 @@ export default function VendorsScreen({ navigation }) {
         billNumber: '',
         billItems: [createEmptyBillItem('Accessories')],
         totalAmount: '',
-        paidAmount: '',
+        paidAmount: '0',
+        billPaymentStatus: 'Pending',
         paymentMethod: 'Cash',
         billImageUrl: '',
         billImagePublicId: '',
@@ -169,7 +171,8 @@ export default function VendorsScreen({ navigation }) {
       billNumber: '',
       billItems: [createEmptyBillItem('Accessories')],
       totalAmount: '',
-      paidAmount: '',
+      paidAmount: '0',
+      billPaymentStatus: 'Pending',
       paymentMethod: 'Cash',
       billImageUrl: '',
       billImagePublicId: '',
@@ -374,7 +377,13 @@ export default function VendorsScreen({ navigation }) {
             };
           }),
           totalAmount: resolvedTotal,
-          paidAmount: form.paidAmount !== '' ? Number(form.paidAmount) : resolvedTotal,
+          paidAmount:
+            form.billPaymentStatus === 'Paid'
+              ? resolvedTotal
+              : form.billPaymentStatus === 'Pending'
+              ? 0
+              : Number(form.paidAmount) || 0,
+          paymentStatus: form.billPaymentStatus,
           paymentMethod: form.paymentMethod,
           billImageUrl: form.billImageUrl,
           billImagePublicId: form.billImagePublicId,
@@ -1084,7 +1093,7 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
                   <View style={{ flex: 1 }}>
                     <InputField
                       label="Gross Bill Amount (₹)"
@@ -1094,8 +1103,24 @@ export default function VendorsScreen({ navigation }) {
                     />
                   </View>
                   <View style={{ flex: 1 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>Paid Amount (₹)</Text>
+                      <View style={{ flexDirection: 'row', gap: 4 }}>
+                        <TouchableOpacity
+                          onPress={() => setAlterBillForm((prev) => ({ ...prev, paidAmount: String(alterNetNum) }))}
+                          style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#10B981' }}
+                        >
+                          <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#047857' }}>Paid</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => setAlterBillForm((prev) => ({ ...prev, paidAmount: '0' }))}
+                          style={{ backgroundColor: '#FEF2F2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#EF4444' }}
+                        >
+                          <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#B91C1C' }}>Pending</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
                     <InputField
-                      label="Paid Amount (₹)"
                       value={alterBillForm.paidAmount}
                       onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, paidAmount: v }))}
                       keyboardType="numeric"
@@ -1215,13 +1240,86 @@ export default function VendorsScreen({ navigation }) {
                     />
                   </View>
                 </View>
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#0F172A', marginBottom: 5 }}>
+                  Bill Payment Status
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                  {[
+                    ['Pending', 'Pending (Unpaid)'],
+                    ['Partial', 'Partial Paid'],
+                    ['Paid', 'Paid'],
+                  ].map(([stKey, stLabel]) => {
+                    const active = form.billPaymentStatus === stKey;
+                    return (
+                      <TouchableOpacity
+                        key={stKey}
+                        onPress={() => {
+                          const billTot =
+                            Number(form.totalAmount) > 0
+                              ? Number(form.totalAmount)
+                              : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+                          setForm({
+                            ...form,
+                            billPaymentStatus: stKey,
+                            paidAmount:
+                              stKey === 'Paid' ? String(billTot || 0) : stKey === 'Pending' ? '0' : form.paidAmount,
+                          });
+                        }}
+                        style={{
+                          flex: 1,
+                          paddingVertical: 7,
+                          borderRadius: 8,
+                          borderWidth: 1.5,
+                          alignItems: 'center',
+                          backgroundColor: active
+                            ? stKey === 'Paid'
+                              ? '#059669'
+                              : stKey === 'Partial'
+                              ? '#D97706'
+                              : '#0A192F'
+                            : '#FFFFFF',
+                          borderColor: active
+                            ? stKey === 'Paid'
+                              ? '#059669'
+                              : stKey === 'Partial'
+                              ? '#D97706'
+                              : '#0A192F'
+                            : '#CBD5E1',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: active ? '#FFFFFF' : '#334155',
+                          }}
+                        >
+                          {stLabel}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
                       label="Paid Amount (₹)"
                       value={form.paidAmount}
-                      onChangeText={(v) => setForm({ ...form, paidAmount: v })}
-                      placeholder="Blank = Paid Full"
+                      onChangeText={(v) => {
+                        const num = Number(v) || 0;
+                        const billTot =
+                          Number(form.totalAmount) > 0
+                            ? Number(form.totalAmount)
+                            : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+                        setForm({
+                          ...form,
+                          paidAmount: v,
+                          billPaymentStatus:
+                            num <= 0 ? 'Pending' : billTot > 0 && num >= billTot ? 'Paid' : 'Partial',
+                        });
+                      }}
+                      placeholder="0"
                       keyboardType="numeric"
                     />
                   </View>

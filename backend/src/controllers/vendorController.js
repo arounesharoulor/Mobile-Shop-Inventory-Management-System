@@ -351,12 +351,17 @@ const uploadVendorBill = async (req, res, next) => {
         .join(', ') ||
       (variety ? `${variety} (${resolvedCategory})` : '');
 
+    const requestedPaidStatus = req.body.paymentStatus;
     const paidNum =
-      paidAmount !== undefined && paidAmount !== ''
+      requestedPaidStatus === 'Paid'
+        ? totalNum
+        : requestedPaidStatus === 'Pending'
+        ? 0
+        : paidAmount !== undefined && paidAmount !== ''
         ? Math.min(totalNum, Math.max(0, Number(paidAmount) || 0))
-        : totalNum;
+        : 0;
     const pendingNum = Math.max(0, totalNum - paidNum);
-    const paymentStatus = pendingNum === 0 ? 'Paid' : paidNum > 0 ? 'Partial' : 'Pending';
+    const paymentStatus = pendingNum === 0 && totalNum > 0 ? 'Paid' : paidNum > 0 ? 'Partial' : 'Pending';
 
     const expenseCategory = resolvedCategory === 'Spare Parts' ? 'spare_parts' : 'other';
     const expense = await Expense.create({

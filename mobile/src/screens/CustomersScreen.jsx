@@ -883,29 +883,60 @@ export default function CustomersScreen({ navigation }) {
                           {displayProblem}
                         </Text>
 
-                        <Text style={{ width: COL_W.dateGiven, fontSize: 11.5, color: '#334155', paddingRight: 8 }}>
-                          {displayDateGiven}
-                        </Text>
+                        <View style={{ width: COL_W.dateGiven, paddingRight: 8, alignItems: 'flex-start' }}>
+                          <View
+                            style={{
+                              backgroundColor: '#FEF3C7',
+                              borderWidth: 1,
+                              borderColor: '#F59E0B',
+                              paddingHorizontal: 8,
+                              paddingVertical: 3,
+                              borderRadius: 6,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#92400E' }}>
+                              {displayDateGiven}
+                            </Text>
+                          </View>
+                        </View>
 
-                        <Text
-                          style={{
-                            width: COL_W.dateReturned,
-                            fontSize: 11.5,
-                            fontWeight: '500',
-                            color: isReturned || s ? '#059669' : r ? '#D97706' : '#64748B',
-                            paddingRight: 8,
-                          }}
-                        >
-                          {r
-                            ? isReturned && r.repairCompletionDate
-                              ? fmtDate(r.repairCompletionDate)
-                              : 'Not Returned'
-                            : u
-                            ? 'Resale Stock'
-                            : s
-                            ? 'Delivered'
-                            : '—'}
-                        </Text>
+                        <View style={{ width: COL_W.dateReturned, paddingRight: 8, alignItems: 'flex-start' }}>
+                          {r ? (
+                            <View
+                              style={{
+                                backgroundColor: isReturned && r.repairCompletionDate ? '#ECFDF5' : '#FFF7ED',
+                                borderWidth: 1,
+                                borderColor: isReturned && r.repairCompletionDate ? '#10B981' : '#FB923C',
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: '700',
+                                  color: isReturned && r.repairCompletionDate ? '#047857' : '#C2410C',
+                                }}
+                              >
+                                {isReturned && r.repairCompletionDate ? fmtDate(r.repairCompletionDate) : 'Not Returned'}
+                              </Text>
+                            </View>
+                          ) : (
+                            <View
+                              style={{
+                                backgroundColor: s ? '#ECFDF5' : '#F1F5F9',
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: s ? '#047857' : '#475569' }}>
+                                {u ? 'Resale Stock' : s ? 'Delivered' : '—'}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
 
                         <View style={{ width: COL_W.status, paddingRight: 8 }}>
                           {displayStatus ? <StatusBadge status={displayStatus} /> : <Text style={{ fontSize: 11, color: '#94A3B8' }}>No Order</Text>}
