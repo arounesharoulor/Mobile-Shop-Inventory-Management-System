@@ -125,8 +125,8 @@ export default function InventoryScreen({ navigation, route }) {
       Alert.alert('Select Models', 'Tap at least one phone model or type comma-separated models.');
       return;
     }
-    if (!bulkBuyPrice || !bulkSellPrice) {
-      Alert.alert('Validation', 'Please enter Purchase Price (Buy ₹) and Selling Price (Sell ₹).');
+    if (!bulkSellPrice) {
+      Alert.alert('Validation', 'Please enter Selling Price (Sell ₹).');
       return;
     }
     setSaving(true);
@@ -138,7 +138,7 @@ export default function InventoryScreen({ navigation, route }) {
         supplier: form.supplier.trim(),
         variants: allModels.map((m) => ({
           compatibleModel: m,
-          purchasePrice: Number(bulkBuyPrice),
+          purchasePrice: Number(bulkBuyPrice) || 0,
           sellingPrice: Number(bulkSellPrice),
           availableQuantity: Number(bulkQty) || 5,
           minimumStockLevel: Number(bulkMinStock) || 3,
@@ -300,8 +300,8 @@ export default function InventoryScreen({ navigation, route }) {
 
     for (let i = 0; i < form.variants.length; i++) {
       const v = form.variants[i];
-      if (!v.purchasePrice || !v.sellingPrice) {
-        Alert.alert('Validation', `Variant #${i + 1}: Purchase Price and Selling Price are required.`);
+      if (!v.sellingPrice) {
+        Alert.alert('Validation', `Variant #${i + 1}: Selling Price is required.`);
         return;
       }
     }
@@ -321,7 +321,7 @@ export default function InventoryScreen({ navigation, route }) {
           return {
             compatibleModel: modelStr,
             sku: v.sku.trim(),
-            purchasePrice: Number(v.purchasePrice),
+            purchasePrice: Number(v.purchasePrice) || 0,
             sellingPrice: Number(v.sellingPrice),
             availableQuantity: Number(v.availableQuantity) || 0,
             minimumStockLevel: Number(v.minimumStockLevel) || 5,
@@ -1042,20 +1042,45 @@ export default function InventoryScreen({ navigation, route }) {
             />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <InputField label="Buy ₹ *" value={bulkBuyPrice} onChangeText={setBulkBuyPrice} keyboardType="numeric" placeholder="100" />
+                <InputField label="Sell Price (₹) *" value={bulkSellPrice} onChangeText={setBulkSellPrice} keyboardType="numeric" placeholder="250" />
               </View>
-              <View style={{ flex: 1 }}>
-                <InputField label="Sell ₹ *" value={bulkSellPrice} onChangeText={setBulkSellPrice} keyboardType="numeric" placeholder="250" />
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <InputField label="Qty Each" value={bulkQty} onChangeText={setBulkQty} keyboardType="numeric" placeholder="5" />
               </View>
-              <View style={{ flex: 1 }}>
-                <InputField label="Low Stock Alert At" value={bulkMinStock} onChangeText={setBulkMinStock} keyboardType="numeric" placeholder="3" />
-              </View>
             </View>
+            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#334155', marginBottom: 5 }}>
+              Low Stock Alert At
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+              {['2', '3', '5', '10'].map((n) => {
+                const active = bulkMinStock === n;
+                return (
+                  <TouchableOpacity
+                    key={n}
+                    onPress={() => setBulkMinStock(n)}
+                    style={{
+                      paddingHorizontal: 11,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                      borderColor: active ? '#0A192F' : '#CBD5E1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#C6A96B' : '#334155' }}>
+                      {n}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <InputField
+              label="Custom Low Stock Number"
+              value={bulkMinStock}
+              onChangeText={(val) => setBulkMinStock(val.replace(/[^0-9]/g, ''))}
+              keyboardType="numeric"
+              placeholder="Enter custom number (replaces option)"
+            />
             <PrimaryButton
               title={`Save All (${getBulkModelsList().length}) Accessories`}
               icon="flash-outline"
@@ -1087,15 +1112,6 @@ export default function InventoryScreen({ navigation, route }) {
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Buy Price (₹)"
-                      value={v.purchasePrice}
-                      onChangeText={(val) => updateVariant(idx, { purchasePrice: val })}
-                      keyboardType="numeric"
-                      required
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <InputField
                       label="Sell Price (₹)"
                       value={v.sellingPrice}
                       onChangeText={(val) => updateVariant(idx, { sellingPrice: val })}
@@ -1103,9 +1119,6 @@ export default function InventoryScreen({ navigation, route }) {
                       required
                     />
                   </View>
-                </View>
-
-                <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
                       label="Quantity"
@@ -1114,15 +1127,41 @@ export default function InventoryScreen({ navigation, route }) {
                       keyboardType="numeric"
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <InputField
-                      label="Low Stock Alert At"
-                      value={v.minimumStockLevel}
-                      onChangeText={(val) => updateVariant(idx, { minimumStockLevel: val })}
-                      keyboardType="numeric"
-                    />
-                  </View>
                 </View>
+
+                <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#334155', marginBottom: 5 }}>
+                  Low Stock Alert At
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                  {['2', '3', '5', '10'].map((n) => {
+                    const active = String(v.minimumStockLevel) === n;
+                    return (
+                      <TouchableOpacity
+                        key={n}
+                        onPress={() => updateVariant(idx, { minimumStockLevel: n })}
+                        style={{
+                          paddingHorizontal: 11,
+                          paddingVertical: 5,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          backgroundColor: active ? '#0A192F' : '#FFFFFF',
+                          borderColor: active ? '#0A192F' : '#CBD5E1',
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#C6A96B' : '#334155' }}>
+                          {n}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <InputField
+                  label="Custom Low Stock Number"
+                  value={v.minimumStockLevel}
+                  onChangeText={(val) => updateVariant(idx, { minimumStockLevel: val.replace(/[^0-9]/g, '') })}
+                  keyboardType="numeric"
+                  placeholder="Enter custom number (replaces option)"
+                />
 
                 <TouchableOpacity
                   onPress={() => handlePickVariantImage(idx)}

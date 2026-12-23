@@ -8,6 +8,7 @@ import {
   Modal,
   Platform,
   Image,
+  TextInput,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -238,6 +239,70 @@ export default function POSScreen({ route, navigation }) {
 
   const removeFromCart = (key) => {
     setCart((prev) => prev.filter((i) => i.key !== key));
+  };
+
+  const decrementProductInCart = (product) => {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.itemType === 'product' && i.product === product._id);
+      if (!existing) return prev;
+      if (existing.quantity <= 1) {
+        return prev.filter((i) => i.key !== existing.key);
+      }
+      return prev.map((i) =>
+        i.key === existing.key ? { ...i, quantity: i.quantity - 1 } : i
+      );
+    });
+  };
+
+  const setProductQtyInCart = (product, qtyText) => {
+    const clean = qtyText.replace(/[^0-9]/g, '');
+    if (clean === '') {
+      setCart((prev) => prev.filter((i) => !(i.itemType === 'product' && i.product === product._id)));
+      return;
+    }
+    const desired = Math.max(0, Number(clean) || 0);
+    if (desired === 0) {
+      setCart((prev) => prev.filter((i) => !(i.itemType === 'product' && i.product === product._id)));
+      return;
+    }
+    const capped = Math.min(desired, product.availableQuantity);
+    if (desired > product.availableQuantity) {
+      Alert.alert('Stock Limit', `Only ${product.availableQuantity} available in stock.`);
+    }
+    setCart((prev) => {
+      const existing = prev.find((i) => i.itemType === 'product' && i.product === product._id);
+      if (existing) {
+        return prev.map((i) => (i.key === existing.key ? { ...i, quantity: capped } : i));
+      }
+      return [
+        ...prev,
+        {
+          key: `prod-${product._id}`,
+          itemType: 'product',
+          product: product._id,
+          name: product.name,
+          skuOrImei: product.sku,
+          quantity: capped,
+          maxQty: product.availableQuantity,
+          unitSellingPrice: product.sellingPrice,
+        },
+      ];
+    });
+  };
+
+  const updateCartItemQty = (key, nextQty) => {
+    setCart((prev) => {
+      const target = prev.find((i) => i.key === key);
+      if (!target) return prev;
+      if (nextQty <= 0) {
+        return prev.filter((i) => i.key !== key);
+      }
+      const capped = target.maxQty ? Math.min(nextQty, target.maxQty) : nextQty;
+      if (target.maxQty && nextQty > target.maxQty) {
+        Alert.alert('Stock Limit', `Only ${target.maxQty} available in stock.`);
+      }
+      return prev.map((i) => (i.key === key ? { ...i, quantity: capped } : i));
+    });
   };
 
   const updateCartItemPrice = (key, priceStr) => {
@@ -545,27 +610,82 @@ export default function POSScreen({ route, navigation }) {
                           borderTopColor: '#F1F5F9',
                         }}
                       >
-                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>
-                          ₹{p.sellingPrice}
-                        </Text>
-                        <View
-                          style={{
-                            backgroundColor: inCart ? '#4F46E5' : '#ECFDF5',
-                            paddingHorizontal: 8,
-                            paddingVertical: 4,
-                            borderRadius: 7,
-                          }}
-                        >
-                          <Text
+                        <View>
+                          <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>
+                            ₹{inCart ? p.sellingPrice * inCart.quantity : p.sellingPrice}
+                          </Text>
+                          {inCart && inCart.quantity > 1 ? (
+                            <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#475569' }}>
+                              {inCart.quantity} × ₹{p.sellingPrice}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {inCart ? (
+                          <View
                             style={{
-                              fontSize: 10.5,
-                              color: inCart ? '#FFFFFF' : '#059669',
-                              fontWeight: '700',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              backgroundColor: '#0A192F',
+                              borderRadius: 8,
+                              paddingHorizontal: 3,
+                              paddingVertical: 2,
+                              gap: 2,
                             }}
                           >
-                            {inCart ? `x${inCart.quantity}` : '+ Add'}
-                          </Text>
-                        </View>
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e?.stopPropagation?.();
+                                decrementProductInCart(p);
+                              }}
+                              style={{ paddingHorizontal: 7, paddingVertical: 3 }}
+                            >
+                              <Text style={{ color: '#FCA5A5', fontSize: 14, fontWeight: '800' }}>−</Text>
+                            </TouchableOpacity>
+                            <TextInput
+                              value={String(inCart.quantity)}
+                              onChangeText={(txt) => setProductQtyInCart(p, txt)}
+                              keyboardType="numeric"
+                              onClick={(e) => e?.stopPropagation?.()}
+                              style={{
+                                width: 30,
+                                textAlign: 'center',
+                                color: '#FFFFFF',
+                                fontSize: 12,
+                                fontWeight: '800',
+                                paddingVertical: 1,
+                                ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+                              }}
+                            />
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e?.stopPropagation?.();
+                                addProductToCart(p);
+                              }}
+                              style={{ paddingHorizontal: 7, paddingVertical: 3 }}
+                            >
+                              <Text style={{ color: '#C6A96B', fontSize: 14, fontWeight: '800' }}>+</Text>
+                            </TouchableOpacity>
+                          </View>
+                        ) : (
+                          <View
+                            style={{
+                              backgroundColor: '#ECFDF5',
+                              paddingHorizontal: 8,
+                              paddingVertical: 4,
+                              borderRadius: 7,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 10.5,
+                                color: '#059669',
+                                fontWeight: '700',
+                              }}
+                            >
+                              + Add
+                            </Text>
+                          </View>
+                        )}
                       </View>
                     </Card>
                   );
@@ -686,10 +806,50 @@ export default function POSScreen({ route, navigation }) {
                   <View style={{ flex: 1 }}>
                     <Text className="text-xs font-bold text-slate-900">{item.name}</Text>
                     <Text className="text-[11px] text-slate-500">
-                      Qty: {item.quantity} • {item.skuOrImei}
+                      {item.skuOrImei ? `${item.skuOrImei} • ` : ''}Total: ₹{item.unitSellingPrice * item.quantity}
                     </Text>
                   </View>
-                  <View style={{ width: 96 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      borderRadius: 8,
+                      backgroundColor: '#F8FAFC',
+                    }}
+                  >
+                    <TouchableOpacity
+                      onPress={() => updateCartItemQty(item.key, item.quantity - 1)}
+                      style={{ paddingHorizontal: 8, paddingVertical: 5 }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#DC2626' }}>−</Text>
+                    </TouchableOpacity>
+                    <TextInput
+                      value={String(item.quantity)}
+                      onChangeText={(txt) => {
+                        const n = Number(txt.replace(/[^0-9]/g, ''));
+                        if (txt === '') return;
+                        updateCartItemQty(item.key, n);
+                      }}
+                      keyboardType="numeric"
+                      style={{
+                        width: 30,
+                        textAlign: 'center',
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: '#0F172A',
+                        ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+                      }}
+                    />
+                    <TouchableOpacity
+                      onPress={() => updateCartItemQty(item.key, item.quantity + 1)}
+                      style={{ paddingHorizontal: 8, paddingVertical: 5 }}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#059669' }}>+</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <View style={{ width: 84 }}>
                     <InputField
                       value={String(item.unitSellingPrice)}
                       onChangeText={(v) => updateCartItemPrice(item.key, v)}
