@@ -104,6 +104,7 @@ const getVendors = async (req, res, next) => {
           grossAmount: billGross,
           returnedAmount: billRet,
           returnedItems: b.returnedItems || [],
+          paymentEntries: b.paymentEntries || [],
           totalAmount: b.totalAmount,
           paidAmount: b.paidAmount,
           pendingAmount: b.pendingAmount,
@@ -404,6 +405,17 @@ const uploadVendorBill = async (req, res, next) => {
       pendingAmount: pendingNum,
       paymentMethod,
       paymentStatus,
+      paymentEntries:
+        paidNum > 0
+          ? [
+              {
+                amount: paidNum,
+                paymentDate: billDate ? new Date(billDate) : new Date(),
+                paymentMethod,
+                note: 'Initial payment',
+              },
+            ]
+          : [],
       billImageUrl,
       billImagePublicId,
       notes,
@@ -447,6 +459,7 @@ const updateVendorBill = async (req, res, next) => {
       grossAmount,
       returnedItems,
       returnedAmount,
+      paymentEntries,
       paidAmount,
       paymentMethod,
       notes,
@@ -513,12 +526,26 @@ const updateVendorBill = async (req, res, next) => {
         : returnsSum;
 
     const netTotal = Math.max(0, resolvedGross - resolvedReturned);
-    const resolvedPaid =
-      paidAmount !== undefined && paidAmount !== ''
-        ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
-        : Math.min(netTotal, bill.paidAmount || 0);
+    const prevPaid = bill.paidAmount || 0;
+    let cleanPayments = bill.paymentEntries || [];
+    if (Array.isArray(paymentEntries)) {
+      cleanPayments = paymentEntries
+        .filter((pe) => pe && Number(pe.amount) > 0)
+        .map((pe) => ({
+          amount: Math.max(0, Number(pe.amount) || 0),
+          paymentDate: pe.paymentDate ? new Date(pe.paymentDate) : new Date(),
+          paymentMethod: pe.paymentMethod || paymentMethod || 'Cash',
+          note: String(pe.note || '').trim(),
+        }));
+    }
+    const paymentsSum = cleanPayments.reduce((s, pe) => s + (Number(pe.amount) || 0), 0);
+    const resolvedPaid = Array.isArray(paymentEntries)
+      ? Math.min(netTotal, paymentsSum)
+      : paidAmount !== undefined && paidAmount !== ''
+      ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
+      : Math.min(netTotal, prevPaid);
     const resolvedPending = Math.max(0, netTotal - resolvedPaid);
-    const resolvedStatus = resolvedPending === 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
+    const resolvedStatus = resolvedPending === 0 && netTotal > 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
 
     if (billNumber !== undefined) bill.billNumber = String(billNumber).trim();
     if (paymentMethod) bill.paymentMethod = paymentMethod;
@@ -527,11 +554,24 @@ const updateVendorBill = async (req, res, next) => {
     bill.grossAmount = resolvedGross;
     bill.returnedItems = cleanReturns;
     bill.returnedAmount = resolvedReturned;
+    bill.paymentEntries = cleanPayments;
     bill.totalAmount = netTotal;
     bill.paidAmount = resolvedPaid;
     bill.pendingAmount = resolvedPending;
     bill.paymentStatus = resolvedStatus;
     await bill.save();
+
+    if (resolvedPaid > prevPaid && vendor) {
+      await Payment.create({
+        direction: 'outbound',
+        referenceType: 'vendor_bill',
+        vendor: vendor._id,
+        amount: resolvedPaid - prevPaid,
+        paymentMethod: bill.paymentMethod || 'Cash',
+        notes: `Settlement on ${bill.billId}${cleanReturns.length ? ` (Returns: ₹${resolvedReturned})` : ''}`,
+        recordedBy: req.user._id,
+      });
+    }
 
     if (bill.expense) {
       const retNote =

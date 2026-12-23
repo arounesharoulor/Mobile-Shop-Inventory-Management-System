@@ -49,11 +49,14 @@ export default function VendorsScreen({ navigation }) {
     billDate: null,
     billImageUrl: '',
     grossAmount: '0',
+    oldBalance: '0',
+    oldPaidAmount: '0',
     paidAmount: '0',
     paymentMethod: 'Cash',
     notes: '',
     boughtItems: [],
     returnedItems: [],
+    paymentEntries: [],
   });
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -114,6 +117,23 @@ export default function VendorsScreen({ navigation }) {
       bill.grossAmount !== undefined && bill.grossAmount !== null
         ? Number(bill.grossAmount)
         : (Number(bill.totalAmount) || 0) + retAmt;
+    const existingEntries = Array.isArray(bill.paymentEntries) && bill.paymentEntries.length > 0
+      ? bill.paymentEntries.map((pe) => ({
+          amount: String(pe.amount || 0),
+          paymentDate: pe.paymentDate ? new Date(pe.paymentDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+          paymentMethod: pe.paymentMethod || bill.paymentMethod || 'Cash',
+          note: pe.note || '',
+        }))
+      : Number(bill.paidAmount) > 0
+      ? [
+          {
+            amount: String(bill.paidAmount),
+            paymentDate: bill.billDate ? new Date(bill.billDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+            paymentMethod: bill.paymentMethod || 'Cash',
+            note: 'Previous payment',
+          },
+        ]
+      : [];
     setSelectedBillId(bill._id);
     setAlterBillForm({
       billId: bill.billId || '',
@@ -121,6 +141,8 @@ export default function VendorsScreen({ navigation }) {
       billDate: bill.billDate || null,
       billImageUrl: bill.billImageUrl || '',
       grossAmount: String(gross),
+      oldBalance: String(bill.pendingAmount ?? Math.max(0, (Number(bill.totalAmount) || 0) - (Number(bill.paidAmount) || 0))),
+      oldPaidAmount: String(bill.paidAmount || 0),
       paidAmount: String(bill.paidAmount || 0),
       paymentMethod: bill.paymentMethod || 'Cash',
       notes: bill.notes || '',
@@ -132,6 +154,7 @@ export default function VendorsScreen({ navigation }) {
         returnedAt: ri.returnedAt ? new Date(ri.returnedAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
         note: ri.note || '',
       })),
+      paymentEntries: existingEntries,
     });
   };
 
@@ -267,12 +290,19 @@ export default function VendorsScreen({ navigation }) {
 
   const selectedVendorObj = vendors.find((v) => v._id === editingId) || null;
   const alterGrossNum = Math.max(0, Number(alterBillForm.grossAmount) || 0);
+  const alterOldBalanceNum = Math.max(0, Number(alterBillForm.oldBalance) || 0);
+  const alterOldPaidNum = Math.max(0, Number(alterBillForm.oldPaidAmount) || 0);
   const alterReturnNum = (alterBillForm.returnedItems || []).reduce(
     (sum, ri) => sum + Math.max(0, Number(ri.amount) || 0),
     0
   );
   const alterNetNum = Math.max(0, alterGrossNum - alterReturnNum);
-  const alterPaidNum = Math.min(alterNetNum, Math.max(0, Number(alterBillForm.paidAmount) || 0));
+  const alterSettledEntriesSum = (alterBillForm.paymentEntries || []).reduce(
+    (sum, pe) => sum + Math.max(0, Number(pe.amount) || 0),
+    0
+  );
+  const alterPaidNum = Math.min(alterNetNum, alterSettledEntriesSum);
+  const alterNewSettlementDelta = Math.max(0, alterPaidNum - alterOldPaidNum);
   const alterPendingNum = Math.max(0, alterNetNum - alterPaidNum);
 
   const handleSave = async () => {
@@ -295,6 +325,14 @@ export default function VendorsScreen({ navigation }) {
               note: ri.note?.trim() || '',
             })),
           returnedAmount: alterReturnNum,
+          paymentEntries: (alterBillForm.paymentEntries || [])
+            .filter((pe) => Number(pe.amount) > 0)
+            .map((pe) => ({
+              amount: Math.max(0, Number(pe.amount) || 0),
+              paymentDate: pe.paymentDate ? new Date(pe.paymentDate).toISOString() : new Date().toISOString(),
+              paymentMethod: pe.paymentMethod || 'Cash',
+              note: pe.note?.trim() || '',
+            })),
           paidAmount: alterPaidNum,
           paymentMethod: alterBillForm.paymentMethod,
           notes: alterBillForm.notes.trim(),
@@ -1194,57 +1232,186 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+                {/* Old Balance & Total Product Amount Strip */}
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
+                  <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 8 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Total Product Amount</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>₹{alterGrossNum}</Text>
+                  </View>
+                  <View style={{ flex: 1, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 8, padding: 8 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>Already Paid Earlier</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>₹{alterOldPaidNum}</Text>
+                  </View>
+                  <View style={{ flex: 1, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 8, padding: 8 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>₹{alterOldBalanceNum}</Text>
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Gross Bill Amount (₹)"
+                      label="Total Product / Gross Bill Amount (₹)"
                       value={alterBillForm.grossAmount}
                       onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, grossAmount: v }))}
                       keyboardType="numeric"
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>Paid Amount (₹)</Text>
-                      <View style={{ flexDirection: 'row', gap: 4 }}>
+                </View>
+
+                {/* Day-by-Day Settlement Payments to Vendor */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginBottom: 6 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                    Settlement Payments to Vendor (Day-by-Day)
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setAlterBillForm((prev) => ({
+                        ...prev,
+                        paymentEntries: [
+                          ...(prev.paymentEntries || []),
+                          {
+                            amount: '',
+                            paymentDate: new Date().toISOString().slice(0, 10),
+                            paymentMethod: 'Cash',
+                            note: '',
+                          },
+                        ],
+                      }))
+                    }
+                    style={{
+                      backgroundColor: '#ECFDF5',
+                      paddingHorizontal: 9,
+                      paddingVertical: 4,
+                      borderRadius: 7,
+                      borderWidth: 1,
+                      borderColor: '#10B981',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#047857' }}>+ Add Settlement</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {(alterBillForm.paymentEntries || []).length > 0 ? (
+                  <View style={{ borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 10, overflow: 'hidden', marginBottom: 10, backgroundColor: '#F0FDF4' }}>
+                    <View style={{ flexDirection: 'row', backgroundColor: '#DCFCE7', paddingVertical: 6, paddingHorizontal: 8 }}>
+                      <Text style={{ flex: 1, fontSize: 10.5, fontWeight: '700', color: '#166534' }}>Settle Amt (₹)</Text>
+                      <Text style={{ width: 104, fontSize: 10.5, fontWeight: '700', color: '#166534', textAlign: 'center' }}>Date</Text>
+                      <Text style={{ width: 88, fontSize: 10.5, fontWeight: '700', color: '#166534', textAlign: 'center' }}>Method</Text>
+                      <Text style={{ width: 26 }} />
+                    </View>
+                    {(alterBillForm.paymentEntries || []).map((pe, pIdx) => (
+                      <View
+                        key={pIdx}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          paddingVertical: 6,
+                          paddingHorizontal: 8,
+                          borderTopWidth: 1,
+                          borderTopColor: '#BBF7D0',
+                        }}
+                      >
+                        <View style={{ flex: 1 }}>
+                          <InputField
+                            value={pe.amount}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                paymentEntries: prev.paymentEntries.map((x, i) => (i === pIdx ? { ...x, amount: v } : x)),
+                              }))
+                            }
+                            keyboardType="numeric"
+                            placeholder="e.g. 2000"
+                          />
+                        </View>
+                        <View style={{ width: 104 }}>
+                          <InputField
+                            value={pe.paymentDate || ''}
+                            onChangeText={(v) =>
+                              setAlterBillForm((prev) => ({
+                                ...prev,
+                                paymentEntries: prev.paymentEntries.map((x, i) => (i === pIdx ? { ...x, paymentDate: v } : x)),
+                              }))
+                            }
+                            placeholder="YYYY-MM-DD"
+                          />
+                        </View>
                         <TouchableOpacity
-                          onPress={() => setAlterBillForm((prev) => ({ ...prev, paidAmount: String(alterNetNum) }))}
-                          style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#10B981' }}
+                          onPress={() => {
+                            const opts = ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer'];
+                            const nextMethod = opts[(opts.indexOf(pe.paymentMethod || 'Cash') + 1) % opts.length];
+                            setAlterBillForm((prev) => ({
+                              ...prev,
+                              paymentEntries: prev.paymentEntries.map((x, i) =>
+                                i === pIdx ? { ...x, paymentMethod: nextMethod } : x
+                              ),
+                            }));
+                          }}
+                          style={{
+                            width: 88,
+                            paddingVertical: 8,
+                            borderRadius: 8,
+                            backgroundColor: '#FFFFFF',
+                            borderWidth: 1,
+                            borderColor: '#CBD5E1',
+                            alignItems: 'center',
+                            marginBottom: 8,
+                          }}
                         >
-                          <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#047857' }}>Paid</Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>
+                            {pe.paymentMethod || 'Cash'}
+                          </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
-                          onPress={() => setAlterBillForm((prev) => ({ ...prev, paidAmount: '0' }))}
-                          style={{ backgroundColor: '#FEF2F2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#EF4444' }}
+                          onPress={() =>
+                            setAlterBillForm((prev) => ({
+                              ...prev,
+                              paymentEntries: prev.paymentEntries.filter((_, i) => i !== pIdx),
+                            }))
+                          }
+                          style={{ width: 24, alignItems: 'center', paddingBottom: 8 }}
                         >
-                          <Text style={{ fontSize: 9.5, fontWeight: '700', color: '#B91C1C' }}>Pending</Text>
+                          <Ionicons name="trash-outline" size={16} color="#DC2626" />
                         </TouchableOpacity>
                       </View>
-                    </View>
-                    <InputField
-                      value={alterBillForm.paidAmount}
-                      onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, paidAmount: v }))}
-                      keyboardType="numeric"
-                    />
+                    ))}
                   </View>
-                </View>
+                ) : (
+                  <View style={{ backgroundColor: '#F8FAFC', padding: 8, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 10 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '500', color: '#475569' }}>
+                      No settlement payments added yet. Tap "+ Add Settlement" to record ₹2000 or any installment paid.
+                    </Text>
+                  </View>
+                )}
 
                 <View style={{ backgroundColor: '#0A192F', borderRadius: 10, padding: 12, marginTop: 4, marginBottom: 6 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Gross Bill Amount</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Total Product Amount (Gross)</Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>₹{alterGrossNum}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FCA5A5' }}>Minus Returned Material</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FDE68A' }}>Old Balance Due (Before Return/Settle)</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FDE68A' }}>₹{alterOldBalanceNum}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FCA5A5' }}>Minus Returned Product Amount (-)</Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FCA5A5' }}>-₹{alterReturnNum}</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#C6A96B' }}>Correct Net Amount</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#34D399' }}>₹{alterNetNum}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#6EE7B7' }}>
+                      Total Settled / Paid ({alterNewSettlementDelta > 0 ? `+₹${alterNewSettlementDelta} new` : 'all entries'})
+                    </Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#34D399' }}>-₹{alterPaidNum}</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>Balance Due</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: alterPendingNum > 0 ? '#FB7185' : '#34D399' }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#C6A96B' }}>Net Bill (After Return)</Text>
+                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>₹{alterNetNum}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance Due</Text>
+                    <Text style={{ fontSize: 14.5, fontWeight: '800', color: alterPendingNum > 0 ? '#FB7185' : '#34D399' }}>
                       ₹{alterPendingNum}
                     </Text>
                   </View>

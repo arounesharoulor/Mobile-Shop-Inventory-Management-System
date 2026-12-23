@@ -83,9 +83,21 @@ const vendorBillSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+      enum: ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'],
       default: 'Cash',
     },
+    paymentEntries: [
+      {
+        amount: { type: Number, default: 0, min: 0 },
+        paymentDate: { type: Date, default: Date.now },
+        paymentMethod: {
+          type: String,
+          enum: ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer', 'Other'],
+          default: 'Cash',
+        },
+        note: { type: String, trim: true, default: '' },
+      },
+    ],
     paymentStatus: {
       type: String,
       enum: ['Paid', 'Partial', 'Pending'],
