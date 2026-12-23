@@ -254,6 +254,15 @@ const getVendorById = async (req, res, next) => {
 
     if (req.user.role === 'admin') {
       const payments = await Payment.find({ vendor: vendor._id }).sort({ paymentDate: -1 });
+      const totalReturnedAmount = bills.reduce((sum, b) => sum + (b.returnedAmount || 0), 0);
+      const totalGrossAmount = bills.reduce(
+        (sum, b) =>
+          sum +
+          (b.grossAmount !== undefined && b.grossAmount !== null
+            ? b.grossAmount
+            : (b.totalAmount || 0) + (b.returnedAmount || 0)),
+        0
+      );
       const totalBillAmount = bills.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
       const totalBillPaid = bills.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
       const totalBillPending = bills.reduce((sum, b) => sum + (b.pendingAmount || 0), 0);
@@ -261,6 +270,8 @@ const getVendorById = async (req, res, next) => {
       const totalMobilePaid = purchases.reduce((sum, p) => sum + (p.paidAmount || 0), 0);
       const totalMobilePending = purchases.reduce((sum, p) => sum + (p.pendingAmount || 0), 0);
       responseData.financials = {
+        totalGrossAmount,
+        totalReturnedAmount,
         totalBillAmount,
         totalBillPaid,
         totalBillPending,
