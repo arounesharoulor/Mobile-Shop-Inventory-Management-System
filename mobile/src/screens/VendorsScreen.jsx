@@ -1601,6 +1601,43 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </View>
 
+                {selectedVendorObj ? (() => {
+                  const newBillTot =
+                    Number(form.totalAmount) > 0
+                      ? Number(form.totalAmount)
+                      : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+                  const newBillPaid =
+                    form.billPaymentStatus === 'Paid'
+                      ? newBillTot
+                      : form.billPaymentStatus === 'Pending'
+                      ? 0
+                      : Math.min(newBillTot, Number(form.paidAmount) || 0);
+                  const prevOldBal = selectedVendorObj.pendingBillAmount || 0;
+                  const newCombinedBal = prevOldBal + Math.max(0, newBillTot - newBillPaid);
+                  return (
+                    <View style={{ backgroundColor: '#0A192F', borderRadius: 10, padding: 10, marginBottom: 10 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#FDE68A' }}>Previous Old Balance</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FDE68A' }}>₹{prevOldBal}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>+ New Bill Amount</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>+₹{newBillTot}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#6EE7B7' }}>- Paid Now</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#34D399' }}>-₹{newBillPaid}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 5, marginTop: 3 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#C6A96B' }}>New Total Vendor Balance</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: newCombinedBal > 0 ? '#FB7185' : '#34D399' }}>
+                          ₹{newCombinedBal}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })() : null}
+
                 <TouchableOpacity
                   onPress={handlePickBill}
                   disabled={uploadingImage}

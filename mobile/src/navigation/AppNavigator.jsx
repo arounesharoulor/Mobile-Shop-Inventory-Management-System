@@ -113,7 +113,7 @@ function MainTabs() {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(8, insets.bottom);
   const tabOrder = isAdmin
-    ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Finance', 'More']
+    ? ['Dashboard', 'Inventory', 'Repairs', 'Expenses', 'Finance', 'More']
     : showService
     ? ['Dashboard', 'POS', 'Inventory', 'Repairs', 'Expenses', 'More']
     : ['Dashboard', 'POS', 'Inventory', 'Expenses', 'More'];
@@ -208,12 +208,16 @@ function MainTabs() {
         component={isAdmin ? AdminDashboardScreen : EmployeeDashboardScreen}
         options={{ title: isAdmin ? 'Admin Dashboard' : 'Shop Dashboard', tabBarLabel: 'Home' }}
       />
-      <Tab.Screen name="POS" component={POSScreen} options={{ title: 'POS Billing', tabBarLabel: 'POS' }} />
+      {!isAdmin ? (
+        <Tab.Screen name="POS" component={POSScreen} options={{ title: 'POS Billing', tabBarLabel: 'POS' }} />
+      ) : null}
       <Tab.Screen name="Inventory" component={InventoryScreen} options={{ tabBarLabel: 'Stock' }} />
       {showService ? <Tab.Screen name="Repairs" component={RepairsScreen} options={{ tabBarLabel: 'Repairs' }} /> : null}
-      {!isAdmin ? (
-        <Tab.Screen name="Expenses" component={ExpensesScreen} options={{ title: 'Shop Expenses', tabBarLabel: 'Expenses' }} />
-      ) : null}
+      <Tab.Screen
+        name="Expenses"
+        component={ExpensesScreen}
+        options={{ title: 'Daily Expenses', tabBarLabel: 'Expenses' }}
+      />
       {isAdmin ? (
         <Tab.Screen name="Finance" component={FinanceReportsScreen} options={{ title: 'Finance', tabBarLabel: 'Finance' }} />
       ) : null}

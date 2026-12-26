@@ -452,7 +452,7 @@ export default function AdminDashboardScreen({ navigation }) {
           value={fmt(kpis.totalBusinessExpenses)}
           icon="receipt-outline"
           color="rose"
-          onPress={() => navigation.navigate('Finance')}
+          onPress={() => goToModule('Expenses')}
         />
         <StatCard
           title="Customer Dues"
