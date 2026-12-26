@@ -1022,34 +1022,74 @@ export default function VendorsScreen({ navigation }) {
               </View>
             ) : (
               <>
-                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#0F172A', marginBottom: 6 }}>
-                  Select Bill to Alter / Return Material
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A', marginBottom: 6 }}>
+                  All Bills for {selectedVendorObj.fullName} ({selectedVendorObj.bills.length}) — Tap a Bill to Return / Settle
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    {selectedVendorObj.bills.map((b) => {
-                      const active = selectedBillId === b._id;
-                      return (
-                        <TouchableOpacity
-                          key={b._id}
-                          onPress={() => loadBillIntoAlterForm(b)}
-                          style={{
-                            paddingHorizontal: 10,
-                            paddingVertical: 6,
-                            borderRadius: 8,
-                            borderWidth: 1,
-                            backgroundColor: active ? '#0A192F' : '#FFFFFF',
-                            borderColor: active ? '#0A192F' : '#CBD5E1',
-                          }}
-                        >
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: active ? '#FFFFFF' : '#0F172A' }}>
-                            {b.billNumber ? `#${b.billNumber}` : b.billId} • ₹{b.totalAmount}
+                <View style={{ gap: 7, marginBottom: 12 }}>
+                  {selectedVendorObj.bills.map((b) => {
+                    const active = selectedBillId === b._id;
+                    const bGross =
+                      b.grossAmount !== undefined && b.grossAmount !== null
+                        ? b.grossAmount
+                        : (b.totalAmount || 0) + (b.returnedAmount || 0);
+                    const bRet = b.returnedAmount || 0;
+                    const bPaid = b.paidAmount || 0;
+                    const bDue = b.pendingAmount ?? Math.max(0, (b.totalAmount || 0) - bPaid);
+                    return (
+                      <TouchableOpacity
+                        key={b._id}
+                        onPress={() => loadBillIntoAlterForm(b)}
+                        style={{
+                          padding: 10,
+                          borderRadius: 10,
+                          borderWidth: active ? 2 : 1,
+                          backgroundColor: active ? '#F0F4F8' : '#FFFFFF',
+                          borderColor: active ? '#0A192F' : '#CBD5E1',
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0A192F' }}>
+                              {b.billId}{b.billNumber ? ` • Model: ${b.billNumber}` : ''}
+                            </Text>
+                            <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#F59E0B' }}>
+                              <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }}>
+                                {fmtVendorDate(b.billDate)}
+                              </Text>
+                            </View>
+                          </View>
+                          <StatusBadge status={b.paymentStatus} />
+                        </View>
+
+                        {b.itemsDescription ? (
+                          <Text style={{ fontSize: 11, fontWeight: '500', color: '#1E293B', marginBottom: 5 }}>
+                            {b.itemsDescription}
                           </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
+                        ) : null}
+
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingTop: 5 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>
+                            Gross: ₹{bGross}
+                          </Text>
+                          {bRet > 0 ? (
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#DC2626' }}>
+                              Ret: -₹{bRet}
+                            </Text>
+                          ) : null}
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: '#0A192F' }}>
+                            Net: ₹{b.totalAmount || 0}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                            Paid: ₹{bPaid}
+                          </Text>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: bDue > 0 ? '#DC2626' : '#059669' }}>
+                            Due: ₹{bDue}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
                 {alterBillForm.billImageUrl ? (
                   <View style={{ marginBottom: 10, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', backgroundColor: '#F8FAFC' }}>
@@ -1254,31 +1294,16 @@ export default function VendorsScreen({ navigation }) {
                 {/* Old Balance & Total Product Amount Strip */}
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
                   <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>All Bills Total (Table)</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>
-                      ₹{selectedVendorObj?.grossBillAmount ?? alterGrossNum}
-                    </Text>
-                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#64748B', marginTop: 1 }}>
-                      This Bill: ₹{alterGrossNum}
-                    </Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Total Product Amount</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>₹{alterGrossNum}</Text>
                   </View>
                   <View style={{ flex: 1, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>All Bills Paid (Table)</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>
-                      ₹{selectedVendorObj?.paidBillAmount ?? alterOldPaidNum}
-                    </Text>
-                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#047857', marginTop: 1 }}>
-                      This Bill: ₹{alterOldPaidNum}
-                    </Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>Already Paid Earlier</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>₹{alterOldPaidNum}</Text>
                   </View>
                   <View style={{ flex: 1, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due (Table)</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>
-                      ₹{selectedVendorObj?.pendingBillAmount ?? alterOldBalanceNum}
-                    </Text>
-                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#B91C1C', marginTop: 1 }}>
-                      This Bill: ₹{alterOldBalanceNum}
-                    </Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>₹{alterOldBalanceNum}</Text>
                   </View>
                 </View>
 
@@ -1491,19 +1516,11 @@ export default function VendorsScreen({ navigation }) {
                     <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>₹{alterNetNum}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance (This Bill)</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance Due</Text>
                     <Text style={{ fontSize: 14.5, fontWeight: '800', color: alterPendingNum > 0 ? '#FB7185' : '#34D399' }}>
                       ₹{alterPendingNum}
                     </Text>
                   </View>
-                  {selectedVendorObj && (selectedVendorObj.billCount || 0) > 1 ? (
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#FDE68A' }}>New Total Vendor Balance (All Bills)</Text>
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#FDE68A' }}>
-                        ₹{Math.max(0, (selectedVendorObj.pendingBillAmount || 0) - alterOldBalanceNum + alterPendingNum)}
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
               </>
             )}
