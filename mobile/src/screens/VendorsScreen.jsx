@@ -57,6 +57,9 @@ export default function VendorsScreen({ navigation }) {
     boughtItems: [],
     returnedItems: [],
     paymentEntries: [],
+    newSettleAmount: '',
+    newSettleDate: new Date().toISOString().slice(0, 10),
+    newSettleMethod: 'Cash',
   });
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -155,6 +158,9 @@ export default function VendorsScreen({ navigation }) {
         note: ri.note || '',
       })),
       paymentEntries: existingEntries,
+      newSettleAmount: '',
+      newSettleDate: new Date().toISOString().slice(0, 10),
+      newSettleMethod: bill.paymentMethod || 'Cash',
     });
   };
 
@@ -301,7 +307,8 @@ export default function VendorsScreen({ navigation }) {
     (sum, pe) => sum + Math.max(0, Number(pe.amount) || 0),
     0
   );
-  const alterPaidNum = Math.min(alterNetNum, alterSettledEntriesSum);
+  const alterTodaySettleNum = Math.max(0, Number(alterBillForm.newSettleAmount) || 0);
+  const alterPaidNum = Math.min(alterNetNum, alterSettledEntriesSum + alterTodaySettleNum);
   const alterNewSettlementDelta = Math.max(0, alterPaidNum - alterOldPaidNum);
   const alterPendingNum = Math.max(0, alterNetNum - alterPaidNum);
 
@@ -325,7 +332,19 @@ export default function VendorsScreen({ navigation }) {
               note: ri.note?.trim() || '',
             })),
           returnedAmount: alterReturnNum,
-          paymentEntries: (alterBillForm.paymentEntries || [])
+          paymentEntries: [
+            ...(alterBillForm.paymentEntries || []),
+            ...(alterTodaySettleNum > 0
+              ? [
+                  {
+                    amount: alterTodaySettleNum,
+                    paymentDate: alterBillForm.newSettleDate || new Date().toISOString().slice(0, 10),
+                    paymentMethod: alterBillForm.newSettleMethod || 'Cash',
+                    note: 'Settlement payment',
+                  },
+                ]
+              : []),
+          ]
             .filter((pe) => Number(pe.amount) > 0)
             .map((pe) => ({
               amount: Math.max(0, Number(pe.amount) || 0),
@@ -1259,10 +1278,57 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* Day-by-Day Settlement Payments to Vendor */}
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, marginBottom: 6 }}>
+                {/* Pay / Settle Amount Today (Immediately Subtracts from Old Balance) */}
+                <View style={{ backgroundColor: '#ECFDF5', borderWidth: 1.5, borderColor: '#10B981', borderRadius: 10, padding: 10, marginBottom: 10 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 6 }}>
+                    Pay / Settle Amount Today (Subtracts from Old Balance)
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+                    <View style={{ flex: 1.2 }}>
+                      <InputField
+                        label="Pay Amount (₹)"
+                        value={alterBillForm.newSettleAmount}
+                        onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, newSettleAmount: v }))}
+                        keyboardType="numeric"
+                        placeholder="e.g. 10000"
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <InputField
+                        label="Date"
+                        value={alterBillForm.newSettleDate}
+                        onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, newSettleDate: v }))}
+                        placeholder="YYYY-MM-DD"
+                      />
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const opts = ['Cash', 'GPay', 'UPI', 'Card', 'Bank Transfer'];
+                        const nextMethod = opts[(opts.indexOf(alterBillForm.newSettleMethod || 'Cash') + 1) % opts.length];
+                        setAlterBillForm((prev) => ({ ...prev, newSettleMethod: nextMethod }));
+                      }}
+                      style={{
+                        width: 82,
+                        paddingVertical: 9,
+                        borderRadius: 8,
+                        backgroundColor: '#FFFFFF',
+                        borderWidth: 1,
+                        borderColor: '#10B981',
+                        alignItems: 'center',
+                        marginBottom: 8,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#065F46' }}>
+                        {alterBillForm.newSettleMethod || 'Cash'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Previous Settlement Payments History */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2, marginBottom: 6 }}>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                    Settlement Payments to Vendor (Day-by-Day)
+                    Previous Settlement Payments ({(alterBillForm.paymentEntries || []).length})
                   </Text>
                   <TouchableOpacity
                     onPress={() =>
