@@ -149,7 +149,14 @@ export default function VendorsScreen({ navigation }) {
       paidAmount: String(bill.paidAmount || 0),
       paymentMethod: bill.paymentMethod || 'Cash',
       notes: bill.notes || '',
-      boughtItems: bill.items || [],
+      boughtItems: (bill.items || []).map((bi) => ({
+        category: bi.category || 'Accessories',
+        customCategory: bi.customCategory || '',
+        variety: bi.variety || '',
+        itemName: bi.itemName || bi.variety || bi.category || '',
+        quantity: String(bi.quantity || 1),
+        amount: String(bi.amount || 0),
+      })),
       returnedItems: (bill.returnedItems || []).map((ri) => ({
         itemName: ri.itemName || '',
         quantity: String(ri.quantity || 1),
@@ -321,6 +328,14 @@ export default function VendorsScreen({ navigation }) {
       setSaving(true);
       try {
         await apiClient.put(`/vendors/${editingId}/bills/${selectedBillId}`, {
+          items: (alterBillForm.boughtItems || []).map((bi) => ({
+            category: bi.category || 'Accessories',
+            customCategory: bi.customCategory || '',
+            variety: bi.variety || '',
+            itemName: String(bi.itemName || bi.variety || bi.category || 'Material').trim(),
+            quantity: Math.max(1, Number(bi.quantity) || 1),
+            amount: Math.max(0, Number(bi.amount) || 0),
+          })),
           grossAmount: alterGrossNum,
           returnedItems: (alterBillForm.returnedItems || [])
             .filter((ri) => ri.itemName.trim() || Number(ri.amount) > 0)
@@ -1117,33 +1132,62 @@ export default function VendorsScreen({ navigation }) {
 
                 {alterBillForm.boughtItems.length > 0 ? (
                   <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', marginBottom: 10 }}>
-                    <View style={{ flexDirection: 'row', backgroundColor: '#0A192F', paddingVertical: 7, paddingHorizontal: 10 }}>
-                      <Text style={{ flex: 2, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>Material Bought</Text>
-                      <Text style={{ width: 85, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>Category</Text>
-                      <Text style={{ width: 40, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' }}>Qty</Text>
-                      <Text style={{ width: 65, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'right' }}>Amt (₹)</Text>
+                    <View style={{ flexDirection: 'row', backgroundColor: '#0A192F', paddingVertical: 7, paddingHorizontal: 8 }}>
+                      <Text style={{ flex: 2, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>Material Bought (Editable)</Text>
+                      <Text style={{ width: 52, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' }}>Qty</Text>
+                      <Text style={{ width: 84, fontSize: 10.5, fontWeight: '700', color: '#FFFFFF', textAlign: 'right' }}>Amt (₹)</Text>
                       <Text style={{ width: 68, fontSize: 10.5, fontWeight: '700', color: '#C6A96B', textAlign: 'right' }}>Return</Text>
                     </View>
                     {alterBillForm.boughtItems.map((bi, idx) => {
                       const label = bi.itemName || bi.variety || bi.category;
+                      const updateBoughtItem = (patch) => {
+                        setAlterBillForm((prev) => {
+                          const nextBought = prev.boughtItems.map((x, i) => (i === idx ? { ...x, ...patch } : x));
+                          const newSum = nextBought.reduce((s, x) => s + (Math.max(0, Number(x.amount) || 0)), 0);
+                          return {
+                            ...prev,
+                            boughtItems: nextBought,
+                            grossAmount: newSum > 0 ? String(newSum) : prev.grossAmount,
+                          };
+                        });
+                      };
                       return (
                         <View
                           key={idx}
                           style={{
                             flexDirection: 'row',
                             alignItems: 'center',
-                            paddingVertical: 7,
-                            paddingHorizontal: 10,
+                            gap: 6,
+                            paddingVertical: 6,
+                            paddingHorizontal: 8,
                             backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
                             borderTopWidth: 1,
                             borderTopColor: '#E2E8F0',
                           }}
                         >
-                          <Text style={{ flex: 2, fontSize: 11, fontWeight: '600', color: '#0F172A' }} numberOfLines={1}>{label}</Text>
-                          <Text style={{ width: 85, fontSize: 10.5, color: '#334155' }} numberOfLines={1}>{bi.category || '-'}</Text>
-                          <Text style={{ width: 40, fontSize: 11, fontWeight: '600', color: '#0F172A', textAlign: 'center' }}>{bi.quantity || 1}</Text>
-                          <Text style={{ width: 65, fontSize: 11, fontWeight: '700', color: '#0F172A', textAlign: 'right' }}>₹{bi.amount || 0}</Text>
-                          <View style={{ width: 68, alignItems: 'flex-end' }}>
+                          <View style={{ flex: 2 }}>
+                            <InputField
+                              value={bi.itemName}
+                              onChangeText={(v) => updateBoughtItem({ itemName: v })}
+                              placeholder="Material name"
+                            />
+                          </View>
+                          <View style={{ width: 52 }}>
+                            <InputField
+                              value={String(bi.quantity ?? '1')}
+                              onChangeText={(v) => updateBoughtItem({ quantity: v })}
+                              keyboardType="numeric"
+                            />
+                          </View>
+                          <View style={{ width: 84 }}>
+                            <InputField
+                              value={String(bi.amount ?? '0')}
+                              onChangeText={(v) => updateBoughtItem({ amount: v })}
+                              keyboardType="numeric"
+                              placeholder="0"
+                            />
+                          </View>
+                          <View style={{ width: 68, alignItems: 'flex-end', paddingBottom: 8 }}>
                             <TouchableOpacity
                               onPress={() =>
                                 setAlterBillForm((prev) => ({
@@ -1160,7 +1204,7 @@ export default function VendorsScreen({ navigation }) {
                                   ],
                                 }))
                               }
-                              style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 5, borderWidth: 1, borderColor: '#F59E0B' }}
+                              style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 7, paddingVertical: 5, borderRadius: 5, borderWidth: 1, borderColor: '#F59E0B' }}
                             >
                               <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }}>+ Return</Text>
                             </TouchableOpacity>

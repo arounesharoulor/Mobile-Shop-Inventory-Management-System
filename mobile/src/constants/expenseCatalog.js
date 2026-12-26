@@ -114,14 +114,14 @@ export const CATEGORY_CONFIG = {
     notesPlaceholder: 'e.g. Salary period or advance deduction note...',
   },
   other: {
-    presets: ['Misc Expense', 'Customer Hospitality', 'Emergency Purchase'],
-    titleLabel: 'Expense Title',
-    titlePlaceholder: 'e.g. Miscellaneous Shop Expense',
+    presets: ['Given to Person / Friend', 'Admin Cash Out', 'Misc Expense', 'Customer Hospitality', 'Emergency Purchase'],
+    titleLabel: 'Expense / Payout Title',
+    titlePlaceholder: 'e.g. Amount given to Ravi, Misc Shop Expense',
     qtyLabel: 'Quantity / Unit',
     qtyPlaceholder: 'e.g. 1 unit',
-    paidToLabel: 'Paid To (Optional)',
-    paidToPlaceholder: 'e.g. Shop / Person name',
-    notesPlaceholder: 'e.g. Purpose & details of this expense...',
+    paidToLabel: 'Given To / Paid To (Person / Shop)',
+    paidToPlaceholder: 'e.g. Person name / Shop name',
+    notesPlaceholder: 'e.g. Purpose & details of amount given...',
   },
 };
 
