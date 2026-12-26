@@ -1439,26 +1439,49 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 ) : null}
 
-                {/* Old Balance & Total Product Amount Strip */}
+                {/* Live Bill Summary Cards */}
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
                   <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Total Product Amount</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>₹{alterGrossNum}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Bill Amount</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>₹{alterNetNum}</Text>
+                    {alterReturnNum > 0 ? (
+                      <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#DC2626' }}>
+                        Gross ₹{alterGrossNum} − Ret ₹{alterReturnNum}
+                      </Text>
+                    ) : null}
                   </View>
                   <View style={{ flex: 1, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>Already Paid Earlier</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>₹{alterOldPaidNum}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>Total Paid</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>₹{alterPaidNum}</Text>
+                    {alterTodaySettleNum > 0 ? (
+                      <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#047857' }}>
+                        Earlier ₹{alterSettledEntriesSum} + Today ₹{alterTodaySettleNum}
+                      </Text>
+                    ) : null}
                   </View>
-                  <View style={{ flex: 1, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>₹{alterOldBalanceNum}</Text>
+                  <View
+                    style={{
+                      flex: 1,
+                      backgroundColor: alterPendingNum > 0 ? '#FEF2F2' : '#ECFDF5',
+                      borderWidth: 1,
+                      borderColor: alterPendingNum > 0 ? '#FECACA' : '#A7F3D0',
+                      borderRadius: 8,
+                      padding: 8,
+                    }}
+                  >
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: alterPendingNum > 0 ? '#B91C1C' : '#047857' }}>
+                      Balance Due
+                    </Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: alterPendingNum > 0 ? '#DC2626' : '#059669' }}>
+                      ₹{alterPendingNum}
+                    </Text>
                   </View>
                 </View>
 
                 <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Total Product / Gross Bill Amount (₹)"
+                      label="Total Bill Amount (₹)"
                       value={alterBillForm.grossAmount}
                       onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, grossAmount: v }))}
                       keyboardType="numeric"
@@ -1466,11 +1489,28 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* Pay / Settle Amount Today (Immediately Subtracts from Old Balance) */}
+                {/* Pay Due Today */}
                 <View style={{ backgroundColor: '#ECFDF5', borderWidth: 1.5, borderColor: '#10B981', borderRadius: 10, padding: 10, marginBottom: 10 }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46', marginBottom: 6 }}>
-                    Pay / Settle Amount Today (Subtracts from Old Balance)
-                  </Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>
+                      Pay Due Today (₹)
+                    </Text>
+                    {Math.max(0, alterNetNum - alterSettledEntriesSum) > 0 ? (
+                      <TouchableOpacity
+                        onPress={() =>
+                          setAlterBillForm((prev) => ({
+                            ...prev,
+                            newSettleAmount: String(Math.max(0, alterNetNum - alterSettledEntriesSum)),
+                          }))
+                        }
+                        style={{ backgroundColor: '#059669', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}
+                      >
+                        <Text style={{ fontSize: 10, fontWeight: '700', color: '#FFFFFF' }}>
+                          Pay Full Due (₹{Math.max(0, alterNetNum - alterSettledEntriesSum)})
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                     <View style={{ flex: 1.2 }}>
                       <InputField
@@ -1513,10 +1553,10 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </View>
 
-                {/* Previous Settlement Payments History */}
+                {/* Previous Payments History */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2, marginBottom: 6 }}>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
-                    Previous Settlement Payments ({(alterBillForm.paymentEntries || []).length})
+                    Previous Payments ({(alterBillForm.paymentEntries || []).length})
                   </Text>
                   <TouchableOpacity
                     onPress={() =>
@@ -1642,31 +1682,27 @@ export default function VendorsScreen({ navigation }) {
 
                 <View style={{ backgroundColor: '#0A192F', borderRadius: 10, padding: 12, marginTop: 4, marginBottom: 6 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Total Product Amount (Gross)</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#E2E8F0' }}>Total Bill Amount</Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>₹{alterGrossNum}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FDE68A' }}>Old Balance Due (Before Return/Settle)</Text>
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FDE68A' }}>₹{alterOldBalanceNum}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FCA5A5' }}>Minus Returned Product Amount (-)</Text>
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#FCA5A5' }}>Returned Products (-)</Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FCA5A5' }}>-₹{alterReturnNum}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 5, marginTop: 3, marginBottom: 3 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#C6A96B' }}>Net Bill (Bill − Return)</Text>
+                    <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' }}>₹{alterNetNum}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
                     <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#6EE7B7' }}>
-                      Total Settled / Paid ({alterNewSettlementDelta > 0 ? `+₹${alterNewSettlementDelta} new` : 'all entries'})
+                      Total Paid ({alterTodaySettleNum > 0 ? `Earlier ₹${alterSettledEntriesSum} + Today ₹${alterTodaySettleNum}` : 'All Payments'})
                     </Text>
                     <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#34D399' }}>-₹{alterPaidNum}</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#C6A96B' }}>Net Bill (After Return)</Text>
-                    <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>₹{alterNetNum}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance Due</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 3 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>Balance Due</Text>
                     <Text style={{ fontSize: 14.5, fontWeight: '800', color: alterPendingNum > 0 ? '#FB7185' : '#34D399' }}>
-                      ₹{alterPendingNum}
+                      ₹{alterPendingNum}{alterPendingNum === 0 ? ' (Paid)' : ''}
                     </Text>
                   </View>
                 </View>
