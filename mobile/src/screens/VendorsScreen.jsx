@@ -1007,7 +1007,7 @@ export default function VendorsScreen({ navigation }) {
         {editingId ? (
           <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
             {[
-              ['alter_bill', 'Return / Alter Bill'],
+              ['alter_bill', 'Edit / Return Bill'],
               ['add_bill', '+ New Bill'],
               ['edit_vendor', 'Vendor Info'],
             ].map(([mKey, mLabel]) => (

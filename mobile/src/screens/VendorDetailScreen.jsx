@@ -34,6 +34,7 @@ export default function VendorDetailScreen({ route }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [billModalVisible, setBillModalVisible] = useState(false);
+  const [editingBillId, setEditingBillId] = useState(null);
   const [previewImageUrl, setPreviewImageUrl] = useState(null);
   const [savingBill, setSavingBill] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -70,6 +71,7 @@ export default function VendorDetailScreen({ route }) {
   );
 
   const openBillModal = () => {
+    setEditingBillId(null);
     setBillForm({
       materialCategory: 'Spare Parts',
       billNumber: '',
@@ -82,6 +84,41 @@ export default function VendorDetailScreen({ route }) {
       billImageUrl: '',
       billImagePublicId: '',
       notes: '',
+    });
+    setBillModalVisible(true);
+  };
+
+  const openEditBillModal = (b) => {
+    const gross =
+      b.grossAmount !== undefined && b.grossAmount !== null
+        ? b.grossAmount
+        : (b.totalAmount || 0) + (b.returnedAmount || 0);
+    const mappedItems =
+      Array.isArray(b.items) && b.items.length > 0
+        ? b.items.map((it) => ({
+            category: it.category || 'Spare Parts',
+            customCategory: it.customCategory || '',
+            variety: it.variety || '',
+            mobileModel: '',
+            customModel: '',
+            itemName: it.itemName || it.variety || '',
+            quantity: String(it.quantity || 1),
+            amount: String(it.amount || 0),
+          }))
+        : [createEmptyBillItem('Spare Parts')];
+    setEditingBillId(b._id);
+    setBillForm({
+      materialCategory: b.materialCategory || 'Spare Parts',
+      billNumber: b.billNumber || '',
+      billItems: mappedItems,
+      itemsDescription: b.itemsDescription || '',
+      totalAmount: String(gross || b.totalAmount || ''),
+      paidAmount: String(b.paidAmount || 0),
+      billPaymentStatus: b.paymentStatus || 'Pending',
+      paymentMethod: b.paymentMethod || 'Cash',
+      billImageUrl: b.billImageUrl || '',
+      billImagePublicId: b.billImagePublicId || '',
+      notes: b.notes || '',
     });
     setBillModalVisible(true);
   };
@@ -127,42 +164,59 @@ export default function VendorDetailScreen({ route }) {
       const topCat =
         itemCats.length > 1 ? 'Parts & Accessories' : itemCats[0] || 'Accessories';
 
-      await apiClient.post(`/vendors/${id}/bills`, {
-        materialCategory: topCat,
-        billNumber: billForm.billNumber.trim(),
-        items: billForm.billItems.map((it) => {
-          const chosenModel =
-            it.mobileModel === 'Other (Custom Model)'
-              ? it.customModel?.trim() || ''
-              : it.mobileModel || '';
-          const baseName = it.itemName?.trim() || it.variety || it.customCategory?.trim() || '';
-          const fullName = chosenModel ? `${baseName} (${chosenModel})` : baseName;
-          return {
-            category: it.category,
-            customCategory: it.customCategory?.trim() || '',
-            variety: it.variety,
-            itemName: fullName,
-            quantity: Number(it.quantity) || 1,
-            amount: Number(it.amount) || 0,
-          };
-        }),
-        itemsDescription: billForm.itemsDescription.trim(),
-        totalAmount: resolvedTotal,
-        paidAmount:
-          billForm.billPaymentStatus === 'Paid'
-            ? resolvedTotal
-            : billForm.billPaymentStatus === 'Pending'
-            ? 0
-            : Number(billForm.paidAmount) || 0,
-        paymentStatus: billForm.billPaymentStatus,
-        paymentMethod: billForm.paymentMethod,
-        billImageUrl: billForm.billImageUrl,
-        billImagePublicId: billForm.billImagePublicId,
-        notes: billForm.notes.trim(),
+      const resolvedPaid =
+        billForm.billPaymentStatus === 'Paid'
+          ? resolvedTotal
+          : billForm.billPaymentStatus === 'Pending'
+          ? 0
+          : Number(billForm.paidAmount) || 0;
+      const mappedItemsPayload = billForm.billItems.map((it) => {
+        const chosenModel =
+          it.mobileModel === 'Other (Custom Model)'
+            ? it.customModel?.trim() || ''
+            : it.mobileModel || '';
+        const baseName = it.itemName?.trim() || it.variety || it.customCategory?.trim() || '';
+        const fullName = chosenModel && !baseName.includes(`(${chosenModel})`) ? `${baseName} (${chosenModel})` : baseName;
+        return {
+          category: it.category,
+          customCategory: it.customCategory?.trim() || '',
+          variety: it.variety,
+          itemName: fullName,
+          quantity: Number(it.quantity) || 1,
+          amount: Number(it.amount) || 0,
+        };
       });
+
+      if (editingBillId) {
+        await apiClient.put(`/vendors/${id}/bills/${editingBillId}`, {
+          billNumber: billForm.billNumber.trim(),
+          items: mappedItemsPayload,
+          grossAmount: resolvedTotal,
+          paidAmount: resolvedPaid,
+          paymentMethod: billForm.paymentMethod,
+          billImageUrl: billForm.billImageUrl,
+          billImagePublicId: billForm.billImagePublicId,
+          notes: billForm.notes.trim(),
+        });
+      } else {
+        await apiClient.post(`/vendors/${id}/bills`, {
+          materialCategory: topCat,
+          billNumber: billForm.billNumber.trim(),
+          items: mappedItemsPayload,
+          itemsDescription: billForm.itemsDescription.trim(),
+          totalAmount: resolvedTotal,
+          paidAmount: resolvedPaid,
+          paymentStatus: billForm.billPaymentStatus,
+          paymentMethod: billForm.paymentMethod,
+          billImageUrl: billForm.billImageUrl,
+          billImagePublicId: billForm.billImagePublicId,
+          notes: billForm.notes.trim(),
+        });
+      }
       setBillModalVisible(false);
+      setEditingBillId(null);
       loadVendor();
-      Alert.alert('Saved', 'Purchase bill uploaded and recorded.');
+      Alert.alert('Saved', editingBillId ? 'Saved vendor bill updated.' : 'Purchase bill uploaded and recorded.');
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -500,19 +554,34 @@ export default function VendorDetailScreen({ route }) {
                     <StatusBadge status={b.paymentStatus} />
                     <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>{b.paymentMethod}</Text>
                   </View>
-                  {(b.pendingAmount || 0) > 0 ? (
+                  <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                     <TouchableOpacity
-                      onPress={() => handleMarkBillPaid(b)}
+                      onPress={() => openEditBillModal(b)}
                       style={{
-                        backgroundColor: '#059669',
+                        backgroundColor: '#EEF2FF',
                         paddingHorizontal: 10,
                         paddingVertical: 5,
                         borderRadius: 7,
+                        borderWidth: 1,
+                        borderColor: '#6366F1',
                       }}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Mark Paid</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#3730A3' }}>Edit Bill</Text>
                     </TouchableOpacity>
-                  ) : null}
+                    {(b.pendingAmount || 0) > 0 ? (
+                      <TouchableOpacity
+                        onPress={() => handleMarkBillPaid(b)}
+                        style={{
+                          backgroundColor: '#059669',
+                          paddingHorizontal: 10,
+                          paddingVertical: 5,
+                          borderRadius: 7,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>Mark Paid</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
                 </View>
               ) : null}
             </Card>
@@ -594,7 +663,7 @@ export default function VendorDetailScreen({ route }) {
       <AppModal
         visible={billModalVisible}
         onClose={() => setBillModalVisible(false)}
-        title="Upload Vendor Bill"
+        title={editingBillId ? 'Edit Saved Vendor Bill' : 'Upload Vendor Bill'}
         icon="receipt-outline"
       >
         <VendorBillItemsForm
