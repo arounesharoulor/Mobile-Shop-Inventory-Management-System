@@ -1254,16 +1254,31 @@ export default function VendorsScreen({ navigation }) {
                 {/* Old Balance & Total Product Amount Strip */}
                 <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
                   <View style={{ flex: 1, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>Total Product Amount</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>₹{alterGrossNum}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#475569' }}>All Bills Total (Table)</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#0A192F' }}>
+                      ₹{selectedVendorObj?.grossBillAmount ?? alterGrossNum}
+                    </Text>
+                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#64748B', marginTop: 1 }}>
+                      This Bill: ₹{alterGrossNum}
+                    </Text>
                   </View>
                   <View style={{ flex: 1, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>Already Paid Earlier</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>₹{alterOldPaidNum}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#047857' }}>All Bills Paid (Table)</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#059669' }}>
+                      ₹{selectedVendorObj?.paidBillAmount ?? alterOldPaidNum}
+                    </Text>
+                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#047857', marginTop: 1 }}>
+                      This Bill: ₹{alterOldPaidNum}
+                    </Text>
                   </View>
                   <View style={{ flex: 1, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderRadius: 8, padding: 8 }}>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due</Text>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>₹{alterOldBalanceNum}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: '#B91C1C' }}>Old Balance Due (Table)</Text>
+                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#DC2626' }}>
+                      ₹{selectedVendorObj?.pendingBillAmount ?? alterOldBalanceNum}
+                    </Text>
+                    <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#B91C1C', marginTop: 1 }}>
+                      This Bill: ₹{alterOldBalanceNum}
+                    </Text>
                   </View>
                 </View>
 
@@ -1476,11 +1491,19 @@ export default function VendorsScreen({ navigation }) {
                     <Text style={{ fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' }}>₹{alterNetNum}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance Due</Text>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF' }}>New Remaining Balance (This Bill)</Text>
                     <Text style={{ fontSize: 14.5, fontWeight: '800', color: alterPendingNum > 0 ? '#FB7185' : '#34D399' }}>
                       ₹{alterPendingNum}
                     </Text>
                   </View>
+                  {selectedVendorObj && (selectedVendorObj.billCount || 0) > 1 ? (
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 3 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#FDE68A' }}>New Total Vendor Balance (All Bills)</Text>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#FDE68A' }}>
+                        ₹{Math.max(0, (selectedVendorObj.pendingBillAmount || 0) - alterOldBalanceNum + alterPendingNum)}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               </>
             )}
