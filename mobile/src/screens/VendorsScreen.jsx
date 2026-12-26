@@ -141,8 +141,9 @@ export default function VendorsScreen({ navigation }) {
     setAlterBillForm({
       billId: bill.billId || '',
       billNumber: bill.billNumber || '',
-      billDate: bill.billDate || null,
+      billDate: bill.billDate ? new Date(bill.billDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
       billImageUrl: bill.billImageUrl || '',
+      billImagePublicId: bill.billImagePublicId || '',
       grossAmount: String(gross),
       oldBalance: String(bill.pendingAmount ?? Math.max(0, (Number(bill.totalAmount) || 0) - (Number(bill.paidAmount) || 0))),
       oldPaidAmount: String(bill.paidAmount || 0),
@@ -328,6 +329,10 @@ export default function VendorsScreen({ navigation }) {
       setSaving(true);
       try {
         await apiClient.put(`/vendors/${editingId}/bills/${selectedBillId}`, {
+          billNumber: alterBillForm.billNumber?.trim() || '',
+          billDate: alterBillForm.billDate ? new Date(alterBillForm.billDate).toISOString() : undefined,
+          billImageUrl: alterBillForm.billImageUrl || '',
+          billImagePublicId: alterBillForm.billImagePublicId || '',
           items: (alterBillForm.boughtItems || []).map((bi) => ({
             category: bi.category || 'Accessories',
             customCategory: bi.customCategory || '',
@@ -1106,15 +1111,59 @@ export default function VendorsScreen({ navigation }) {
                   })}
                 </View>
 
+                <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Model Number"
+                      value={alterBillForm.billNumber || ''}
+                      onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, billNumber: v }))}
+                      placeholder="e.g. SM-S928B / A2849"
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <InputField
+                      label="Bill Date (YYYY-MM-DD)"
+                      value={alterBillForm.billDate || ''}
+                      onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, billDate: v }))}
+                      placeholder="YYYY-MM-DD"
+                    />
+                  </View>
+                </View>
+
                 {alterBillForm.billImageUrl ? (
                   <View style={{ marginBottom: 10, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', backgroundColor: '#F8FAFC' }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#E2E8F0' }}>
                       <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>Uploaded Bill Photo</Text>
-                      {Platform.OS === 'web' ? (
-                        <TouchableOpacity onPress={() => window.open(alterBillForm.billImageUrl, '_blank')}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>Open Full Image</Text>
+                      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                        <TouchableOpacity
+                          onPress={async () => {
+                            setUploadingImage(true);
+                            try {
+                              const uploaded = await pickAndUploadBillImage();
+                              if (uploaded) {
+                                setAlterBillForm((prev) => ({
+                                  ...prev,
+                                  billImageUrl: uploaded.url,
+                                  billImagePublicId: uploaded.publicId || '',
+                                }));
+                              }
+                            } catch (err) {
+                              Alert.alert('Upload Failed', extractErrorMessage(err));
+                            } finally {
+                              setUploadingImage(false);
+                            }
+                          }}
+                        >
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                            {uploadingImage ? 'Uploading...' : 'Change Photo'}
+                          </Text>
                         </TouchableOpacity>
-                      ) : null}
+                        {Platform.OS === 'web' ? (
+                          <TouchableOpacity onPress={() => window.open(alterBillForm.billImageUrl, '_blank')}>
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#2563EB' }}>Open Full</Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
                     </View>
                     <Image
                       source={{ uri: alterBillForm.billImageUrl }}
@@ -1123,12 +1172,67 @@ export default function VendorsScreen({ navigation }) {
                     />
                   </View>
                 ) : (
-                  <View style={{ marginBottom: 10, padding: 8, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }}>
-                    <Text style={{ fontSize: 11, fontWeight: '500', color: '#475569' }}>
-                      No uploaded bill photo attached to this bill.
+                  <TouchableOpacity
+                    disabled={uploadingImage}
+                    onPress={async () => {
+                      setUploadingImage(true);
+                      try {
+                        const uploaded = await pickAndUploadBillImage();
+                        if (uploaded) {
+                          setAlterBillForm((prev) => ({
+                            ...prev,
+                            billImageUrl: uploaded.url,
+                            billImagePublicId: uploaded.publicId || '',
+                          }));
+                        }
+                      } catch (err) {
+                        Alert.alert('Upload Failed', extractErrorMessage(err));
+                      } finally {
+                        setUploadingImage(false);
+                      }
+                    }}
+                    style={{ marginBottom: 10, padding: 9, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderStyle: 'dashed', borderColor: '#94A3B8', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#334155' }}>
+                      {uploadingImage ? 'Uploading bill photo...' : 'No bill photo attached yet'}
                     </Text>
-                  </View>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A192F' }}>+ Upload Photo</Text>
+                  </TouchableOpacity>
                 )}
+
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#0F172A' }}>
+                    Materials Bought on This Bill (Edit Name / Qty / Amt)
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setAlterBillForm((prev) => ({
+                        ...prev,
+                        boughtItems: [
+                          ...(prev.boughtItems || []),
+                          {
+                            category: 'Spare Parts',
+                            customCategory: '',
+                            variety: '',
+                            itemName: '',
+                            quantity: '1',
+                            amount: '0',
+                          },
+                        ],
+                      }))
+                    }
+                    style={{
+                      backgroundColor: '#EEF2FF',
+                      paddingHorizontal: 9,
+                      paddingVertical: 4,
+                      borderRadius: 7,
+                      borderWidth: 1,
+                      borderColor: '#6366F1',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#3730A3' }}>+ Add Item</Text>
+                  </TouchableOpacity>
+                </View>
 
                 {alterBillForm.boughtItems.length > 0 ? (
                   <View style={{ borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, overflow: 'hidden', marginBottom: 10 }}>

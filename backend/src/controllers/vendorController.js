@@ -455,6 +455,9 @@ const updateVendorBill = async (req, res, next) => {
     const vendor = await Vendor.findById(req.params.id);
     const {
       billNumber,
+      billDate,
+      billImageUrl,
+      billImagePublicId,
       items,
       grossAmount,
       returnedItems,
@@ -548,6 +551,9 @@ const updateVendorBill = async (req, res, next) => {
     const resolvedStatus = resolvedPending === 0 && netTotal > 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
 
     if (billNumber !== undefined) bill.billNumber = String(billNumber).trim();
+    if (billDate) bill.billDate = new Date(billDate);
+    if (billImageUrl !== undefined) bill.billImageUrl = String(billImageUrl || '');
+    if (billImagePublicId !== undefined) bill.billImagePublicId = String(billImagePublicId || '');
     if (paymentMethod) bill.paymentMethod = paymentMethod;
     if (notes !== undefined) bill.notes = String(notes).trim();
 
