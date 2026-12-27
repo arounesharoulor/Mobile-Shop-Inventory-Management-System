@@ -16,6 +16,7 @@ import apiClient, { API_BASE_URL, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { pickAndUploadBillImage } from '../utils/imageUpload';
 import VendorBillItemsForm, { createEmptyBillItem } from '../components/VendorBillItemsForm';
+import { saveCustomCatalogItem } from '../constants/mobileCatalog';
 import {
   ScreenWrapper,
   Card,
@@ -460,12 +461,27 @@ export default function VendorsScreen({ navigation }) {
               ? resolvedTotal
               : form.billPaymentStatus === 'Pending'
               ? 0
-              : Number(form.paidAmount) || 0,
+              : Math.min(resolvedTotal, Math.max(0, Number(form.paidAmount) || 0)),
           paymentStatus: form.billPaymentStatus,
           paymentMethod: form.paymentMethod,
           billImageUrl: form.billImageUrl,
           billImagePublicId: form.billImagePublicId,
         });
+
+        for (const it of form.billItems) {
+          if (it.mobileModel === 'Other (Custom Model)' && it.customModel?.trim()) {
+            await saveCustomCatalogItem('model', it.customModel.trim());
+          }
+          if (it.category === 'Other' && it.customCategory?.trim()) {
+            await saveCustomCatalogItem('vendor_cat', it.customCategory.trim());
+          }
+          if (it.variety?.startsWith('Other') && it.itemName?.trim()) {
+            await saveCustomCatalogItem(
+              it.category === 'Accessories' ? 'vendor_acc' : 'vendor_spare',
+              it.itemName.trim()
+            );
+          }
+        }
       }
 
       setModalVisible(false);
@@ -1070,7 +1086,7 @@ export default function VendorsScreen({ navigation }) {
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#0A192F' }}>
-                              {b.billId}{b.billNumber ? ` • Model: ${b.billNumber}` : ''}
+                              {b.billId}{b.billNumber ? ` • IMEI: ${b.billNumber}` : ''}
                             </Text>
                             <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: '#F59E0B' }}>
                               <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }}>
@@ -1114,10 +1130,10 @@ export default function VendorsScreen({ navigation }) {
                 <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Model Number"
+                      label="IMEI Number"
                       value={alterBillForm.billNumber || ''}
                       onChangeText={(v) => setAlterBillForm((prev) => ({ ...prev, billNumber: v }))}
-                      placeholder="e.g. SM-S928B / A2849"
+                      placeholder="e.g. 15-digit IMEI"
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -1782,10 +1798,10 @@ export default function VendorsScreen({ navigation }) {
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                   <View style={{ flex: 1 }}>
                     <InputField
-                      label="Model Number"
+                      label="IMEI Number"
                       value={form.billNumber}
                       onChangeText={(v) => setForm({ ...form, billNumber: v })}
-                      placeholder="e.g. SM-S928B / A2849"
+                      placeholder="e.g. 15-digit IMEI"
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -1816,12 +1832,18 @@ export default function VendorsScreen({ navigation }) {
                             Number(form.totalAmount) > 0
                               ? Number(form.totalAmount)
                               : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-                          setForm({
-                            ...form,
+                          setForm((prev) => ({
+                            ...prev,
                             billPaymentStatus: stKey,
                             paidAmount:
-                              stKey === 'Paid' ? String(billTot || 0) : stKey === 'Pending' ? '0' : form.paidAmount,
-                          });
+                              stKey === 'Paid'
+                                ? String(billTot || 0)
+                                : stKey === 'Pending'
+                                ? '0'
+                                : prev.paidAmount === '0' || prev.paidAmount === String(billTot)
+                                ? ''
+                                : prev.paidAmount,
+                          }));
                         }}
                         style={{
                           flex: 1,
@@ -1865,19 +1887,15 @@ export default function VendorsScreen({ navigation }) {
                       label="Paid Amount (₹)"
                       value={form.paidAmount}
                       onChangeText={(v) => {
-                        const num = Number(v) || 0;
-                        const billTot =
-                          Number(form.totalAmount) > 0
-                            ? Number(form.totalAmount)
-                            : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-                        setForm({
-                          ...form,
+                        setForm((prev) => ({
+                          ...prev,
                           paidAmount: v,
-                          billPaymentStatus:
-                            num <= 0 ? 'Pending' : billTot > 0 && num >= billTot ? 'Paid' : 'Partial',
-                        });
+                          ...(prev.billPaymentStatus === 'Pending' && Number(v) > 0
+                            ? { billPaymentStatus: 'Partial' }
+                            : {}),
+                        }));
                       }}
-                      placeholder="0"
+                      placeholder="Enter paid ₹"
                       keyboardType="numeric"
                     />
                   </View>

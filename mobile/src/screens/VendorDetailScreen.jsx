@@ -416,7 +416,7 @@ export default function VendorDetailScreen({ route }) {
                     {b.billNumber ? (
                       <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5 }}>
                         <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#3730A3' }}>
-                          Model: {b.billNumber}
+                          IMEI: {b.billNumber}
                         </Text>
                       </View>
                     ) : null}
@@ -673,10 +673,10 @@ export default function VendorDetailScreen({ route }) {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <InputField
-              label="Model Number"
+              label="IMEI Number"
               value={billForm.billNumber}
               onChangeText={(v) => setBillForm({ ...billForm, billNumber: v })}
-              placeholder="e.g. SM-S928B / A2849"
+              placeholder="e.g. 15-digit IMEI"
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -708,12 +708,18 @@ export default function VendorDetailScreen({ route }) {
                     Number(billForm.totalAmount) > 0
                       ? Number(billForm.totalAmount)
                       : billForm.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-                  setBillForm({
-                    ...billForm,
+                  setBillForm((prev) => ({
+                    ...prev,
                     billPaymentStatus: stKey,
                     paidAmount:
-                      stKey === 'Paid' ? String(billTot || 0) : stKey === 'Pending' ? '0' : billForm.paidAmount,
-                  });
+                      stKey === 'Paid'
+                        ? String(billTot || 0)
+                        : stKey === 'Pending'
+                        ? '0'
+                        : prev.paidAmount === '0' || prev.paidAmount === String(billTot)
+                        ? ''
+                        : prev.paidAmount,
+                  }));
                 }}
                 style={{
                   flex: 1,
@@ -751,18 +757,15 @@ export default function VendorDetailScreen({ route }) {
               label="Paid Amount (₹)"
               value={billForm.paidAmount}
               onChangeText={(v) => {
-                const num = Number(v) || 0;
-                const billTot =
-                  Number(billForm.totalAmount) > 0
-                    ? Number(billForm.totalAmount)
-                    : billForm.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-                setBillForm({
-                  ...billForm,
+                setBillForm((prev) => ({
+                  ...prev,
                   paidAmount: v,
-                  billPaymentStatus: num <= 0 ? 'Pending' : billTot > 0 && num >= billTot ? 'Paid' : 'Partial',
-                });
+                  ...(prev.billPaymentStatus === 'Pending' && Number(v) > 0
+                    ? { billPaymentStatus: 'Partial' }
+                    : {}),
+                }));
               }}
-              placeholder="0"
+              placeholder="Enter paid ₹"
               keyboardType="numeric"
             />
           </View>

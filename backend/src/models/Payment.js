@@ -19,7 +19,7 @@ const paymentSchema = new mongoose.Schema(
     },
     referenceType: {
       type: String,
-      enum: ['sale', 'repair', 'mobile_purchase', 'expense', 'customer_due', 'vendor_due', 'reversal'],
+      enum: ['sale', 'repair', 'mobile_purchase', 'expense', 'customer_due', 'vendor_due', 'vendor_bill', 'reversal'],
       required: true,
     },
     sale: {

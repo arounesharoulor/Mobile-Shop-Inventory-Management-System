@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DropdownSelect, InputField } from './UI';
-import { MOBILE_MODELS } from '../constants/mobileCatalog';
+import { MOBILE_MODELS, loadCustomCatalog } from '../constants/mobileCatalog';
 
 export const MATERIAL_CATEGORIES = [
   'Other',
@@ -22,6 +22,9 @@ export const ACCESSORY_VARIETIES = [
   'Power Banks',
   'Smart Watches',
   'Adapters',
+  'Software',
+  'FRP Unlock',
+  'Country / Carrier Unlock',
 ];
 
 export const SPARE_PART_VARIETIES = [
@@ -33,6 +36,9 @@ export const SPARE_PART_VARIETIES = [
   'Camera Module',
   'Back Glass / Housing',
   'Motherboard IC',
+  'Software',
+  'FRP Unlock',
+  'Country / Carrier Unlock',
 ];
 
 export const getVarietiesForCategory = (category) => {
@@ -57,6 +63,24 @@ export const createEmptyBillItem = (category = 'Spare Parts') => {
 };
 
 export default function VendorBillItemsForm({ items, onChangeItems }) {
+  const [customCatalog, setCustomCatalog] = useState({
+    models: [],
+    vendorCats: [],
+    vendorAcc: [],
+    vendorSpare: [],
+  });
+
+  useEffect(() => {
+    loadCustomCatalog().then((c) => setCustomCatalog(c));
+  }, [items.length]);
+
+  const categoryOptions = ['Other', ...customCatalog.vendorCats, 'Spare Parts', 'Accessories'];
+  const modelOptions = [
+    'Other (Custom Model)',
+    ...customCatalog.models,
+    ...MOBILE_MODELS.filter((m) => m !== 'Other (Custom Model)'),
+  ];
+
   const updateItem = (idx, patch) => {
     const next = items.map((it, i) => (i === idx ? { ...it, ...patch } : it));
     onChangeItems(next);
@@ -70,8 +94,6 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
     if (items.length <= 1) return;
     onChangeItems(items.filter((_, i) => i !== idx));
   };
-
-  const sum = items.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
 
   return (
     <View style={{ marginBottom: 10 }}>
@@ -126,7 +148,12 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
 
       {items.map((item, idx) => {
         const cat = item.category || 'Spare Parts';
-        const varietyOptions = getVarietiesForCategory(cat);
+        const baseVarieties = getVarietiesForCategory(cat);
+        const customVars = cat === 'Accessories' ? customCatalog.vendorAcc : cat === 'Spare Parts' ? customCatalog.vendorSpare : [];
+        const varietyOptions =
+          baseVarieties.length > 0
+            ? [baseVarieties[0], ...customVars, ...baseVarieties.slice(1)]
+            : [];
         const isOtherCategory = cat === 'Other';
         const isOtherVariety = !isOtherCategory && item.variety?.startsWith('Other');
         const isOtherModel = item.mobileModel === 'Other (Custom Model)';
@@ -167,7 +194,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
                 <DropdownSelect
                   label="Category"
                   value={cat}
-                  options={MATERIAL_CATEGORIES}
+                  options={categoryOptions}
                   onSelect={(val) => {
                     const nextVars = getVarietiesForCategory(val);
                     const firstVar = nextVars.find((v) => !v.startsWith('Other')) || nextVars[0] || '';
@@ -218,7 +245,7 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
                 <DropdownSelect
                   label="Mobile Model"
                   value={item.mobileModel}
-                  options={MOBILE_MODELS}
+                  options={modelOptions}
                   onSelect={(val) =>
                     updateItem(idx, {
                       mobileModel: val,
@@ -259,26 +286,6 @@ export default function VendorBillItemsForm({ items, onChangeItems }) {
           </View>
         );
       })}
-
-      {sum > 0 ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            backgroundColor: '#ECFDF5',
-            paddingHorizontal: 10,
-            paddingVertical: 7,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: '#A7F3D0',
-          }}
-        >
-          <Text style={{ fontSize: 11, fontWeight: '500', color: '#065F46' }}>
-            Total Materials Amount
-          </Text>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: '#059669' }}>₹{sum}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }

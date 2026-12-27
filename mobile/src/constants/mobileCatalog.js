@@ -91,27 +91,52 @@ export const MOBILE_PROBLEMS = [
 
 const CUSTOM_MODELS_KEY = 'erp_custom_mobile_models';
 const CUSTOM_PROBLEMS_KEY = 'erp_custom_mobile_problems';
+const CUSTOM_VENDOR_CATS_KEY = 'erp_custom_vendor_cats';
+const CUSTOM_VENDOR_ACC_KEY = 'erp_custom_vendor_acc';
+const CUSTOM_VENDOR_SPARE_KEY = 'erp_custom_vendor_spare';
 
 export const loadCustomCatalog = async () => {
   try {
-    const [mRaw, pRaw] = await Promise.all([
+    const [mRaw, pRaw, vcRaw, vaRaw, vsRaw] = await Promise.all([
       AsyncStorage.getItem(CUSTOM_MODELS_KEY),
       AsyncStorage.getItem(CUSTOM_PROBLEMS_KEY),
+      AsyncStorage.getItem(CUSTOM_VENDOR_CATS_KEY),
+      AsyncStorage.getItem(CUSTOM_VENDOR_ACC_KEY),
+      AsyncStorage.getItem(CUSTOM_VENDOR_SPARE_KEY),
     ]);
     return {
       models: mRaw ? JSON.parse(mRaw) : [],
       problems: pRaw ? JSON.parse(pRaw) : [],
+      vendorCats: vcRaw ? JSON.parse(vcRaw) : [],
+      vendorAcc: vaRaw ? JSON.parse(vaRaw) : [],
+      vendorSpare: vsRaw ? JSON.parse(vsRaw) : [],
     };
   } catch {
-    return { models: [], problems: [] };
+    return { models: [], problems: [], vendorCats: [], vendorAcc: [], vendorSpare: [] };
   }
 };
 
 export const saveCustomCatalogItem = async (type, value) => {
   const clean = String(value || '').trim();
-  if (!clean || clean === 'Other (Custom Model)' || clean === 'Other Problem') return [];
-  const key = type === 'model' ? CUSTOM_MODELS_KEY : CUSTOM_PROBLEMS_KEY;
-  const base = type === 'model' ? MOBILE_MODELS : MOBILE_PROBLEMS;
+  if (
+    !clean ||
+    clean === 'Other (Custom Model)' ||
+    clean === 'Other Problem' ||
+    clean === 'Other' ||
+    clean === 'Other Accessories' ||
+    clean === 'Other Spare Part'
+  ) {
+    return [];
+  }
+  const keyMap = {
+    model: CUSTOM_MODELS_KEY,
+    problem: CUSTOM_PROBLEMS_KEY,
+    vendor_cat: CUSTOM_VENDOR_CATS_KEY,
+    vendor_acc: CUSTOM_VENDOR_ACC_KEY,
+    vendor_spare: CUSTOM_VENDOR_SPARE_KEY,
+  };
+  const key = keyMap[type] || CUSTOM_PROBLEMS_KEY;
+  const base = type === 'model' ? MOBILE_MODELS : type === 'problem' ? MOBILE_PROBLEMS : [];
   if (base.includes(clean)) return [];
   try {
     const raw = await AsyncStorage.getItem(key);
