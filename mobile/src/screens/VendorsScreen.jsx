@@ -865,8 +865,8 @@ export default function VendorsScreen({ navigation }) {
                       {item.address ? ` • ${item.address}` : ''}
                     </Text>
                     {item.recentItemsSummary?.length > 0 ? (
-                      <Text style={{ fontSize: 10.5, fontWeight: '400', color: '#334155', marginTop: 2 }} numberOfLines={1}>
-                        {item.recentItemsSummary.join(', ')}
+                      <Text style={{ fontSize: 10.5, fontWeight: '500', color: '#334155', marginTop: 2 }} numberOfLines={2}>
+                        {item.recentItemsSummary[0]}
                       </Text>
                     ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
