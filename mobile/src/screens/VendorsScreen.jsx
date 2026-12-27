@@ -743,21 +743,17 @@ export default function VendorsScreen({ navigation }) {
 
                         <View style={{ flex: 2.3, minWidth: 240, paddingRight: 10 }}>
                           {item.recentItemsSummary?.length > 0 ? (
-                            item.recentItemsSummary.map((line, lIdx) => (
-                              <Text key={lIdx} style={{ fontSize: 11, fontWeight: '500', color: '#1E293B', marginBottom: 2 }}>
-                                • {line}
-                              </Text>
-                            ))
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#1E293B', marginBottom: 2 }}>
+                              • {item.recentItemsSummary[0]}
+                            </Text>
                           ) : (
                             <Text style={{ fontSize: 11, color: '#64748B' }}>-</Text>
                           )}
                           {item.returnedSummary?.length > 0 ? (
                             <View style={{ marginTop: 3, paddingTop: 3, borderTopWidth: 1, borderTopColor: '#FEE2E2' }}>
-                              {item.returnedSummary.map((rLine, rIdx) => (
-                                <Text key={rIdx} style={{ fontSize: 10.5, fontWeight: '600', color: '#DC2626', marginBottom: 1 }}>
-                                  ↩ Returned: {rLine}
-                                </Text>
-                              ))}
+                              <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#DC2626' }}>
+                                ↩ Returned: {item.returnedSummary[0]}
+                              </Text>
                             </View>
                           ) : null}
                         </View>

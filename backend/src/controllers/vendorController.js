@@ -547,6 +547,19 @@ const updateVendorBill = async (req, res, next) => {
       : paidAmount !== undefined && paidAmount !== ''
       ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
       : Math.min(netTotal, prevPaid);
+    if (!Array.isArray(paymentEntries) && paidAmount !== undefined && paidAmount !== '') {
+      cleanPayments =
+        resolvedPaid > 0
+          ? [
+              {
+                amount: resolvedPaid,
+                paymentDate: bill.billDate || new Date(),
+                paymentMethod: paymentMethod || bill.paymentMethod || 'Cash',
+                note: 'Updated payment',
+              },
+            ]
+          : [];
+    }
     const resolvedPending = Math.max(0, netTotal - resolvedPaid);
     const resolvedStatus = resolvedPending === 0 && netTotal > 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
 
