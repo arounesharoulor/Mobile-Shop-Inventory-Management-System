@@ -187,12 +187,22 @@ export default function VendorDetailScreen({ route }) {
         };
       });
 
+      if (billForm.billPaymentStatus === 'Partial' && resolvedPaid >= resolvedTotal) {
+        setSavingBill(false);
+        Alert.alert(
+          'Partial Amount Check',
+          `You selected Partial Paid, so Paid Amount must be less than Total Bill Amount (₹${resolvedTotal}).`
+        );
+        return;
+      }
+
       if (editingBillId) {
         await apiClient.put(`/vendors/${id}/bills/${editingBillId}`, {
           billNumber: billForm.billNumber.trim(),
           items: mappedItemsPayload,
           grossAmount: resolvedTotal,
           paidAmount: resolvedPaid,
+          paymentStatus: billForm.billPaymentStatus,
           paymentMethod: billForm.paymentMethod,
           billImageUrl: billForm.billImageUrl,
           billImagePublicId: billForm.billImagePublicId,

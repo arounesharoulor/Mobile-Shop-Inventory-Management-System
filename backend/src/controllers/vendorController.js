@@ -542,12 +542,18 @@ const updateVendorBill = async (req, res, next) => {
         }));
     }
     const paymentsSum = cleanPayments.reduce((s, pe) => s + (Number(pe.amount) || 0), 0);
-    const resolvedPaid = Array.isArray(paymentEntries)
+    const requestedStatus = req.body.paymentStatus;
+    let resolvedPaid = Array.isArray(paymentEntries)
       ? Math.min(netTotal, paymentsSum)
       : paidAmount !== undefined && paidAmount !== ''
       ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
       : Math.min(netTotal, prevPaid);
-    if (!Array.isArray(paymentEntries) && paidAmount !== undefined && paidAmount !== '') {
+    if (requestedStatus === 'Paid') {
+      resolvedPaid = netTotal;
+    } else if (requestedStatus === 'Pending') {
+      resolvedPaid = 0;
+    }
+    if (!Array.isArray(paymentEntries) && (paidAmount !== undefined || requestedStatus)) {
       cleanPayments =
         resolvedPaid > 0
           ? [
@@ -561,7 +567,14 @@ const updateVendorBill = async (req, res, next) => {
           : [];
     }
     const resolvedPending = Math.max(0, netTotal - resolvedPaid);
-    const resolvedStatus = resolvedPending === 0 && netTotal > 0 ? 'Paid' : resolvedPaid > 0 ? 'Partial' : 'Pending';
+    const resolvedStatus =
+      requestedStatus === 'Partial' && resolvedPending > 0
+        ? 'Partial'
+        : resolvedPending === 0 && netTotal > 0
+        ? 'Paid'
+        : resolvedPaid > 0
+        ? 'Partial'
+        : 'Pending';
 
     if (billNumber !== undefined) bill.billNumber = String(billNumber).trim();
     if (billDate) bill.billDate = new Date(billDate);
