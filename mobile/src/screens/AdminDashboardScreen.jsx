@@ -28,6 +28,7 @@ export default function AdminDashboardScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [chartTab, setChartTab] = useState('daily');
   const [heroSlide, setHeroSlide] = useState(0);
+  const [streamSlide, setStreamSlide] = useState(0);
   const slideFade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -282,14 +283,21 @@ export default function AdminDashboardScreen({ navigation }) {
           >
             <Text
               maxFontSizeMultiplier={1.15}
-              style={{ fontSize: 9.5, fontWeight: '700', color: '#C6A96B', letterSpacing: 0.7 }}
+              style={{
+                flex: 1,
+                marginRight: 6,
+                fontSize: isWeb ? 9.5 : 8.5,
+                fontWeight: '700',
+                color: '#C6A96B',
+                letterSpacing: isWeb ? 0.7 : 0.4,
+              }}
               numberOfLines={1}
             >
               {activeHeroSlide.tag}
             </Text>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: isWeb ? 6 : 4, flexShrink: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: isWeb ? 4 : 3, marginRight: isWeb ? 4 : 2 }}>
                 {heroSlides.map((_, idx) => {
                   const active = idx === heroSlide;
                   return (
@@ -297,8 +305,8 @@ export default function AdminDashboardScreen({ navigation }) {
                       key={idx}
                       onPress={() => setHeroSlide(idx)}
                       style={{
-                        width: active ? 18 : 6,
-                        height: 6,
+                        width: active ? (isWeb ? 18 : 12) : (isWeb ? 6 : 5),
+                        height: isWeb ? 6 : 5,
                         borderRadius: 3,
                         backgroundColor: active ? '#C6A96B' : 'rgba(234, 231, 223, 0.28)',
                       }}
@@ -309,8 +317,8 @@ export default function AdminDashboardScreen({ navigation }) {
               <TouchableOpacity
                 onPress={() => setHeroSlide((prev) => (prev + heroSlides.length - 1) % heroSlides.length)}
                 style={{
-                  width: 22,
-                  height: 22,
+                  width: isWeb ? 22 : 20,
+                  height: isWeb ? 22 : 20,
                   borderRadius: 6,
                   backgroundColor: '#172C48',
                   borderWidth: 1,
@@ -319,13 +327,13 @@ export default function AdminDashboardScreen({ navigation }) {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="chevron-back" size={12} color="#EAE7DF" />
+                <Ionicons name="chevron-back" size={11} color="#EAE7DF" />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
                 style={{
-                  width: 22,
-                  height: 22,
+                  width: isWeb ? 22 : 20,
+                  height: isWeb ? 22 : 20,
                   borderRadius: 6,
                   backgroundColor: '#172C48',
                   borderWidth: 1,
@@ -334,7 +342,7 @@ export default function AdminDashboardScreen({ navigation }) {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="chevron-forward" size={12} color="#EAE7DF" />
+                <Ionicons name="chevron-forward" size={11} color="#EAE7DF" />
               </TouchableOpacity>
             </View>
           </View>
@@ -343,11 +351,13 @@ export default function AdminDashboardScreen({ navigation }) {
           <Animated.View style={{ flexDirection: 'row', justifyContent: 'space-between', opacity: slideFade }}>
             {activeHeroSlide.items.map((item, idx) => (
               <React.Fragment key={item.label}>
-                {idx > 0 ? <View style={{ width: 1, backgroundColor: 'rgba(234, 231, 223, 0.14)', marginHorizontal: 8 }} /> : null}
+                {idx > 0 ? <View style={{ width: 1, backgroundColor: 'rgba(234, 231, 223, 0.14)', marginHorizontal: isWeb ? 8 : 5 }} /> : null}
                 <View style={{ flex: 1 }}>
                   <Text
                     maxFontSizeMultiplier={1.15}
-                    style={{ fontSize: 10, color: '#EAE7DF', opacity: 0.72, fontWeight: isWeb ? '600' : '500' }}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={{ fontSize: isWeb ? 10 : 8.5, color: '#EAE7DF', opacity: 0.72, fontWeight: isWeb ? '600' : '500' }}
                     numberOfLines={1}
                   >
                     {item.label}
@@ -397,12 +407,7 @@ export default function AdminDashboardScreen({ navigation }) {
             ))}
           </View>
         ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginTop: 12 }}
-            contentContainerStyle={{ gap: 8 }}
-          >
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
             {[
               { label: 'Stored Bills', icon: 'receipt-outline', bg: '#C6A96B', fg: '#0A192F', onPress: () => goToModule('Invoices') },
               { label: 'Customers', icon: 'people-outline', bg: '#172C48', fg: '#FFFFFF', onPress: () => goToModule('Customers') },
@@ -415,20 +420,20 @@ export default function AdminDashboardScreen({ navigation }) {
                 onPress={btn.onPress}
                 style={{
                   backgroundColor: btn.bg,
-                  paddingHorizontal: 11,
-                  paddingVertical: 7,
-                  borderRadius: 9,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 8,
                   flexDirection: 'row',
                   alignItems: 'center',
                 }}
               >
                 <Ionicons name={btn.icon} size={13} color={btn.fg} />
-                <Text style={{ color: btn.fg, fontSize: 11, fontWeight: '600', marginLeft: 5 }}>
+                <Text style={{ color: btn.fg, fontSize: 11, fontWeight: '700', marginLeft: 5 }}>
                   {btn.label}
                 </Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
         )}
       </View>
 
@@ -634,37 +639,163 @@ export default function AdminDashboardScreen({ navigation }) {
           })}
         </View>
 
-        {/* Stream Cards (3-col on Web, clean full-width rows on Mobile) */}
-        <View style={{ flexDirection: isWeb ? 'row' : 'column', gap: isWeb ? 10 : 8 }}>
-          {profitStreams.map((stream, idx) => {
-            const meta = [
-              { color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
-              { color: '#4F46E5', bg: '#EEF2FF', icon: 'phone-portrait-outline' },
-              { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
-            ][idx % 3];
-            const val = Number(stream.value || 0);
-            const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
-            const isLoss = val < 0;
-            const maxAbs = Math.max(1, ...profitStreams.map((s) => Math.abs(s.value || 0)));
-            const barWidthPct = Math.max(6, Math.round((Math.abs(val) / maxAbs) * 100));
+        {/* Stream Cards (3-col on Web, compact Carousel on Mobile) */}
+        {!isWeb ? (() => {
+          const activeIdx = streamSlide % profitStreams.length;
+          const stream = profitStreams[activeIdx];
+          const meta = [
+            { color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
+            { color: '#4F46E5', bg: '#EEF2FF', icon: 'phone-portrait-outline' },
+            { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
+          ][activeIdx % 3];
+          const val = Number(stream.value || 0);
+          const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
+          const isLoss = val < 0;
+          const maxAbs = Math.max(1, ...profitStreams.map((s) => Math.abs(s.value || 0)));
+          const barWidthPct = Math.max(6, Math.round((Math.abs(val) / maxAbs) * 100));
 
-            if (!isWeb) {
+          return (
+            <View
+              style={{
+                backgroundColor: '#F8FAFC',
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+                borderRadius: 12,
+                padding: 12,
+              }}
+            >
+              {/* Carousel Controls Row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B', letterSpacing: 0.5 }}>
+                  {`0${activeIdx + 1} / 0${profitStreams.length} • STREAM`}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginRight: 4 }}>
+                    {profitStreams.map((s, idx) => {
+                      const active = idx === activeIdx;
+                      return (
+                        <TouchableOpacity
+                          key={s.label}
+                          onPress={() => setStreamSlide(idx)}
+                          style={{
+                            width: active ? 14 : 5,
+                            height: 5,
+                            borderRadius: 3,
+                            backgroundColor: active ? '#0A192F' : '#CBD5E1',
+                          }}
+                        />
+                      );
+                    })}
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setStreamSlide((prev) => (prev + profitStreams.length - 1) % profitStreams.length)}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="chevron-back" size={12} color="#0F172A" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => setStreamSlide((prev) => (prev + 1) % profitStreams.length)}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1,
+                      borderColor: '#CBD5E1',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="chevron-forward" size={12} color="#0F172A" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Active Stream Slide */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
+                  <View
+                    style={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: 9,
+                      backgroundColor: isLoss ? '#FFF1F2' : meta.bg,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginRight: 10,
+                    }}
+                  >
+                    <Ionicons name={meta.icon} size={16} color={isLoss ? '#E11D48' : meta.color} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, color: '#0F172A', fontWeight: '700' }} numberOfLines={1}>
+                      {stream.label}
+                    </Text>
+                    <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }}>
+                      {isLoss ? 'Net loss in this vertical' : `${share}% of gross profit`}
+                    </Text>
+                  </View>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: isLoss ? '#E11D48' : '#0F172A' }}>
+                    {fmt(val)}
+                  </Text>
+                  <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, marginTop: 2 }}>
+                    <Text style={{ fontSize: 9, fontWeight: '700', color: isLoss ? '#E11D48' : meta.color }}>
+                      {isLoss ? 'LOSS' : `${share}%`}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={{ height: 5, backgroundColor: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
+                <View
+                  style={{
+                    width: `${barWidthPct}%`,
+                    height: '100%',
+                    borderRadius: 999,
+                    backgroundColor: isLoss ? '#FB7185' : meta.color,
+                  }}
+                />
+              </View>
+            </View>
+          );
+        })() : (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {profitStreams.map((stream, idx) => {
+              const meta = [
+                { color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
+                { color: '#4F46E5', bg: '#EEF2FF', icon: 'phone-portrait-outline' },
+                { color: '#059669', bg: '#ECFDF5', icon: 'construct-outline' },
+              ][idx % 3];
+              const val = Number(stream.value || 0);
+              const share = val > 0 ? Math.round((val / totalPositiveProfit) * 100) : 0;
+              const isLoss = val < 0;
+              const maxAbs = Math.max(1, ...profitStreams.map((s) => Math.abs(s.value || 0)));
+              const barWidthPct = Math.max(6, Math.round((Math.abs(val) / maxAbs) * 100));
+
               return (
                 <View
                   key={stream.label}
                   style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: '#F8FAFC',
+                    flex: 1,
+                    backgroundColor: '#FFFFFF',
                     borderWidth: 1,
                     borderColor: '#E2E8F0',
-                    borderRadius: 11,
-                    paddingHorizontal: 10,
-                    paddingVertical: 8,
+                    borderRadius: 14,
+                    padding: 14,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                     <View
                       style={{
                         width: 28,
@@ -673,90 +804,47 @@ export default function AdminDashboardScreen({ navigation }) {
                         backgroundColor: isLoss ? '#FFF1F2' : meta.bg,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        marginRight: 9,
                       }}
                     >
                       <Ionicons name={meta.icon} size={14} color={isLoss ? '#E11D48' : meta.color} />
                     </View>
-                    <Text style={{ fontSize: 12, color: '#334155', fontWeight: '600' }} numberOfLines={1}>
-                      {stream.label}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 }}>
+                    <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
                       <Text style={{ fontSize: 9.5, fontWeight: '700', color: isLoss ? '#E11D48' : meta.color }}>
                         {isLoss ? 'LOSS' : `${share}%`}
                       </Text>
                     </View>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: isLoss ? '#E11D48' : '#0F172A' }}>
-                      {fmt(val)}
-                    </Text>
+                  </View>
+                  <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }} numberOfLines={1}>
+                    {stream.label}
+                  </Text>
+                  <Text
+                    maxFontSizeMultiplier={1.1}
+                    style={{
+                      fontSize: 16,
+                      fontWeight: '800',
+                      color: isLoss ? '#E11D48' : '#0F172A',
+                      marginTop: 2,
+                      marginBottom: 8,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {fmt(val)}
+                  </Text>
+                  <View style={{ height: 4, backgroundColor: '#F1F5F9', borderRadius: 999, overflow: 'hidden' }}>
+                    <View
+                      style={{
+                        width: `${barWidthPct}%`,
+                        height: '100%',
+                        borderRadius: 999,
+                        backgroundColor: isLoss ? '#FB7185' : meta.color,
+                      }}
+                    />
                   </View>
                 </View>
               );
-            }
-
-            return (
-              <View
-                key={stream.label}
-                style={{
-                  flex: 1,
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 1,
-                  borderColor: '#E2E8F0',
-                  borderRadius: 14,
-                  padding: 14,
-                }}
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <View
-                    style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 8,
-                      backgroundColor: isLoss ? '#FFF1F2' : meta.bg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name={meta.icon} size={14} color={isLoss ? '#E11D48' : meta.color} />
-                  </View>
-                  <View style={{ backgroundColor: isLoss ? '#FFF1F2' : meta.bg, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 }}>
-                    <Text style={{ fontSize: 9.5, fontWeight: '700', color: isLoss ? '#E11D48' : meta.color }}>
-                      {isLoss ? 'LOSS' : `${share}%`}
-                    </Text>
-                  </View>
-                </View>
-                <Text maxFontSizeMultiplier={1.1} style={{ fontSize: 11, color: '#64748B', fontWeight: '500' }} numberOfLines={1}>
-                  {stream.label}
-                </Text>
-                <Text
-                  maxFontSizeMultiplier={1.1}
-                  style={{
-                    fontSize: 16,
-                    fontWeight: '800',
-                    color: isLoss ? '#E11D48' : '#0F172A',
-                    marginTop: 2,
-                    marginBottom: 8,
-                  }}
-                  numberOfLines={1}
-                >
-                  {fmt(val)}
-                </Text>
-                <View style={{ height: 4, backgroundColor: '#F1F5F9', borderRadius: 999, overflow: 'hidden' }}>
-                  <View
-                    style={{
-                      width: `${barWidthPct}%`,
-                      height: '100%',
-                      borderRadius: 999,
-                      backgroundColor: isLoss ? '#FB7185' : meta.color,
-                    }}
-                  />
-                </View>
-              </View>
-            );
-          })}
-        </View>
+            })}
+          </View>
+        )}
 
         {/* Gross vs Net Summary Footer */}
         <View
