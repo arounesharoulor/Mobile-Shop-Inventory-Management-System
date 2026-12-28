@@ -49,7 +49,9 @@ export default function AdminDashboardScreen({ navigation }) {
 
   const fetchDashboard = async () => {
     try {
-      const res = await apiClient.get('/dashboard/admin');
+      const res = await apiClient.get('/dashboard/admin', {
+        params: Platform.OS !== 'web' ? { includeMobileAdmin: 'true' } : {},
+      });
       setData(res.data.data);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -505,6 +507,7 @@ export default function AdminDashboardScreen({ navigation }) {
           contentContainerStyle={{ gap: 10 }}
         >
           {[
+            { title: 'Personal Expenses', value: fmt(kpis.personalExpensesTotal), color: '#7C3AED', bg: '#F3E8FF', icon: 'lock-closed-outline', onPress: () => goToModule('Expenses') },
             { title: 'Vendor Dues', value: fmt(kpis.vendorOutstandingPayments), color: '#D97706', bg: '#FFFBEB', icon: 'business-outline', onPress: () => goToModule('Vendors') },
             { title: 'Accessories Sold', value: String(kpis.totalAccessoriesSold || 0), color: '#0A192F', bg: '#F7F1E3', icon: 'headset-outline' },
             { title: 'Mobiles (Buy/Sell)', value: `${kpis.totalUsedMobilesPurchased || 0} / ${kpis.totalUsedMobilesSold || 0}`, color: '#059669', bg: '#ECFDF5', icon: 'phone-portrait-outline' },

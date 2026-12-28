@@ -19,6 +19,8 @@ const getAdminDashboard = async (req, res, next) => {
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
     const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
 
+    const includeMobileAdmin = req.query.includeMobileAdmin === 'true';
+
     const [
       completedSales,
       products,
@@ -26,6 +28,7 @@ const getAdminDashboard = async (req, res, next) => {
       purchases,
       repairs,
       expenses,
+      personalExpenses,
     ] = await Promise.all([
       Sale.find({ status: 'Completed' }).populate('items.product', 'category').populate('soldBy', 'name employeeId role'),
       Product.find({ isActive: true }),
@@ -33,6 +36,9 @@ const getAdminDashboard = async (req, res, next) => {
       MobilePurchase.find({}),
       RepairOrder.find({}).populate('createdBy', 'name employeeId role'),
       Expense.find({ isMobileAdminPrivate: { $ne: true }, category: { $ne: 'personal' } }),
+      includeMobileAdmin
+        ? Expense.find({ $or: [{ category: 'personal' }, { isMobileAdminPrivate: true }] })
+        : Promise.resolve([]),
     ]);
 
     // Today & Month sales (POS Sales + Customer Repair Service Revenue)
@@ -120,6 +126,9 @@ const getAdminDashboard = async (req, res, next) => {
       .reduce((sum, r) => sum + (r.totalRepairExpense || 0), 0);
 
     const totalBusinessExpenses = operatingExpenses + allRepairExpenses + allRecordedExpenses - operatingExpenses;
+    const personalExpensesTotal = includeMobileAdmin
+      ? personalExpenses.reduce((sum, e) => sum + (e.amount || 0), 0)
+      : 0;
 
     const grossProfit = Number((accessoriesGrossProfit + usedMobileProfit + customerRepairProfit).toFixed(2));
     const netProfit = Number((grossProfit - operatingExpenses).toFixed(2));
@@ -274,6 +283,7 @@ const getAdminDashboard = async (req, res, next) => {
           pendingRepairOrders,
           totalInventoryValue: Number(totalInventoryValue.toFixed(2)),
           totalBusinessExpenses: Number(totalBusinessExpenses.toFixed(2)),
+          personalExpensesTotal: Number(personalExpensesTotal.toFixed(2)),
           grossProfit,
           netProfit,
           pendingCustomerPayments: Number(pendingCustomerPayments.toFixed(2)),
