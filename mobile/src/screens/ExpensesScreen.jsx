@@ -86,7 +86,8 @@ export default function ExpensesScreen() {
         amount: Number(form.amount),
         paymentMethod: form.paymentMethod,
         description: form.description.trim(),
-        isMobileAdminPrivate: Platform.OS !== 'web' && isAdmin,
+        isMobileAdminPrivate:
+          Platform.OS !== 'web' && isAdmin && (form.category === 'personal' || form.category === 'other'),
       });
       setModalVisible(false);
       setForm({
@@ -452,7 +453,7 @@ export default function ExpensesScreen() {
           Category
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-          {EXPENSE_CATEGORIES.map((c) => (
+          {EXPENSE_CATEGORIES.filter((c) => c.key !== 'personal' || (Platform.OS !== 'web' && isAdmin)).map((c) => (
             <TouchableOpacity
               key={c.key}
               onPress={() => {

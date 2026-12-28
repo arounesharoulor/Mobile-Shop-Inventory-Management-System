@@ -13,6 +13,7 @@ const EXPENSE_CATEGORIES = [
   'cleaning_maintenance',
   'employee_salary',
   'used_mobile_purchase',
+  'personal',
   'other',
 ];
 

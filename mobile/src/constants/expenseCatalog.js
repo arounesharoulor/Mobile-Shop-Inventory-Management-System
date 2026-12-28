@@ -9,6 +9,7 @@ export const EXPENSE_CATEGORIES = [
   { key: 'rent', label: 'Shop Rent', icon: 'business-outline', color: '#7E22CE', bg: '#F3E8FF' },
   { key: 'cleaning_maintenance', label: 'Cleaning', icon: 'sparkles-outline', color: '#059669', bg: '#ECFDF5' },
   { key: 'employee_salary', label: 'Staff Salary', icon: 'people-outline', color: '#4F46E5', bg: '#EEF2FF' },
+  { key: 'personal', label: 'Personal (Mobile Only)', icon: 'lock-closed-outline', color: '#7C3AED', bg: '#F3E8FF' },
   { key: 'other', label: 'Other', icon: 'receipt-outline', color: '#334155', bg: '#F1F5F9' },
 ];
 
@@ -112,6 +113,16 @@ export const CATEGORY_CONFIG = {
     paidToLabel: 'Staff Name (Optional)',
     paidToPlaceholder: 'e.g. Staff Member Name',
     notesPlaceholder: 'e.g. Salary period or advance deduction note...',
+  },
+  personal: {
+    presets: ['Personal Payout', 'Given to Friend / Family', 'Personal Spend', 'Cash Out'],
+    titleLabel: 'Personal Expense / Payout Title',
+    titlePlaceholder: 'e.g. Given to Ravi, Personal Spend',
+    qtyLabel: 'Quantity / Note',
+    qtyPlaceholder: 'e.g. 1',
+    paidToLabel: 'Given To / Paid To',
+    paidToPlaceholder: 'e.g. Person name',
+    notesPlaceholder: 'Private note (only visible in Admin mobile app)...',
   },
   other: {
     presets: ['Given to Person / Friend', 'Admin Cash Out', 'Misc Expense', 'Customer Hospitality', 'Emergency Purchase'],

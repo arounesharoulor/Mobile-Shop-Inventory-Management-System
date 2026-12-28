@@ -15,6 +15,7 @@ const getExpenses = async (req, res, next) => {
     const filter = { ...dateFilter };
     if (req.query.includeMobileAdmin !== 'true') {
       filter.isMobileAdminPrivate = { $ne: true };
+      filter.category = { $ne: 'personal' };
     }
     if (category) filter.category = category;
     if (search) {
@@ -76,6 +77,7 @@ const createExpense = async (req, res, next) => {
     const paid = paidAmount !== undefined ? Number(paidAmount) : totalAmt;
     const status = paid >= totalAmt ? 'Paid' : paid > 0 ? 'Partial' : 'Pending';
 
+    const isPrivateMobileAdmin = Boolean(isMobileAdminPrivate) || category === 'personal';
     const expense = await Expense.create({
       expenseDate: expenseDate || Date.now(),
       category,
@@ -88,11 +90,11 @@ const createExpense = async (req, res, next) => {
       paymentMethod,
       paymentStatus: status,
       vendor: vendor || undefined,
-      isMobileAdminPrivate: Boolean(isMobileAdminPrivate),
+      isMobileAdminPrivate: isPrivateMobileAdmin,
       recordedBy: req.user._id,
     });
 
-    if (paid > 0 && !isMobileAdminPrivate) {
+    if (paid > 0 && !isPrivateMobileAdmin) {
       await Payment.create({
         direction: 'outbound',
         referenceType: 'expense',

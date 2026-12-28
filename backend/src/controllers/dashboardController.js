@@ -32,7 +32,7 @@ const getAdminDashboard = async (req, res, next) => {
       UsedMobile.find({}),
       MobilePurchase.find({}),
       RepairOrder.find({}).populate('createdBy', 'name employeeId role'),
-      Expense.find({ isMobileAdminPrivate: { $ne: true } }),
+      Expense.find({ isMobileAdminPrivate: { $ne: true }, category: { $ne: 'personal' } }),
     ]);
 
     // Today & Month sales (POS Sales + Customer Repair Service Revenue)

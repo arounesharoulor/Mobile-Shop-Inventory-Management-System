@@ -171,7 +171,7 @@ const buildReportData = async (type, query) => {
 
     case 'expenses': {
       const dateFilter = getDateRangeFilter(query, 'expenseDate');
-      const rows = await Expense.find({ ...dateFilter, isMobileAdminPrivate: { $ne: true } }).sort({ expenseDate: -1 });
+      const rows = await Expense.find({ ...dateFilter, isMobileAdminPrivate: { $ne: true }, category: { $ne: 'personal' } }).sort({ expenseDate: -1 });
       return {
         title: 'Expense Report',
         columns: ['Expense ID', 'Date', 'Category', 'Title', 'Amount', 'Paid', 'Status'],
@@ -196,7 +196,7 @@ const buildReportData = async (type, query) => {
       const [sales, repairs, expenses] = await Promise.all([
         Sale.find({ status: 'Completed', ...saleDateFilter }).populate('customer', 'fullName phone'),
         RepairOrder.find({ status: { $ne: 'Cancelled' }, ...repairDateFilter }).populate('customer', 'fullName phone'),
-        Expense.find({ ...expDateFilter, isMobileAdminPrivate: { $ne: true } }),
+        Expense.find({ ...expDateFilter, isMobileAdminPrivate: { $ne: true }, category: { $ne: 'personal' } }),
       ]);
 
       let accRev = 0;
