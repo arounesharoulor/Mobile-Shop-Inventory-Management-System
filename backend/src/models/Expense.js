@@ -84,6 +84,10 @@ const expenseSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'MobilePurchase',
     },
+    isMobileAdminPrivate: {
+      type: Boolean,
+      default: false,
+    },
     recordedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

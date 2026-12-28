@@ -13,6 +13,9 @@ const getExpenses = async (req, res, next) => {
     const dateFilter = getDateRangeFilter(req.query, 'expenseDate');
 
     const filter = { ...dateFilter };
+    if (req.query.includeMobileAdmin !== 'true') {
+      filter.isMobileAdminPrivate = { $ne: true };
+    }
     if (category) filter.category = category;
     if (search) {
       filter.$or = [
@@ -59,6 +62,7 @@ const createExpense = async (req, res, next) => {
       paymentMethod = 'Cash',
       expenseDate,
       vendor,
+      isMobileAdminPrivate = false,
     } = req.body;
 
     if (!category || !title || amount === undefined) {
@@ -84,10 +88,11 @@ const createExpense = async (req, res, next) => {
       paymentMethod,
       paymentStatus: status,
       vendor: vendor || undefined,
+      isMobileAdminPrivate: Boolean(isMobileAdminPrivate),
       recordedBy: req.user._id,
     });
 
-    if (paid > 0) {
+    if (paid > 0 && !isMobileAdminPrivate) {
       await Payment.create({
         direction: 'outbound',
         referenceType: 'expense',

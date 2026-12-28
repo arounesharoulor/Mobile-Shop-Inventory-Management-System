@@ -50,7 +50,13 @@ export default function ExpensesScreen() {
 
   const loadExpenses = async () => {
     try {
-      const res = await apiClient.get('/expenses', { params: { search, limit: 100 } });
+      const res = await apiClient.get('/expenses', {
+        params: {
+          search,
+          limit: 100,
+          includeMobileAdmin: Platform.OS !== 'web' && isAdmin ? 'true' : 'false',
+        },
+      });
       setExpenses(res.data.data || []);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
@@ -80,6 +86,7 @@ export default function ExpensesScreen() {
         amount: Number(form.amount),
         paymentMethod: form.paymentMethod,
         description: form.description.trim(),
+        isMobileAdminPrivate: Platform.OS !== 'web' && isAdmin,
       });
       setModalVisible(false);
       setForm({
