@@ -165,10 +165,10 @@ export default function VendorDetailScreen({ route }) {
         itemCats.length > 1 ? 'Parts & Accessories' : itemCats[0] || 'Accessories';
 
       const resolvedPaid =
-        billForm.billPaymentStatus === 'Paid'
-          ? resolvedTotal
-          : billForm.billPaymentStatus === 'Pending'
+        billForm.billPaymentStatus === 'Pending'
           ? 0
+          : billForm.billPaymentStatus === 'Paid'
+          ? Math.max(resolvedTotal, Number(billForm.paidAmount) || 0)
           : Number(billForm.paidAmount) || 0;
       const mappedItemsPayload = billForm.billItems.map((it) => {
         const chosenModel =
@@ -816,7 +816,11 @@ export default function VendorDetailScreen({ route }) {
             Number(billForm.totalAmount) > 0
               ? Number(billForm.totalAmount)
               : billForm.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-          const prevPendingDue = !editingBillId ? Number(financials?.totalBillPending || 0) : 0;
+          const prevPendingDue = editingBillId
+            ? bills
+                .filter((b) => b._id !== editingBillId)
+                .reduce((sum, b) => sum + (Number(b.pendingAmount) || 0), 0)
+            : Number(financials?.totalBillPending || 0);
           const mergedPayable = prevPendingDue + newBillTot;
           const enteredPaid =
             billForm.billPaymentStatus === 'Pending'
@@ -825,16 +829,21 @@ export default function VendorDetailScreen({ route }) {
               ? Math.max(newBillTot, Number(billForm.paidAmount) || 0)
               : Math.max(0, Number(billForm.paidAmount) || 0);
           const remainingDue = Math.max(0, mergedPayable - enteredPaid);
+          const otherBillsPaid = editingBillId
+            ? bills
+                .filter((b) => b._id !== editingBillId)
+                .reduce((sum, b) => sum + (Number(b.paidAmount) || 0), 0)
+            : Number(financials?.totalBillPaid || 0);
           const overallStatusAfter =
             remainingDue <= 0 && mergedPayable > 0
               ? 'Paid'
-              : enteredPaid > 0 || (financials?.totalBillPaid || 0) > 0
+              : enteredPaid > 0 || otherBillsPaid > 0
               ? 'Partial'
               : 'Pending';
 
           return (
             <View style={{ backgroundColor: '#0A192F', borderRadius: 12, padding: 11, marginBottom: 10 }}>
-              {!editingBillId && prevPendingDue > 0 ? (
+              {prevPendingDue > 0 ? (
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                   {newBillTot > 0 ? (
                     <TouchableOpacity
@@ -848,7 +857,7 @@ export default function VendorDetailScreen({ route }) {
                       style={{ backgroundColor: '#172C48', borderWidth: 1, borderColor: '#C6A96B', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}
                     >
                       <Text style={{ fontSize: 10, fontWeight: '700', color: '#C6A96B' }}>
-                        Pay New Bill (₹{newBillTot})
+                        Pay This Bill (₹{newBillTot})
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -869,52 +878,35 @@ export default function VendorDetailScreen({ route }) {
                 </View>
               ) : null}
 
-              {!editingBillId ? (
-                <>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#FDE68A' }}>Previous Pending Due</Text>
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FDE68A' }}>₹{prevPendingDue}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>+ Newly Bought Bill</Text>
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>+₹{newBillTot}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#C6A96B' }}>= Merged Total (Due + New Bill)</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#C6A96B' }}>₹{mergedPayable}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: '#6EE7B7' }}>- Paid Now</Text>
-                    <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#34D399' }}>-₹{enteredPaid}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 2 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Remaining Due Balance</Text>
-                      <StatusBadge status={overallStatusAfter} />
-                    </View>
-                    <Text style={{ fontSize: 14, fontWeight: '800', color: remainingDue > 0 ? '#FB7185' : '#34D399' }}>
-                      ₹{remainingDue}
-                    </Text>
-                  </View>
-                </>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                    <Text style={{ fontSize: 9.5, color: '#94A3B8', fontWeight: '600' }}>Bill Total</Text>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF', marginTop: 1 }}>₹{newBillTot}</Text>
-                  </View>
-                  <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                    <Text style={{ fontSize: 9.5, color: '#6EE7B7', fontWeight: '600' }}>Paid</Text>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#34D399', marginTop: 1 }}>₹{Math.min(newBillTot, enteredPaid)}</Text>
-                  </View>
-                  <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                    <Text style={{ fontSize: 9.5, color: Math.max(0, newBillTot - enteredPaid) > 0 ? '#FCA5A5' : '#6EE7B7', fontWeight: '600' }}>Bill Due</Text>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: Math.max(0, newBillTot - enteredPaid) > 0 ? '#FB7185' : '#34D399', marginTop: 1 }}>
-                      ₹{Math.max(0, newBillTot - enteredPaid)}
-                    </Text>
-                  </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#FDE68A' }}>
+                  {editingBillId ? 'Other Pending Bills Due' : 'Previous Pending Due'}
+                </Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FDE68A' }}>₹{prevPendingDue}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>
+                  {editingBillId ? '+ This Bill Amount' : '+ Newly Bought Bill'}
+                </Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#FFFFFF' }}>+₹{newBillTot}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#C6A96B' }}>= Merged Total (Due + Bill)</Text>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#C6A96B' }}>₹{mergedPayable}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={{ fontSize: 11, fontWeight: '600', color: '#6EE7B7' }}>- Paid Amount</Text>
+                <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#34D399' }}>-₹{enteredPaid}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 6, marginTop: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>Remaining Due Balance</Text>
+                  <StatusBadge status={overallStatusAfter} />
                 </View>
-              )}
+                <Text style={{ fontSize: 14, fontWeight: '800', color: remainingDue > 0 ? '#FB7185' : '#34D399' }}>
+                  ₹{remainingDue}
+                </Text>
+              </View>
             </View>
           );
         })()}

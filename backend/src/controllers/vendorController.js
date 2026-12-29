@@ -292,6 +292,52 @@ const getVendorById = async (req, res, next) => {
 // @desc    Upload a material/parts/accessories purchase bill for a vendor
 // @route   POST /api/vendors/:id/bills
 // @access  Admin
+const applyExcessPaymentToOlderBills = async ({
+  vendorId,
+  excludeBillId,
+  excessAmount,
+  paymentDate,
+  paymentMethod,
+  sourceBillId,
+}) => {
+  let remainingExcess = excessAmount;
+  const olderPendingBills = await VendorBill.find({
+    vendor: vendorId,
+    _id: { $ne: excludeBillId },
+    pendingAmount: { $gt: 0 },
+  }).sort({ billDate: 1, createdAt: 1 });
+
+  for (const oldBill of olderPendingBills) {
+    if (remainingExcess <= 0) break;
+    const applyAmt = Math.min(oldBill.pendingAmount || 0, remainingExcess);
+    if (applyAmt <= 0) continue;
+    oldBill.paidAmount = (oldBill.paidAmount || 0) + applyAmt;
+    oldBill.pendingAmount = Math.max(0, (oldBill.totalAmount || 0) - oldBill.paidAmount);
+    oldBill.paymentStatus =
+      oldBill.pendingAmount === 0 && (oldBill.totalAmount || 0) > 0
+        ? 'Paid'
+        : oldBill.paidAmount > 0
+        ? 'Partial'
+        : 'Pending';
+    oldBill.paymentEntries = Array.isArray(oldBill.paymentEntries) ? oldBill.paymentEntries : [];
+    oldBill.paymentEntries.push({
+      amount: applyAmt,
+      paymentDate,
+      paymentMethod,
+      note: `Settled with bill ${sourceBillId}`,
+    });
+    await oldBill.save();
+
+    if (oldBill.expense) {
+      await Expense.findByIdAndUpdate(oldBill.expense, {
+        paidAmount: oldBill.paidAmount,
+        paymentStatus: oldBill.paymentStatus,
+      });
+    }
+    remainingExcess -= applyAmt;
+  }
+};
+
 const uploadVendorBill = async (req, res, next) => {
   try {
     const vendor = await Vendor.findById(req.params.id);
@@ -426,42 +472,14 @@ const uploadVendorBill = async (req, res, next) => {
     });
 
     if (excessTowardsOldDue > 0) {
-      let remainingExcess = excessTowardsOldDue;
-      const olderPendingBills = await VendorBill.find({
-        vendor: vendor._id,
-        _id: { $ne: bill._id },
-        pendingAmount: { $gt: 0 },
-      }).sort({ billDate: 1, createdAt: 1 });
-
-      for (const oldBill of olderPendingBills) {
-        if (remainingExcess <= 0) break;
-        const applyAmt = Math.min(oldBill.pendingAmount || 0, remainingExcess);
-        if (applyAmt <= 0) continue;
-        oldBill.paidAmount = (oldBill.paidAmount || 0) + applyAmt;
-        oldBill.pendingAmount = Math.max(0, (oldBill.totalAmount || 0) - oldBill.paidAmount);
-        oldBill.paymentStatus =
-          oldBill.pendingAmount === 0 && (oldBill.totalAmount || 0) > 0
-            ? 'Paid'
-            : oldBill.paidAmount > 0
-            ? 'Partial'
-            : 'Pending';
-        oldBill.paymentEntries = Array.isArray(oldBill.paymentEntries) ? oldBill.paymentEntries : [];
-        oldBill.paymentEntries.push({
-          amount: applyAmt,
-          paymentDate: billDate ? new Date(billDate) : new Date(),
-          paymentMethod,
-          note: `Settled with bill ${bill.billId}`,
-        });
-        await oldBill.save();
-
-        if (oldBill.expense) {
-          await Expense.findByIdAndUpdate(oldBill.expense, {
-            paidAmount: oldBill.paidAmount,
-            paymentStatus: oldBill.paymentStatus,
-          });
-        }
-        remainingExcess -= applyAmt;
-      }
+      await applyExcessPaymentToOlderBills({
+        vendorId: vendor._id,
+        excludeBillId: bill._id,
+        excessAmount: excessTowardsOldDue,
+        paymentDate: billDate ? new Date(billDate) : new Date(),
+        paymentMethod,
+        sourceBillId: bill.billId,
+      });
     }
 
     await logActivity({
@@ -584,16 +602,22 @@ const updateVendorBill = async (req, res, next) => {
     }
     const paymentsSum = cleanPayments.reduce((s, pe) => s + (Number(pe.amount) || 0), 0);
     const requestedStatus = req.body.paymentStatus;
+    const rawPaidInput =
+      paidAmount !== undefined && paidAmount !== '' ? Math.max(0, Number(paidAmount) || 0) : 0;
     let resolvedPaid = Array.isArray(paymentEntries)
       ? Math.min(netTotal, paymentsSum)
       : paidAmount !== undefined && paidAmount !== ''
-      ? Math.min(netTotal, Math.max(0, Number(paidAmount) || 0))
+      ? Math.min(netTotal, rawPaidInput)
       : Math.min(netTotal, prevPaid);
     if (requestedStatus === 'Paid') {
       resolvedPaid = netTotal;
     } else if (requestedStatus === 'Pending') {
       resolvedPaid = 0;
     }
+    const excessTowardsOldDue =
+      !Array.isArray(paymentEntries) && requestedStatus !== 'Pending'
+        ? Math.max(0, rawPaidInput - netTotal)
+        : 0;
     if (!Array.isArray(paymentEntries) && (paidAmount !== undefined || requestedStatus)) {
       cleanPayments =
         resolvedPaid > 0
@@ -633,6 +657,17 @@ const updateVendorBill = async (req, res, next) => {
     bill.pendingAmount = resolvedPending;
     bill.paymentStatus = resolvedStatus;
     await bill.save();
+
+    if (excessTowardsOldDue > 0) {
+      await applyExcessPaymentToOlderBills({
+        vendorId: vendor._id,
+        excludeBillId: bill._id,
+        excessAmount: excessTowardsOldDue,
+        paymentDate: billDate ? new Date(billDate) : new Date(),
+        paymentMethod: paymentMethod || bill.paymentMethod || 'Cash',
+        sourceBillId: bill.billId,
+      });
+    }
 
     if (resolvedPaid > prevPaid && vendor) {
       await Payment.create({
