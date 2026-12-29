@@ -364,14 +364,16 @@ const uploadVendorBill = async (req, res, next) => {
       (variety ? `${variety} (${resolvedCategory})` : '');
 
     const requestedPaidStatus = req.body.paymentStatus;
-    const paidNum =
-      requestedPaidStatus === 'Paid'
-        ? totalNum
-        : requestedPaidStatus === 'Pending'
+    const rawPaidInput =
+      paidAmount !== undefined && paidAmount !== '' ? Math.max(0, Number(paidAmount) || 0) : 0;
+    const rawPaid =
+      requestedPaidStatus === 'Pending'
         ? 0
-        : paidAmount !== undefined && paidAmount !== ''
-        ? Math.min(totalNum, Math.max(0, Number(paidAmount) || 0))
-        : 0;
+        : requestedPaidStatus === 'Paid'
+        ? Math.max(totalNum, rawPaidInput)
+        : rawPaidInput;
+    const paidNum = Math.min(totalNum, rawPaid);
+    const excessTowardsOldDue = Math.max(0, rawPaid - totalNum);
     const pendingNum = Math.max(0, totalNum - paidNum);
     const paymentStatus = pendingNum === 0 && totalNum > 0 ? 'Paid' : paidNum > 0 ? 'Partial' : 'Pending';
 
@@ -422,6 +424,45 @@ const uploadVendorBill = async (req, res, next) => {
       expense: expense._id,
       uploadedBy: req.user._id,
     });
+
+    if (excessTowardsOldDue > 0) {
+      let remainingExcess = excessTowardsOldDue;
+      const olderPendingBills = await VendorBill.find({
+        vendor: vendor._id,
+        _id: { $ne: bill._id },
+        pendingAmount: { $gt: 0 },
+      }).sort({ billDate: 1, createdAt: 1 });
+
+      for (const oldBill of olderPendingBills) {
+        if (remainingExcess <= 0) break;
+        const applyAmt = Math.min(oldBill.pendingAmount || 0, remainingExcess);
+        if (applyAmt <= 0) continue;
+        oldBill.paidAmount = (oldBill.paidAmount || 0) + applyAmt;
+        oldBill.pendingAmount = Math.max(0, (oldBill.totalAmount || 0) - oldBill.paidAmount);
+        oldBill.paymentStatus =
+          oldBill.pendingAmount === 0 && (oldBill.totalAmount || 0) > 0
+            ? 'Paid'
+            : oldBill.paidAmount > 0
+            ? 'Partial'
+            : 'Pending';
+        oldBill.paymentEntries = Array.isArray(oldBill.paymentEntries) ? oldBill.paymentEntries : [];
+        oldBill.paymentEntries.push({
+          amount: applyAmt,
+          paymentDate: billDate ? new Date(billDate) : new Date(),
+          paymentMethod,
+          note: `Settled with bill ${bill.billId}`,
+        });
+        await oldBill.save();
+
+        if (oldBill.expense) {
+          await Expense.findByIdAndUpdate(oldBill.expense, {
+            paidAmount: oldBill.paidAmount,
+            paymentStatus: oldBill.paymentStatus,
+          });
+        }
+        remainingExcess -= applyAmt;
+      }
+    }
 
     await logActivity({
       action: 'UPLOAD_VENDOR_BILL',
