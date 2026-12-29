@@ -64,6 +64,16 @@ export default function InventoryScreen({ navigation, route }) {
   const [restockModal, setRestockModal] = useState(null);
   const [restockQty, setRestockQty] = useState('5');
   const [restockNotes, setRestockNotes] = useState('');
+  const [editProductModal, setEditProductModal] = useState(null);
+  const [editProductForm, setEditProductForm] = useState({
+    name: '',
+    category: '',
+    brand: '',
+    compatibleModel: '',
+    purchasePrice: '',
+    sellingPrice: '',
+    minimumStockLevel: '',
+  });
 
   React.useEffect(() => {
     if (route?.params?.openAddModal) {
@@ -245,6 +255,53 @@ export default function InventoryScreen({ navigation, route }) {
     setRestockModal(item);
     setRestockQty('5');
     setRestockNotes('');
+  };
+
+  const handleOpenEditProduct = (item) => {
+    setEditProductModal(item);
+    setEditProductForm({
+      name: item.name || '',
+      category: item.category || '',
+      brand: item.brand || '',
+      compatibleModel: item.compatibleModel || '',
+      purchasePrice: item.purchasePrice !== undefined ? String(item.purchasePrice) : '',
+      sellingPrice: item.sellingPrice !== undefined ? String(item.sellingPrice) : '',
+      minimumStockLevel: item.minimumStockLevel !== undefined ? String(item.minimumStockLevel) : '5',
+    });
+  };
+
+  const handleSaveEditProduct = async () => {
+    if (!editProductModal?._id) return;
+    if (!editProductForm.name.trim()) {
+      Alert.alert('Validation', 'Accessory name is required.');
+      return;
+    }
+    if (!editProductForm.sellingPrice || Number(editProductForm.sellingPrice) < 0) {
+      Alert.alert('Validation', 'Please enter a valid selling price.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        name: editProductForm.name.trim(),
+        category: editProductForm.category.trim() || editProductModal.category,
+        brand: editProductForm.brand.trim(),
+        compatibleModel: editProductForm.compatibleModel.trim(),
+        sellingPrice: Number(editProductForm.sellingPrice),
+        minimumStockLevel: Number(editProductForm.minimumStockLevel) || 5,
+      };
+      if (isAdmin && editProductForm.purchasePrice !== '') {
+        payload.purchasePrice = Number(editProductForm.purchasePrice) || 0;
+      }
+      await apiClient.put(`/products/${editProductModal._id}`, payload);
+      setEditProductModal(null);
+      loadData();
+      Alert.alert('Saved', `${payload.name} updated successfully.`);
+    } catch (err) {
+      Alert.alert('Error', extractErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleConfirmRestock = async () => {
@@ -667,18 +724,37 @@ export default function InventoryScreen({ navigation, route }) {
                         </View>
                       </View>
 
-                      <Text
-                        style={{
-                          fontSize: Platform.OS === 'web' ? 12.5 : 11.5,
-                          fontWeight: '700',
-                          color: '#0A192F',
-                          textTransform: 'capitalize',
-                          letterSpacing: -0.2,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {item.name}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontSize: Platform.OS === 'web' ? 12.5 : 11.5,
+                            fontWeight: '700',
+                            color: '#0A192F',
+                            textTransform: 'capitalize',
+                            letterSpacing: -0.2,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {item.name}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => handleOpenEditProduct(item)}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: 6,
+                            backgroundColor: '#F7F1E3',
+                            borderWidth: 1,
+                            borderColor: '#E5D5B0',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Ionicons name="create-outline" size={12} color="#0A192F" />
+                        </TouchableOpacity>
+                      </View>
                       <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }} numberOfLines={1}>
                         {item.compatibleModel ? `Fits: ${item.compatibleModel}` : `SKU: ${item.sku}`}
                       </Text>
@@ -1281,6 +1357,82 @@ export default function InventoryScreen({ navigation, route }) {
           title="Update Stock"
           icon="checkmark-circle-outline"
           onPress={handleConfirmRestock}
+          loading={saving}
+        />
+      </AppModal>
+
+      {/* Edit Saved Accessory Modal */}
+      <AppModal
+        visible={Boolean(editProductModal)}
+        onClose={() => setEditProductModal(null)}
+        title="Edit Accessory"
+        icon="create-outline"
+      >
+        <InputField
+          label="Accessory Name"
+          value={editProductForm.name}
+          onChangeText={(t) => setEditProductForm((p) => ({ ...p, name: t }))}
+          placeholder="e.g. Type-C Fast Cable"
+          required
+        />
+        <InputField
+          label="Category"
+          value={editProductForm.category}
+          onChangeText={(t) => setEditProductForm((p) => ({ ...p, category: t }))}
+          placeholder="e.g. Chargers & Cables"
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Brand"
+              value={editProductForm.brand}
+              onChangeText={(t) => setEditProductForm((p) => ({ ...p, brand: t }))}
+              placeholder="e.g. Samsung"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Fits Model"
+              value={editProductForm.compatibleModel}
+              onChangeText={(t) => setEditProductForm((p) => ({ ...p, compatibleModel: t }))}
+              placeholder="e.g. iPhone 15"
+            />
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Sell Price (₹)"
+              value={editProductForm.sellingPrice}
+              onChangeText={(t) => setEditProductForm((p) => ({ ...p, sellingPrice: t }))}
+              keyboardType="numeric"
+              placeholder="250"
+              required
+            />
+          </View>
+          {isAdmin ? (
+            <View style={{ flex: 1 }}>
+              <InputField
+                label="Buy Price (₹)"
+                value={editProductForm.purchasePrice}
+                onChangeText={(t) => setEditProductForm((p) => ({ ...p, purchasePrice: t }))}
+                keyboardType="numeric"
+                placeholder="150"
+              />
+            </View>
+          ) : null}
+        </View>
+        <InputField
+          label="Low Stock Alert Qty"
+          value={editProductForm.minimumStockLevel}
+          onChangeText={(t) => setEditProductForm((p) => ({ ...p, minimumStockLevel: t }))}
+          keyboardType="numeric"
+          placeholder="5"
+        />
+        <PrimaryButton
+          title="Save Changes"
+          icon="checkmark-circle-outline"
+          onPress={handleSaveEditProduct}
           loading={saving}
         />
       </AppModal>

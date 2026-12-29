@@ -275,19 +275,23 @@ const updateProduct = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    const fields = [
-      'name',
-      'category',
-      'brand',
-      'sku',
-      'purchasePrice',
-      'sellingPrice',
-      'minimumStockLevel',
-      'supplier',
-      'vendor',
-      'image',
-      'isActive',
-    ];
+    const isAdmin = req.user.role === 'admin';
+    const fields = isAdmin
+      ? [
+          'name',
+          'category',
+          'brand',
+          'compatibleModel',
+          'sku',
+          'purchasePrice',
+          'sellingPrice',
+          'minimumStockLevel',
+          'supplier',
+          'vendor',
+          'image',
+          'isActive',
+        ]
+      : ['name', 'category', 'brand', 'compatibleModel', 'sellingPrice', 'minimumStockLevel'];
     fields.forEach((f) => {
       if (req.body[f] !== undefined) product[f] = req.body[f];
     });

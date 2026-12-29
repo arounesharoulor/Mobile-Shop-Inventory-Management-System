@@ -17,7 +17,7 @@ router.route('/').get(employeeOrAdmin, getProducts).post(employeeOrAdmin, create
 router
   .route('/:id')
   .get(employeeOrAdmin, getProductById)
-  .put(adminOnly, updateProduct)
+  .put(employeeOrAdmin, updateProduct)
   .delete(adminOnly, deleteProduct);
 
 module.exports = router;
