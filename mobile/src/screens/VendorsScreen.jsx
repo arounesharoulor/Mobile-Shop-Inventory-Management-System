@@ -617,173 +617,187 @@ export default function VendorsScreen({ navigation }) {
             />
           ) : (
             <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator>
-              <View
-                style={{
-                  width: '100%',
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: '#CBD5E1',
-                  overflow: 'hidden',
-                }}
-              >
+              <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: '100%' }}>
                 <View
                   style={{
-                    flexDirection: 'row',
-                    backgroundColor: '#0A192F',
-                    paddingVertical: 10,
-                    paddingHorizontal: 12,
-                    alignItems: 'center',
+                    width: '100%',
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: '#CBD5E1',
+                    overflow: 'hidden',
                   }}
                 >
-                  <Text style={{ width: 96, color: '#C6A96B', fontSize: 11, fontWeight: '700' }}>
-                    Date
-                  </Text>
-                  <Text style={{ flex: 1.25, color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingRight: 6 }}>
-                    Vendor
-                  </Text>
-                  <Text style={{ flex: 1.65, color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingRight: 8 }}>
-                    Last Material
-                  </Text>
-                  <Text style={{ width: 44, color: '#FFFFFF', fontSize: 11, fontWeight: '700', textAlign: 'center' }}>
-                    Bills
-                  </Text>
-                  <Text style={{ flex: 0.95, color: '#C6A96B', fontSize: 11, fontWeight: '700', textAlign: 'right', paddingRight: 8 }}>
-                    Total / Net
-                  </Text>
-                  <Text style={{ flex: 1.1, color: '#FFFFFF', fontSize: 11, fontWeight: '700', textAlign: 'right', paddingRight: 8 }}>
-                    Paid / Due Balance
-                  </Text>
-                  <Text style={{ width: 138, color: '#FFFFFF', fontSize: 11, fontWeight: '700', textAlign: 'right' }}>
-                    Actions
-                  </Text>
-                </View>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      backgroundColor: '#0A192F',
+                      paddingVertical: 11,
+                      paddingHorizontal: 14,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ width: 146, color: '#C6A96B', fontSize: 11.5, fontWeight: '700', paddingRight: 12 }}>
+                      Date
+                    </Text>
+                    <Text style={{ flex: 1.5, minWidth: 165, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>
+                      Vendor
+                    </Text>
+                    <Text style={{ flex: 2.1, minWidth: 210, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' }}>
+                      Materials Bought & Returned
+                    </Text>
+                    <Text style={{ width: 65, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', textAlign: 'center' }}>
+                      Bills
+                    </Text>
+                    <Text style={{ width: 95, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}>
+                      Gross (₹)
+                    </Text>
+                    <Text style={{ width: 100, color: '#FCA5A5', fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}>
+                      Returned (₹)
+                    </Text>
+                    <Text style={{ width: 105, color: '#C6A96B', fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}>
+                      Net Total (₹)
+                    </Text>
+                    <Text style={{ width: 105, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}>
+                      Paid / Due
+                    </Text>
+                    <Text style={{ width: 95, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', textAlign: 'center' }}>
+                      Status
+                    </Text>
+                    <Text style={{ width: 165, color: '#FFFFFF', fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}>
+                      Actions
+                    </Text>
+                  </View>
 
-                {filteredVendors.map((item, idx) => {
-                  const gross = item.grossBillAmount ?? (item.totalBillAmount || 0) + (item.returnedBillAmount || 0);
-                  const ret = item.returnedBillAmount || 0;
-                  const net = item.totalBillAmount || 0;
-                  const paid = item.paidBillAmount || 0;
-                  const due = item.pendingBillAmount || 0;
-                  const itemDateLabel = fmtVendorDate(item.latestBillDate || item.createdAt);
-                  const prevDateLabel =
-                    idx > 0
-                      ? fmtVendorDate(filteredVendors[idx - 1].latestBillDate || filteredVendors[idx - 1].createdAt)
-                      : null;
-                  const showDateGroup = itemDateLabel !== prevDateLabel;
-                  return (
-                    <React.Fragment key={item._id}>
-                      {showDateGroup ? (
-                        <View
-                          style={{
-                            backgroundColor: '#F1F5F9',
-                            paddingVertical: 5,
-                            paddingHorizontal: 12,
-                            borderTopWidth: idx === 0 ? 0 : 1,
-                            borderTopColor: '#CBD5E1',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: 6,
-                          }}
-                        >
-                          <Ionicons name="calendar-outline" size={12} color="#0A192F" />
-                          <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#0A192F' }}>
-                            {itemDateLabel}
-                          </Text>
-                        </View>
-                      ) : null}
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => navigation.navigate('VendorDetail', { id: item._id })}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          paddingVertical: 10,
-                          paddingHorizontal: 12,
-                          backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
-                          borderTopWidth: 1,
-                          borderTopColor: '#E2E8F0',
-                        }}
-                      >
-                        <View style={{ width: 96, paddingRight: 6, alignItems: 'flex-start' }}>
+                  {filteredVendors.map((item, idx) => {
+                    const gross = item.grossBillAmount ?? (item.totalBillAmount || 0) + (item.returnedBillAmount || 0);
+                    const ret = item.returnedBillAmount || 0;
+                    const net = item.totalBillAmount || 0;
+                    const paid = item.paidBillAmount || 0;
+                    const due = item.pendingBillAmount || 0;
+                    const itemDateLabel = fmtVendorDate(item.latestBillDate || item.createdAt);
+                    const prevDateLabel =
+                      idx > 0
+                        ? fmtVendorDate(filteredVendors[idx - 1].latestBillDate || filteredVendors[idx - 1].createdAt)
+                        : null;
+                    const showDateGroup = itemDateLabel !== prevDateLabel;
+                    return (
+                      <React.Fragment key={item._id}>
+                        {showDateGroup ? (
                           <View
                             style={{
-                              backgroundColor: '#FEF3C7',
-                              borderWidth: 1,
-                              borderColor: '#F59E0B',
-                              paddingHorizontal: 6,
-                              paddingVertical: 2.5,
-                              borderRadius: 6,
+                              backgroundColor: '#F1F5F9',
+                              paddingVertical: 6,
+                              paddingHorizontal: 14,
+                              borderTopWidth: idx === 0 ? 0 : 1,
+                              borderTopColor: '#CBD5E1',
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 6,
                             }}
                           >
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }} numberOfLines={1}>
+                            <Ionicons name="calendar-outline" size={13} color="#0A192F" />
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#0A192F' }}>
                               {itemDateLabel}
                             </Text>
                           </View>
-                        </View>
-
-                        <View style={{ flex: 1.25, paddingRight: 6 }}>
-                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#0A192F' }} numberOfLines={1}>
+                        ) : null}
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          onPress={() => navigation.navigate('VendorDetail', { id: item._id })}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            paddingVertical: 11,
+                            paddingHorizontal: 14,
+                            backgroundColor: idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
+                            borderTopWidth: 1,
+                            borderTopColor: '#E2E8F0',
+                          }}
+                        >
+                          <View style={{ width: 146, flexShrink: 0, paddingRight: 12, alignItems: 'flex-start' }}>
+                            <View
+                              style={{
+                                backgroundColor: '#FEF3C7',
+                                borderWidth: 1,
+                                borderColor: '#F59E0B',
+                                paddingHorizontal: 7,
+                                paddingVertical: 3,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#92400E' }}>
+                                {itemDateLabel}
+                              </Text>
+                            </View>
+                          </View>
+                        <View style={{ flex: 1.5, minWidth: 165, paddingRight: 8 }}>
+                          <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0A192F' }} numberOfLines={1}>
                             {item.fullName}
                           </Text>
-                          <Text style={{ fontSize: 10.5, fontWeight: '500', color: '#475569', marginTop: 1 }} numberOfLines={1}>
+                          <Text style={{ fontSize: 11, fontWeight: '500', color: '#334155', marginTop: 2 }} numberOfLines={1}>
                             {item.phone}
                             {item.address ? ` • ${item.address}` : ''}
                           </Text>
                         </View>
 
-                        <View style={{ flex: 1.65, paddingRight: 8 }}>
+                        <View style={{ flex: 2.3, minWidth: 240, paddingRight: 10 }}>
                           {item.recentItemsSummary?.length > 0 ? (
-                            <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#1E293B' }} numberOfLines={2}>
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#1E293B', marginBottom: 2 }}>
                               • {item.recentItemsSummary[0]}
                             </Text>
                           ) : (
-                            <Text style={{ fontSize: 10.5, color: '#64748B' }}>-</Text>
+                            <Text style={{ fontSize: 11, color: '#64748B' }}>-</Text>
                           )}
                           {item.returnedSummary?.length > 0 ? (
-                            <Text style={{ fontSize: 10, fontWeight: '600', color: '#DC2626', marginTop: 2 }} numberOfLines={1}>
-                              ↩ {item.returnedSummary[0]}
-                            </Text>
+                            <View style={{ marginTop: 3, paddingTop: 3, borderTopWidth: 1, borderTopColor: '#FEE2E2' }}>
+                              <Text style={{ fontSize: 10.5, fontWeight: '600', color: '#DC2626' }}>
+                                ↩ Returned: {item.returnedSummary[0]}
+                              </Text>
+                            </View>
                           ) : null}
                         </View>
 
-                        <View style={{ width: 44, alignItems: 'center' }}>
-                          <View style={{ backgroundColor: '#F7F1E3', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 6 }}>
+                        <View style={{ width: 65, alignItems: 'center' }}>
+                          <View style={{ backgroundColor: '#F7F1E3', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
                             <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#172C48' }}>
                               {item.billCount || 0}
                             </Text>
                           </View>
                         </View>
 
-                        <View style={{ flex: 0.95, alignItems: 'flex-end', paddingRight: 8 }}>
-                          <Text style={{ fontSize: 12, fontWeight: '800', color: '#0A192F' }}>
-                            ₹{net}
-                          </Text>
-                          {ret > 0 ? (
-                            <Text style={{ fontSize: 9.5, fontWeight: '600', color: '#DC2626' }}>
-                              Gross ₹{gross} (-₹{ret})
-                            </Text>
+                        <Text style={{ width: 95, fontSize: 12, fontWeight: '600', color: '#334155', textAlign: 'right' }}>
+                          ₹{gross}
+                        </Text>
+
+                        <Text
+                          style={{
+                            width: 100,
+                            fontSize: 12,
+                            fontWeight: '700',
+                            color: ret > 0 ? '#DC2626' : '#64748B',
+                            textAlign: 'right',
+                          }}
+                        >
+                          {ret > 0 ? `-₹${ret}` : '₹0'}
+                        </Text>
+
+                        <Text style={{ width: 105, fontSize: 12.5, fontWeight: '800', color: '#0A192F', textAlign: 'right' }}>
+                          ₹{net}
+                        </Text>
+
+                        <View style={{ width: 105, alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>₹{paid}</Text>
+                          {due > 0 ? (
+                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#DC2626' }}>Due: ₹{due}</Text>
                           ) : null}
                         </View>
 
-                        <View style={{ flex: 1.1, alignItems: 'flex-end', paddingRight: 8 }}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
-                            Paid: ₹{paid}
-                          </Text>
-                          {due > 0 ? (
-                            <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 5, marginTop: 2 }}>
-                              <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#DC2626' }}>
-                                Due: ₹{due}
-                              </Text>
-                            </View>
-                          ) : (
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669', marginTop: 1 }}>
-                              Due: ₹0 (Settled)
-                            </Text>
-                          )}
+                        <View style={{ width: 95, alignItems: 'center' }}>
+                          <StatusBadge status={item.verificationStatus} />
                         </View>
 
-                        <View style={{ width: 138, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 5 }}>
+                        <View style={{ width: 165, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
                           <TouchableOpacity
                             onPress={(e) => {
                               e?.stopPropagation?.();
@@ -791,23 +805,23 @@ export default function VendorsScreen({ navigation }) {
                             }}
                             style={{
                               backgroundColor: '#FEF3C7',
-                              paddingHorizontal: 7,
-                              paddingVertical: 4,
-                              borderRadius: 6,
+                              paddingHorizontal: 8,
+                              paddingVertical: 5,
+                              borderRadius: 7,
                               borderWidth: 1,
                               borderColor: '#F59E0B',
                             }}
                           >
-                            <Text style={{ fontSize: 10, fontWeight: '700', color: '#92400E' }}>Return / Alter</Text>
+                            <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#92400E' }}>Return / Alter</Text>
                           </TouchableOpacity>
                           <TouchableOpacity
                             onPress={(e) => {
                               e?.stopPropagation?.();
                               openEdit(item, 'edit_vendor');
                             }}
-                            style={{ padding: 3 }}
+                            style={{ padding: 4 }}
                           >
-                            <Ionicons name="create-outline" size={15} color="#0A192F" />
+                            <Ionicons name="create-outline" size={16} color="#0A192F" />
                           </TouchableOpacity>
                           {isAdmin ? (
                             <TouchableOpacity
@@ -815,17 +829,18 @@ export default function VendorsScreen({ navigation }) {
                                 e?.stopPropagation?.();
                                 handleDelete(item);
                               }}
-                              style={{ padding: 3 }}
+                              style={{ padding: 4 }}
                             >
-                              <Ionicons name="trash-outline" size={15} color="#E11D48" />
+                              <Ionicons name="trash-outline" size={16} color="#E11D48" />
                             </TouchableOpacity>
                           ) : null}
                         </View>
                       </TouchableOpacity>
-                    </React.Fragment>
-                  );
-                })}
-              </View>
+                      </React.Fragment>
+                    );
+                  })}
+                </View>
+              </ScrollView>
             </ScrollView>
           )
         ) : (
@@ -868,23 +883,10 @@ export default function VendorsScreen({ navigation }) {
                         </Text>
                       </View>
                       {isAdmin && (item.totalBillAmount > 0 || item.returnedBillAmount > 0) ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F172A' }}>
-                            Total: ₹{item.totalBillAmount}
-                          </Text>
-                          <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#059669' }}>
-                            Paid: ₹{item.paidBillAmount || 0}
-                          </Text>
-                          <Text
-                            style={{
-                              fontSize: 10.5,
-                              fontWeight: '700',
-                              color: (item.pendingBillAmount || 0) > 0 ? '#DC2626' : '#059669',
-                            }}
-                          >
-                            Due: ₹{item.pendingBillAmount || 0}
-                          </Text>
-                        </View>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#0F172A' }}>
+                          Net: ₹{item.totalBillAmount}
+                          {item.returnedBillAmount > 0 ? ` (-₹${item.returnedBillAmount} ret)` : ''}
+                        </Text>
                       ) : null}
                     </View>
                   </View>
@@ -1881,21 +1883,12 @@ export default function VendorsScreen({ navigation }) {
                       label="Paid Amount (₹)"
                       value={form.paidAmount}
                       onChangeText={(v) => {
-                        const billTot =
-                          Number(form.totalAmount) > 0
-                            ? Number(form.totalAmount)
-                            : form.billItems.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
-                        const entered = Number(v) || 0;
-                        const nextStatus =
-                          entered <= 0
-                            ? 'Pending'
-                            : billTot > 0 && entered >= billTot
-                            ? 'Paid'
-                            : 'Partial';
                         setForm((prev) => ({
                           ...prev,
                           paidAmount: v,
-                          billPaymentStatus: nextStatus,
+                          ...(prev.billPaymentStatus === 'Pending' && Number(v) > 0
+                            ? { billPaymentStatus: 'Partial' }
+                            : {}),
                         }));
                       }}
                       placeholder="Enter paid ₹"
@@ -1912,7 +1905,7 @@ export default function VendorsScreen({ navigation }) {
                   </View>
                 </View>
 
-                {(() => {
+                {selectedVendorObj ? (() => {
                   const newBillTot =
                     Number(form.totalAmount) > 0
                       ? Number(form.totalAmount)
@@ -1922,51 +1915,32 @@ export default function VendorsScreen({ navigation }) {
                       ? newBillTot
                       : form.billPaymentStatus === 'Pending'
                       ? 0
-                      : Math.min(newBillTot, Math.max(0, Number(form.paidAmount) || 0));
-                  const thisBillDue = Math.max(0, newBillTot - newBillPaid);
-                  const prevOldBal = selectedVendorObj?.pendingBillAmount || 0;
-                  const newCombinedBal = prevOldBal + thisBillDue;
+                      : Math.min(newBillTot, Number(form.paidAmount) || 0);
+                  const prevOldBal = selectedVendorObj.pendingBillAmount || 0;
+                  const newCombinedBal = prevOldBal + Math.max(0, newBillTot - newBillPaid);
                   return (
                     <View style={{ backgroundColor: '#0A192F', borderRadius: 10, padding: 10, marginBottom: 10 }}>
-                      <View style={{ flexDirection: 'row', gap: 6, marginBottom: selectedVendorObj ? 8 : 0 }}>
-                        <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                          <Text style={{ fontSize: 9.5, color: '#94A3B8', fontWeight: '600' }}>Total Bill</Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFFFFF', marginTop: 1 }}>
-                            ₹{newBillTot}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                          <Text style={{ fontSize: 9.5, color: '#6EE7B7', fontWeight: '600' }}>Paid Now</Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#34D399', marginTop: 1 }}>
-                            ₹{newBillPaid}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1, backgroundColor: '#172C48', borderRadius: 8, padding: 7 }}>
-                          <Text style={{ fontSize: 9.5, color: thisBillDue > 0 ? '#FCA5A5' : '#6EE7B7', fontWeight: '600' }}>
-                            Due Balance
-                          </Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: thisBillDue > 0 ? '#FB7185' : '#34D399', marginTop: 1 }}>
-                            ₹{thisBillDue}
-                          </Text>
-                        </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#FDE68A' }}>Previous Old Balance</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FDE68A' }}>₹{prevOldBal}</Text>
                       </View>
-                      {selectedVendorObj ? (
-                        <>
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
-                            <Text style={{ fontSize: 11, fontWeight: '600', color: '#FDE68A' }}>Previous Old Balance</Text>
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#FDE68A' }}>₹{prevOldBal}</Text>
-                          </View>
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 5, marginTop: 3 }}>
-                            <Text style={{ fontSize: 12, fontWeight: '800', color: '#C6A96B' }}>New Total Vendor Due Balance</Text>
-                            <Text style={{ fontSize: 13, fontWeight: '800', color: newCombinedBal > 0 ? '#FB7185' : '#34D399' }}>
-                              ₹{newCombinedBal}
-                            </Text>
-                          </View>
-                        </>
-                      ) : null}
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#E2E8F0' }}>+ New Bill Amount</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>+₹{newBillTot}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#6EE7B7' }}>- Paid Now</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#34D399' }}>-₹{newBillPaid}</Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#334155', paddingTop: 5, marginTop: 3 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#C6A96B' }}>New Total Vendor Balance</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: newCombinedBal > 0 ? '#FB7185' : '#34D399' }}>
+                          ₹{newCombinedBal}
+                        </Text>
+                      </View>
                     </View>
                   );
-                })()}
+                })() : null}
 
                 <TouchableOpacity
                   onPress={handlePickBill}

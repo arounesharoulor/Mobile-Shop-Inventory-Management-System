@@ -263,10 +263,10 @@ export default function CustomersScreen({ navigation }) {
       form.saleMobileModel === 'Other (Custom Model)'
         ? form.saleCustomModel.trim()
         : form.saleMobileModel;
-    if (form.includeUsedMobile && !editingUsedMobileId && (!chosenSaleModel || !form.salePurchaseAmount)) {
+    if (form.includeUsedMobile && !editingUsedMobileId && !chosenSaleModel) {
       Alert.alert(
         'Used Mobile Details Required',
-        'Please select Mobile Model and enter Purchase Cost (or turn off Used Mobile for Resale).'
+        'Please select Mobile Model (or turn off Used Mobile for Resale).'
       );
       return;
     }
@@ -391,7 +391,7 @@ export default function CustomersScreen({ navigation }) {
             storage: form.saleStorage.trim(),
             aadharNumber: form.saleAadharNumber.trim(),
             devicePassword: form.saleDevicePassword.trim(),
-            purchaseAmount: Number(form.salePurchaseAmount),
+            purchaseAmount: Number(form.salePurchaseAmount) || 0,
             needsRepair,
             defectDescription: chosenSaleProblem || 'Used mobile repair before resale',
             ownershipChecklist: {
@@ -1324,11 +1324,11 @@ export default function CustomersScreen({ navigation }) {
               ) : null}
               {!editingUsedMobileId || isAdmin ? (
                 <InputField
-                  label="Purchase Cost (₹)"
+                  label="Purchase Cost (₹) (Optional)"
                   value={form.salePurchaseAmount}
                   onChangeText={(v) => setForm({ ...form, salePurchaseAmount: v })}
                   keyboardType="numeric"
-                  required={!editingUsedMobileId}
+                  placeholder="Enter purchase cost (optional)"
                 />
               ) : null}
             </>

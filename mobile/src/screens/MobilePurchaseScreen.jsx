@@ -29,6 +29,8 @@ export default function MobilePurchaseScreen() {
   const { isAdmin } = useAuth();
   const [purchases, setPurchases] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [sellerType, setSellerType] = useState('customer');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -37,6 +39,9 @@ export default function MobilePurchaseScreen() {
 
   const [form, setForm] = useState({
     vendor: '',
+    sellerCustomer: '',
+    customerName: '',
+    customerPhone: '',
     brand: '',
     model: '',
     imei: '',
@@ -67,12 +72,14 @@ export default function MobilePurchaseScreen() {
 
   const loadData = async () => {
     try {
-      const [pRes, vRes] = await Promise.all([
+      const [pRes, vRes, cRes] = await Promise.all([
         apiClient.get('/mobile-purchases', { params: { search, limit: 50 } }),
         apiClient.get('/vendors', { params: { limit: 100 } }),
+        apiClient.get('/customers', { params: { limit: 100 } }),
       ]);
       setPurchases(pRes.data.data || []);
       setVendors(vRes.data.data || []);
+      setCustomers(cRes.data.data || []);
     } catch (err) {
       Alert.alert('Error', extractErrorMessage(err));
     } finally {
@@ -107,17 +114,38 @@ export default function MobilePurchaseScreen() {
   };
 
   const handleSave = async () => {
-    if (!form.vendor || !form.brand || !form.model || !form.imei || !form.aadharNumber.trim() || !form.purchaseAmount) {
-      Alert.alert('Validation', 'Vendor, brand, model, IMEI, Aadhar Card Number, and purchase amount are required.');
+    const hasSeller =
+      sellerType === 'vendor'
+        ? Boolean(form.vendor)
+        : Boolean(form.sellerCustomer || (form.customerName.trim() && form.customerPhone.trim()));
+    if (!hasSeller || !form.brand || !form.model || !form.aadharNumber.trim()) {
+      Alert.alert(
+        'Validation',
+        sellerType === 'vendor'
+          ? 'Vendor, brand, model, and Aadhar Card Number are required.'
+          : 'Customer (existing or name & phone), brand, model, and Aadhar Card Number are required.'
+      );
       return;
     }
     setSaving(true);
     try {
-      await apiClient.post('/mobile-purchases', {
+      let resolvedCustomerId = form.sellerCustomer;
+      if (sellerType === 'customer' && !resolvedCustomerId) {
+        const custRes = await apiClient.post('/customers', {
+          fullName: form.customerName.trim(),
+          phone: form.customerPhone.trim(),
+        });
+        resolvedCustomerId = custRes.data.data._id;
+      }
+
+      const payload = {
         ...form,
-        purchaseAmount: Number(form.purchaseAmount),
+        vendor: sellerType === 'vendor' ? form.vendor : undefined,
+        sellerCustomer: sellerType === 'customer' ? resolvedCustomerId : undefined,
+        purchaseAmount: Number(form.purchaseAmount) || 0,
         expectedSellingPrice: Number(form.expectedSellingPrice) || 0,
-      });
+      };
+      await apiClient.post('/mobile-purchases', payload);
       setModalVisible(false);
       setImeiStatus(null);
       loadData();
@@ -181,7 +209,7 @@ export default function MobilePurchaseScreen() {
                       IMEI: {item.imei} • {item.storage || '-'}
                     </Text>
                     <Text className="text-[11px] text-slate-400 mt-0.5">
-                      Vendor: {item.vendor?.fullName || '-'} • By: {item.registeredBy?.name || '-'}
+                      Seller: {item.vendor?.fullName || item.sellerCustomer?.fullName || '-'} • By: {item.registeredBy?.name || '-'}
                     </Text>
                   </View>
                   <StatusBadge status={item.usedMobile?.status || item.paymentStatus} />
@@ -203,28 +231,114 @@ export default function MobilePurchaseScreen() {
       </View>
 
       <AppModal visible={modalVisible} onClose={() => setModalVisible(false)} title="Register Used Mobile Purchase">
-              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Select Vendor *</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-                {vendors.map((v) => (
+              <Text className="text-xs font-semibold text-slate-700 mb-1.5">Seller Type</Text>
+              <View className="flex-row gap-2 mb-3">
+                {[
+                  ['customer', 'Customer (Walk-in / Saved)'],
+                  ['vendor', 'Vendor'],
+                ].map(([key, label]) => (
                   <TouchableOpacity
-                    key={v._id}
-                    onPress={() => setForm({ ...form, vendor: v._id })}
-                    className={`mr-2 px-3 py-2 rounded-xl border ${
-                      form.vendor === v._id
-                        ? 'bg-blue-600 border-blue-600'
-                        : 'bg-white border-slate-200'
+                    key={key}
+                    onPress={() => setSellerType(key)}
+                    className={`flex-1 py-2 rounded-xl border items-center ${
+                      sellerType === key ? 'bg-slate-900 border-slate-900' : 'bg-white border-slate-200'
                     }`}
                   >
-                    <Text
-                      className={`text-xs font-semibold ${
-                        form.vendor === v._id ? 'text-white' : 'text-slate-700'
-                      }`}
-                    >
-                      {v.fullName}
+                    <Text className={`text-xs font-semibold ${sellerType === key ? 'text-white' : 'text-slate-700'}`}>
+                      {label}
                     </Text>
                   </TouchableOpacity>
                 ))}
-              </ScrollView>
+              </View>
+
+              {sellerType === 'vendor' ? (
+                <>
+                  <Text className="text-xs font-semibold text-slate-700 mb-1.5">Select Vendor *</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+                    {vendors.map((v) => (
+                      <TouchableOpacity
+                        key={v._id}
+                        onPress={() => setForm({ ...form, vendor: v._id })}
+                        className={`mr-2 px-3 py-2 rounded-xl border ${
+                          form.vendor === v._id
+                            ? 'bg-blue-600 border-blue-600'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <Text
+                          className={`text-xs font-semibold ${
+                            form.vendor === v._id ? 'text-white' : 'text-slate-700'
+                          }`}
+                        >
+                          {v.fullName}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </>
+              ) : (
+                <>
+                  {customers.length > 0 ? (
+                    <>
+                      <Text className="text-xs font-semibold text-slate-700 mb-1.5">Select Saved Customer (or enter new below)</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+                        <TouchableOpacity
+                          onPress={() => setForm({ ...form, sellerCustomer: '' })}
+                          className={`mr-2 px-3 py-2 rounded-xl border ${
+                            !form.sellerCustomer ? 'bg-slate-900 border-slate-900' : 'bg-white border-slate-200'
+                          }`}
+                        >
+                          <Text className={`text-xs font-semibold ${!form.sellerCustomer ? 'text-white' : 'text-slate-700'}`}>
+                            + New Customer
+                          </Text>
+                        </TouchableOpacity>
+                        {customers.map((c) => (
+                          <TouchableOpacity
+                            key={c._id}
+                            onPress={() => setForm({ ...form, sellerCustomer: c._id })}
+                            className={`mr-2 px-3 py-2 rounded-xl border ${
+                              form.sellerCustomer === c._id
+                                ? 'bg-blue-600 border-blue-600'
+                                : 'bg-white border-slate-200'
+                            }`}
+                          >
+                            <Text
+                              className={`text-xs font-semibold ${
+                                form.sellerCustomer === c._id ? 'text-white' : 'text-slate-700'
+                              }`}
+                            >
+                              {c.fullName}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </ScrollView>
+                    </>
+                  ) : null}
+                  {!form.sellerCustomer ? (
+                    <View className="flex-row gap-2">
+                      <View className="flex-1">
+                        <InputField
+                          label="Customer Name"
+                          value={form.customerName}
+                          onChangeText={(v) => setForm({ ...form, customerName: v })}
+                          placeholder="Full name"
+                          required
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <InputField
+                          label="Phone Number"
+                          value={form.customerPhone}
+                          onChangeText={(v) => setForm({ ...form, customerPhone: v })}
+                          placeholder="10-digit mobile"
+                          keyboardType="phone-pad"
+                          required
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                </>
+              )}
 
               <View className="flex-row gap-2">
                 <View className="flex-1">
@@ -250,7 +364,7 @@ export default function MobilePurchaseScreen() {
               <View className="flex-row items-end gap-2">
                 <View className="flex-1">
                   <InputField
-                    label="IMEI Number"
+                    label="IMEI Number (Optional)"
                     value={form.imei}
                     onChangeText={(v) => {
                       setForm({ ...form, imei: v });
@@ -258,7 +372,6 @@ export default function MobilePurchaseScreen() {
                     }}
                     placeholder="15-digit IMEI"
                     keyboardType="numeric"
-                    required
                   />
                 </View>
                 <TouchableOpacity
@@ -304,11 +417,11 @@ export default function MobilePurchaseScreen() {
               <View className="flex-row gap-2">
                 <View className="flex-1">
                   <InputField
-                    label="Purchase Amount (₹)"
+                    label="Purchase Cost (₹) (Optional)"
                     value={form.purchaseAmount}
                     onChangeText={(v) => setForm({ ...form, purchaseAmount: v })}
                     keyboardType="numeric"
-                    required
+                    placeholder="Optional"
                   />
                 </View>
                 <View className="flex-1">

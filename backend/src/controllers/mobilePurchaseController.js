@@ -109,10 +109,10 @@ const createMobilePurchase = async (req, res, next) => {
       purchaseDate,
     } = req.body;
 
-    if ((!vendor && !sellerCustomer) || !brand || !model || purchaseAmount === undefined) {
+    if ((!vendor && !sellerCustomer) || !brand || !model) {
       return res.status(400).json({
         success: false,
-        message: 'Seller (vendor or customer), brand, model, and purchase amount are required',
+        message: 'Seller (vendor or customer), brand, and model are required',
       });
     }
 
