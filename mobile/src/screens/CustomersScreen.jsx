@@ -101,6 +101,8 @@ export default function CustomersScreen({ navigation }) {
     saleMobileModel: '',
     saleCustomModel: '',
     saleImei: '',
+    saleRam: '',
+    saleStorage: '',
     saleAadharNumber: '',
     saleDevicePassword: '',
     saleProblem: '',
@@ -162,6 +164,8 @@ export default function CustomersScreen({ navigation }) {
       saleMobileModel: '',
       saleCustomModel: '',
       saleImei: '',
+      saleRam: '',
+      saleStorage: '',
       saleAadharNumber: '',
       saleDevicePassword: '',
       saleProblem: '',
@@ -204,6 +208,8 @@ export default function CustomersScreen({ navigation }) {
       saleMobileModel: u ? (isKnownSaleModel ? u.fullModel : 'Other (Custom Model)') : '',
       saleCustomModel: u && !isKnownSaleModel ? u.fullModel || '' : '',
       saleImei: u?.imei || '',
+      saleRam: u?.ram || '',
+      saleStorage: u?.storage || '',
       saleProblem: u?.defectDescription
         ? isKnownSaleProblem
           ? u.defectDescription
@@ -367,6 +373,8 @@ export default function CustomersScreen({ navigation }) {
             brand,
             model,
             ...(form.saleImei.trim() ? { imei: form.saleImei.trim() } : {}),
+            ...(form.saleRam.trim() ? { ram: form.saleRam.trim() } : {}),
+            ...(form.saleStorage.trim() ? { storage: form.saleStorage.trim() } : {}),
             ...(chosenSaleProblem ? { defectDescription: chosenSaleProblem } : {}),
             ...(isAdmin && form.salePurchaseAmount !== ''
               ? { purchaseCost: Number(form.salePurchaseAmount) }
@@ -379,6 +387,8 @@ export default function CustomersScreen({ navigation }) {
             brand,
             model,
             imei: form.saleImei.trim(),
+            ram: form.saleRam.trim(),
+            storage: form.saleStorage.trim(),
             aadharNumber: form.saleAadharNumber.trim(),
             devicePassword: form.saleDevicePassword.trim(),
             purchaseAmount: Number(form.salePurchaseAmount),
@@ -1264,6 +1274,24 @@ export default function CustomersScreen({ navigation }) {
                 placeholder="15-digit IMEI (leave blank if unknown)"
                 keyboardType="numeric"
               />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="RAM (Optional)"
+                    value={form.saleRam}
+                    onChangeText={(v) => setForm({ ...form, saleRam: v })}
+                    placeholder="e.g. 8GB"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <InputField
+                    label="Storage (Optional)"
+                    value={form.saleStorage}
+                    onChangeText={(v) => setForm({ ...form, saleStorage: v })}
+                    placeholder="e.g. 128GB"
+                  />
+                </View>
+              </View>
               <InputField
                 label="Seller Aadhar Card Number"
                 value={form.saleAadharNumber}

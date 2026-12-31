@@ -29,6 +29,7 @@ const settingsRoutes = require('./routes/settingsRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(
   helmet({
@@ -47,7 +48,7 @@ if (process.env.NODE_ENV !== 'test') {
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
+  max: 10000,
   standardHeaders: true,
   legacyHeaders: false,
 });
