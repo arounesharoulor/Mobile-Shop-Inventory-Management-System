@@ -53,6 +53,17 @@ export default function POSScreen({ route, navigation }) {
   const [checkoutModal, setCheckoutModal] = useState(false);
   const [manualModal, setManualModal] = useState(false);
   const [manualForm, setManualForm] = useState({ name: '', hsnSac: '', quantity: '1', unitSellingPrice: '' });
+  const [editMobileModal, setEditMobileModal] = useState(null);
+  const [editMobileForm, setEditMobileForm] = useState({
+    brand: '',
+    model: '',
+    imei: '',
+    ram: '',
+    storage: '',
+    expectedSellingPrice: '',
+    purchaseCost: '',
+  });
+  const [savingMobile, setSavingMobile] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const loadPosData = async () => {
@@ -455,26 +466,46 @@ export default function POSScreen({ route, navigation }) {
             </Text>
           </TouchableOpacity>
           {cart.length > 0 ? (
-            <TouchableOpacity
-              onPress={() => {
-                setPaidManuallyEdited(false);
-                setPaidAmount(String(totalAmount));
-                setCheckoutModal(true);
-              }}
-              style={{
-                backgroundColor: '#059669',
-                paddingHorizontal: 10,
-                paddingVertical: 5.5,
-                borderRadius: 8,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <Ionicons name="cart-outline" size={13} color="#FFF" />
-              <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
-                Checkout ({cart.length}) • ₹{totalAmount}
-              </Text>
-            </TouchableOpacity>
+            <>
+              <TouchableOpacity
+                onPress={() => {
+                  setPaidManuallyEdited(false);
+                  setPaidAmount(String(totalAmount));
+                  setCheckoutModal(true);
+                }}
+                style={{
+                  backgroundColor: '#059669',
+                  paddingHorizontal: 10,
+                  paddingVertical: 5.5,
+                  borderRadius: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name="cart-outline" size={13} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '600', fontSize: 11, marginLeft: 4 }}>
+                  Checkout ({cart.length}) • ₹{totalAmount}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setCart([])}
+                style={{
+                  backgroundColor: '#FEE2E2',
+                  borderWidth: 1,
+                  borderColor: '#FCA5A5',
+                  paddingHorizontal: 8,
+                  paddingVertical: 5.5,
+                  borderRadius: 8,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <Ionicons name="arrow-undo-outline" size={12} color="#DC2626" />
+                <Text style={{ color: '#DC2626', fontWeight: '700', fontSize: 11, marginLeft: 3 }}>
+                  Revert
+                </Text>
+              </TouchableOpacity>
+            </>
           ) : null}
         </View>
 
@@ -698,35 +729,189 @@ export default function POSScreen({ route, navigation }) {
               subtitle="Complete inspection or repair on a used mobile so it appears here."
             />
           ) : (
-            readyMobiles.map((m) => (
-              <Card key={m._id} onPress={() => addMobileToCart(m)}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View style={{ flex: 1, marginRight: 8 }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>
-                      {m.brand} {m.model}
-                    </Text>
-                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
-                      IMEI: {m.imei}
-                      {m.storage ? ` • ${m.storage}` : ''}
-                    </Text>
-                    {isAdmin && m.purchaseCost !== undefined ? (
-                      <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }}>
-                        Buy: ₹{m.purchaseCost} | Repair: ₹{m.repairExpenses || 0}
+            readyMobiles.map((m) => {
+              const inCart = cart.some((c) => c.key === `mob-${m._id}`);
+              return (
+                <Card
+                  key={m._id}
+                  onPress={() => (inCart ? removeFromCart(`mob-${m._id}`) : addMobileToCart(m))}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View style={{ flex: 1, marginRight: 8 }}>
+                      <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0F172A' }}>
+                        {m.brand} {m.model}
                       </Text>
-                    ) : null}
+                      <Text style={{ fontSize: 11, color: '#64748B', marginTop: 1 }}>
+                        IMEI: {m.imei}
+                        {m.ram ? ` • ${m.ram}` : ''}
+                        {m.storage ? ` • ${m.storage}` : ''}
+                      </Text>
+                      {isAdmin && m.purchaseCost !== undefined ? (
+                        <Text style={{ fontSize: 10, color: '#64748B', marginTop: 1 }}>
+                          Buy: ₹{m.purchaseCost} | Repair: ₹{m.repairExpenses || 0}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <TouchableOpacity
+                        onPress={(e) => {
+                          e?.stopPropagation?.();
+                          setEditMobileModal(m);
+                          setEditMobileForm({
+                            brand: m.brand || '',
+                            model: m.model || '',
+                            imei: m.imei || '',
+                            ram: m.ram || '',
+                            storage: m.storage || '',
+                            expectedSellingPrice: m.expectedSellingPrice !== undefined ? String(m.expectedSellingPrice) : '',
+                            purchaseCost: m.purchaseCost !== undefined ? String(m.purchaseCost) : '',
+                          });
+                        }}
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 7,
+                          backgroundColor: '#F7F1E3',
+                          borderWidth: 1,
+                          borderColor: '#E5D5B0',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="create-outline" size={14} color="#0A192F" />
+                      </TouchableOpacity>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#0A192F' }}>
+                          ₹{m.expectedSellingPrice || 0}
+                        </Text>
+                        <Text style={{ fontSize: 10.5, color: inCart ? '#DC2626' : '#059669', fontWeight: '700' }}>
+                          {inCart ? '↩ Revert' : '+ Add'}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: '#0A192F' }}>
-                      ₹{m.expectedSellingPrice || 0}
-                    </Text>
-                    <Text style={{ fontSize: 10, color: '#059669', fontWeight: '500' }}>+ Add</Text>
-                  </View>
-                </View>
-              </Card>
-            ))
+                </Card>
+              );
+            })
           )}
         </ScrollView>
       </View>
+
+      {/* Edit Ready Mobile Modal */}
+      <AppModal
+        visible={Boolean(editMobileModal)}
+        onClose={() => setEditMobileModal(null)}
+        title="Edit Ready Mobile"
+        icon="create-outline"
+      >
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Brand"
+              value={editMobileForm.brand}
+              onChangeText={(v) => setEditMobileForm((p) => ({ ...p, brand: v }))}
+              required
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Model"
+              value={editMobileForm.model}
+              onChangeText={(v) => setEditMobileForm((p) => ({ ...p, model: v }))}
+              required
+            />
+          </View>
+        </View>
+        <InputField
+          label="IMEI Number"
+          value={editMobileForm.imei}
+          onChangeText={(v) => setEditMobileForm((p) => ({ ...p, imei: v }))}
+          keyboardType="numeric"
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="RAM"
+              value={editMobileForm.ram}
+              onChangeText={(v) => setEditMobileForm((p) => ({ ...p, ram: v }))}
+              placeholder="e.g. 8GB"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Storage"
+              value={editMobileForm.storage}
+              onChangeText={(v) => setEditMobileForm((p) => ({ ...p, storage: v }))}
+              placeholder="e.g. 128GB"
+            />
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <InputField
+              label="Selling Price (₹)"
+              value={editMobileForm.expectedSellingPrice}
+              onChangeText={(v) => setEditMobileForm((p) => ({ ...p, expectedSellingPrice: v }))}
+              keyboardType="numeric"
+              required
+            />
+          </View>
+          {isAdmin ? (
+            <View style={{ flex: 1 }}>
+              <InputField
+                label="Purchase Cost (₹)"
+                value={editMobileForm.purchaseCost}
+                onChangeText={(v) => setEditMobileForm((p) => ({ ...p, purchaseCost: v }))}
+                keyboardType="numeric"
+              />
+            </View>
+          ) : null}
+        </View>
+        <PrimaryButton
+          title="Save Changes"
+          icon="checkmark-circle-outline"
+          loading={savingMobile}
+          onPress={async () => {
+            if (!editMobileModal?._id || !editMobileForm.brand.trim() || !editMobileForm.model.trim()) {
+              Alert.alert('Validation', 'Brand and Model are required.');
+              return;
+            }
+            setSavingMobile(true);
+            try {
+              const payload = {
+                brand: editMobileForm.brand.trim(),
+                model: editMobileForm.model.trim(),
+                ...(editMobileForm.imei.trim() ? { imei: editMobileForm.imei.trim() } : {}),
+                ram: editMobileForm.ram.trim(),
+                storage: editMobileForm.storage.trim(),
+                expectedSellingPrice: Number(editMobileForm.expectedSellingPrice) || 0,
+                ...(isAdmin && editMobileForm.purchaseCost !== ''
+                  ? { purchaseCost: Number(editMobileForm.purchaseCost) || 0 }
+                  : {}),
+              };
+              await apiClient.put(`/used-mobiles/${editMobileModal._id}`, payload);
+              setCart((prev) =>
+                prev.map((c) =>
+                  c.key === `mob-${editMobileModal._id}`
+                    ? {
+                        ...c,
+                        itemName: `${payload.brand} ${payload.model} (${payload.imei || editMobileModal.imei})`,
+                        unitSellingPrice: payload.expectedSellingPrice,
+                      }
+                    : c
+                )
+              );
+              setEditMobileModal(null);
+              loadPosData();
+              Alert.alert('Saved', 'Mobile details updated.');
+            } catch (err) {
+              Alert.alert('Error', extractErrorMessage(err));
+            } finally {
+              setSavingMobile(false);
+            }
+          }}
+        />
+      </AppModal>
 
       {/* Checkout Modal */}
       <AppModal visible={checkoutModal} onClose={() => setCheckoutModal(false)} title="Complete Sale & Invoice">
